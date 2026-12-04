@@ -6,7 +6,7 @@ Evidence should show the prompts, changes, checks, and decisions that actually o
 | --- | --- | --- |
 | 1. Understand | Repository and research inspection, discovery prompts, scope decisions, and discovery summary | [Completed and approved](01-understand/STAGE_SUMMARY.md) |
 | 2. Plan | Architecture decisions, design trade-offs, and delivery plan | [Complete · design approved; implementation verification pending](02-plan/STAGE_SUMMARY.md) |
-| 3. Build | Implementation changes and reproducible feature demonstrations | Pending |
+| 3. Build | Implementation changes and reproducible feature demonstrations | [In progress · S00](03-build/STAGE_SUMMARY.md) |
 | 4. Test | Test inputs, commands, results, and unresolved failures | Pending |
 | 5. Review | Findings, changes made in response, and remaining issues | Pending |
 | 6. Document | User and maintainer guidance and checks that it matches behavior | Pending |
