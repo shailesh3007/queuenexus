@@ -87,3 +87,9 @@ Prompt 08 forecast 150 hours including two for planning finalization, a 38-hour 
 | 8 | 179.2 |
 
 These are sensitivity scenarios. Increased hours and an accelerated calendar are not approved or assumed. December 30 is a proposed internal submission target only. Reserve December 31 as an emergency buffer only if the owner approves the calendar and actual time permits. Confirm actual remaining daily availability and exact cutoff, then recalculate. Retain small changes, shared services, incremental replay, reusable fixtures, minimal UI and the S01 re-estimation checkpoint. Do not assume productivity gains or permission for office-time work. Keep employer code and proprietary data separate. Documentation can be finalized while implementation remains unauthorized and delivery, release and submission readiness are unverified.
+
+## Prompt 10 · Owner-approved accelerated calendar
+
+Stage 3 Build is authorized and in progress for S00. The owner approved 20 weekdays × seven gross hours and eight weekend days × six gross hours: **188 gross hours, 150.4 productive hours at 80%**. Against the **148-hour** forecast the nominal contingency is **2.4 hours**. The unvalidated **135-hour** target would yield **15.4 hours**. Historical scenarios above are retained for context. Usable future capacity must exclude elapsed and unavailable time. This does not establish employer permission or measured productivity.
+
+Owner-approved targets are S00 Dec 6, S01 Dec 12, S02 Dec 16, S03 Dec 21, S04 Dec 25, S05 Dec 28 and S06 Dec 31, 2026. December 31 remains the owner-confirmed submission date with exact cutoff unverified. December 30 is aspirational. No dates are guarantees. **Re-estimate after S01** from observed implementation, tests and remaining work. S00 keeps its 12-hour allocation, not a measured duration.

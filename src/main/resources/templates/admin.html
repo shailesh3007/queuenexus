@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Counter configuration', ~{::main})}">
+<main class="container py-4">
+<h1>Counter configuration</h1>
+<table class="table"><thead><tr><th scope="col">Counter</th><th scope="col">Service</th></tr></thead>
+<tbody><tr th:each="capability : ${capabilities}"><td th:text="${capability.counter}"></td><td th:text="${capability.service}"></td></tr></tbody></table>
+<a th:href="@{/staff}">Back to staff workspace</a>
+</main>
+</html>
