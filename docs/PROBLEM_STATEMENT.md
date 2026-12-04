@@ -13,4 +13,4 @@ Establishments that combine appointments and walk-ins must decide who can be ser
 
 The brief combines vendor surveys with field studies from different settings. Use its findings to motivate status visibility and low-friction check-in, and use synthetic replay to evaluate the proposed scheduling rules. [Secondary research brief](SECONDARY_RESEARCH_BRIEF.pdf), [research limitations](research/RESEARCH_LIMITATIONS.md).
 
-QueueNexus is being developed to demonstrate how one configurable policy handles these trade-offs and how staff can explain the outcome. [Product vision](PRODUCT_VISION.md), [acceptance criteria](ACCEPTANCE_CRITERIA.md).
+QueueNexus is being developed to compare scheduling policies on these trade-offs and how staff can explain the outcome. [Product vision](PRODUCT_VISION.md), [acceptance criteria](ACCEPTANCE_CRITERIA.md).

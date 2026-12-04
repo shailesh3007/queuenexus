@@ -1,0 +1,96 @@
+# Database design · MySQL/InnoDB
+
+Proposed normalized schema, without executable DDL. [Approved decisions](../planning/APPROVED_REMAINING_DECISIONS.md) · [Transactions](TRANSACTION_PROTOCOL.md) · [Retention](OPERATIONS_AND_RECOVERY.md)
+
+## Conventions
+
+- `id`/FK UUID values use `BINARY(16)` in canonical network byte order. Bind the same network-order bytes in Java, Hibernate and JDBC and verify with real MySQL. Use application-generated UUIDs for row identity and monotonic allocated numbers for ordering. Stable configured counter code is the coordinated counter tie-break. `ts` means UTC `DATETIME(6)` bound with explicit UTC conversion. Server time measured after coordination is authoritative. Store `DATE` on the booked/session business date derived from configuration and freeze relevant zone/deadlines on commitments. Active visits never roll dates at midnight.
+- `u` is nonnegative `BIGINT UNSIGNED`; `i` is `INT UNSIGNED`; `flag` is a Boolean with a 0/1 check. `code` is bounded `VARCHAR(48)` with case-sensitive identifier comparison. State fields are `code` with explicit allowed-value checks from [lifecycle](LIFECYCLE_SPECIFICATION.md). Other strings show length. By default columns are required and supplied by the command. A question mark means nullable, and a listed literal is its default. Draft checks and generated columns require supported-version verification in S00. Use RESTRICT for historical FKs. Explicit dependency-aware cleanup handles deletion.
+- Establishment is the single P0 scope. Scoped parents expose unique `(est_id,id)` and scoped child FKs use it where both columns are present. Otherwise scope follows the owning FK chain and commands check equality of session, service and establishment where relationships meet. Identity and business fields hold synthetic data, with no pricing, money or medical fields.
+
+```mermaid
+erDiagram
+    ESTABLISHMENT ||--|| EST_COORDINATION : serializes
+    ESTABLISHMENT ||--o{ SERVICE : configures
+    ESTABLISHMENT ||--o{ COUNTER : operates
+    SERVICE ||--o{ COUNTER_SERVICE : compatible
+    COUNTER ||--o{ COUNTER_SERVICE : compatible
+    ESTABLISHMENT ||--o{ OPERATING_SESSION : defines
+    OPERATING_SESSION ||--o{ SESSION_SERVICE : offers
+    SERVICE ||--o{ SESSION_SERVICE : offers
+    SESSION_SERVICE ||--o{ BOOKING_INVENTORY : caps
+    BOOKING_INVENTORY ||--o{ RESERVATION : admits
+    REPLACEMENT_CHAIN ||--o{ RESERVATION : links
+    RESERVATION ||--o{ CLAIM_ATTEMPT : records
+    RESERVATION ||--o{ QUOTA_MOVEMENT : consumes
+    TICKET ||--o{ CLAIM_ATTEMPT : identifies
+    DISPLAY_ISSUE ||--o| TICKET : displays
+    TICKET ||--o{ ELIGIBILITY_EPISODE : preserves
+    TICKET ||--o{ ASSIGNMENT : attempts
+    COUNTER ||--o{ ASSIGNMENT : serves
+    ASSIGNMENT ||--o{ BYPASS_EVENT : accounts
+    SERVICE ||--o| RECOVERY_STATE : progresses
+    ANONYMOUS_CONTEXT ||--o{ CUSTOMER_CREDENTIAL : authorizes
+    OPERATION_OUTCOME ||--o| CREDENTIAL_DELIVERY : delivers
+    RECONCILIATION_INCIDENT ||--o{ OFFLINE_OBSERVATION : attributes
+```
+
+The diagram highlights core relationships. The catalog below defines omitted associations, constraints, access paths and retention owners.
+
+## Catalog
+
+| Table · owner | Columns and keys | Checks, access and lifecycle |
+| --- | --- | --- |
+| establishment · config | id PK UUID, code unique, name VARCHAR(100), zone VARCHAR(64), config_version u, policy code | Only approved live policies. Zone, policy and structure validated on future configuration changes. |
+| est_coordination · reliability | est_id PK/FK establishment | Created at explicit seed time. Never absent for operational scope. Locks serialize configuration and business transitions. |
+| service · config | id PK, est_id FK, code, label VARCHAR(100), duration_minutes i, enabled flag default true. Unique est/code | Positive duration. Referenced by compatible counters and historical session snapshots. |
+| counter · config/queue | id PK, est_id FK, code, label VARCHAR(100), operational_state code default OPEN. Unique est/code | Queue owns operational state writes. Configuration owns structural attributes through distinct commands under coordination. Index est/state. Occupancy follows active assignment rather than redundant mutable state. |
+| counter_service · config | counter_id FK, service_id FK, PK(counter_id,service_id) | Reverse index service/counter for eligibility and restricted workload. Freeze effective structure for committed session versions. |
+| operating_session · booking | id PK, est_id FK, business_date DATE, zone VARCHAR(64), open_at ts, scheduled_end_at ts, ordinary_cutoff_at ts, late_recovery_cutoff_at ts, grace_support_until ts, phase code default SCHEDULED, finalized_at ts?, config_version u, reservation_percent i default 60, walk_in_percent i default 30, buffer_percent i default 10 | Index est/date/open and est/phase/scheduled_end. Check time ordering, percentage total of 100 and finalization timestamp presence. Closing does not extend cutoffs. Historical session survives while dependents remain. |
+| staffed_interval · booking | id PK, session_id FK, counter_id FK, starts_at ts, ends_at ts | Positive interval. Unique session/counter/start. Prevent overlap under lock, remove planned breaks from staffed intervals and configure grace support explicitly. |
+| session_service · booking | id PK, session_id FK, service_id FK, mode code, duration_minutes i, sequence_booking_cutoff ts?, sequence_admission_cutoff ts? | Unique session/service. Positive duration, mode-dependent cutoffs required for sequence. Keep booked terms through structural edits. |
+| booking_inventory · booking | id PK, session_service_id FK, slot_start ts, slot_end ts, booking_cutoff ts, claim_deadline ts, unit_cap i, used_units i default 0, suspended flag default false, version u | Unique session_service/slot_start. One sequence inventory row per session-service. Check start < end, deadline and cap. Index session_service/booking_cutoff. Closed inventory remains closed even after release. |
+| replacement_chain · booking | id PK, est_id FK, confirmed_replacements i default 0 | Check 0–2. Lock for chain limit. Successful initial booking is ordinal 0. |
+| reservation · booking | id PK, est_id FK, inventory_id FK, chain_id FK, chain_ordinal i, predecessor_id FK reservation?, context_id FK anonymous_context?, display_issue_id FK display_issue? unique, status code, booked_at ts, booking_sequence u, early_at ts?, preference_at ts?, claim_deadline ts, late_recovery_deadline ts?, verified_early_at ts?, verified_early_seq u?, terminal_at ts? | Unique est/booking_sequence and chain/ordinal, ordinal 0–2. Index status/deadline, inventory/status, context/status. Booking sequence is stable and scoped to establishment. Very-early verification records a present opportunity without granting an admission or a quota release. Disallow stale confirm/change under lock. Context may be null for assisted booking. |
+| missed_visit_recovery · booking | missed_reservation_id PK/FK reservation, active_replacement_id FK reservation? unique, active_recovery_ticket_id FK ticket? unique, late_admitted flag default false, late_completed flag default false | Check at most one active alternative and completion implies prior admission. Release pointers only on approved outcomes. Allows withdrawn recovery followed by eligible replacement without reinstating late admission. Preserve latch for chain life. |
+| quota_movement · booking | reservation_id FK, kind code, inventory_id FK, units i, at ts, operation_id UUID, PK(reservation_id,kind) | Kind CONSUME or RELEASE, exactly one unit. Prevent duplicate historical consumption/release, retain until reservation cleanup, tie inventory to reservation via composite key or locked assertion. Use operation ID value even after outcome expiry. |
+| sequence_cursor · queue/reliability | est_id FK, kind code, scope_day DATE, next_value u, PK(est_id,kind,scope_day) | Display partition uses actual business date. Use a reserved fixed scope date for establishment-wide booking, queue, episode and category-entry cursors. Allocate under lock using checked increment, never MAX+1. |
+| display_issue · queue | id PK, est_id FK, business_date DATE, number u, issued_at ts, retired_at ts? | Unique est/date/number. A number can point to a reservation before admission. Retire unused issues without same-day reuse. Keep daily cursor after eligible retention deletion. |
+| ticket · queue | id PK, est_id FK, session_service_id FK, display_issue_id FK unique, status code, presence code, queue_seq u, admitted_at ts, current_episode_id UUID?, priority_at ts?, priority_seq u?, preference_at ts?, preference_seq u?, recovery_kind code?, recovery_entered_at ts?, recovery_seq u?, missed_preference_used flag default false, terminal_at ts? | Unique est/queue_seq. Index session_service/status/presence, session_service/status/terminal. Deferred FK installation can reference episode owner using composite ticket/episode key. Waiting and temporarily absent are distinct facts. Status/presence/deadline invariants rechecked under lock. |
+| claim_attempt · booking | id PK, reservation_id FK, ticket_id FK, attempt_kind code, validity code, claimed_at ts, invalidated_at ts?, live_reservation_id generated UUID?, live_ticket_id generated UUID? | Unique reservation/attempt_kind (NORMAL, REMEDIAL). Generated keys return IDs only for valid active attempts, else NULL. Unique indexes enforce one live link each. A remedial claim reuses still-owned display and ticket identity with a fresh valid admission episode when appropriate. Mark erroneous prior attempt invalid and retain its history. The prior claim must never have been assigned and remediation cannot proceed at or after its original admission deadline. |
+| eligibility_episode · queue | id PK, est_id FK, ticket_id FK, episode_seq u, start_at ts, ended_at ts?, ordinary_tally i default 0, tally_state code, protected_at ts?, restored_from_episode_id FK eligibility_episode? | Unique est/episode_seq and ticket/id. Check nonnegative tally. Protocol enforces effective cap using configured limit, retains historical tally on category transition and records verified compensation. Verify one current pointer and preserved age on involuntary restoration. |
+| assignment · queue | id PK, ticket_id FK, counter_id FK, status code, called_at ts, start_cutoff_at ts, started_at ts?, ended_at ts?, interrupted_at ts?, reason code, dispatch_id UUID, active_ticket_id generated UUID?, active_counter_id generated UUID? | Generated keys are IDs for CALLED, IN_SERVICE or an unresolved INTERRUPTED assignment, NULL otherwise. Terminal release of uniqueness does not grant ticket eligibility. Unique indexes on generated keys prevent two occupying assignments. Index status/start_cutoff, counter/called_at, ticket/called_at. Check time order, keep attempt history. |
+| dispatch_record · queue | id PK, est_id FK, counter_id FK, selected_ticket_id FK?, operation_id UUID, step_no i, reason code, preferential_recovery flag default false, evaluated_at ts, explanation JSON | Unique est/operation/step. Includes no-selection. Assignment dispatch_id references this record uniquely. Explanations use stable named facts, no secrets. |
+| bypass_event · queue | dispatch_id FK dispatch_record, episode_id FK, tally_before i, tally_after i, qualified_at ts, PK(dispatch_id,episode_id) | One event per recipient per dispatch. Persist compensation separately via audit and entitlement state. Never rewrite committed history. |
+| recovery_state · queue | service_id PK/FK, missed_progress i default 0, late_progress i default 0, gate_open flag default true, frozen flag default false | Check nonnegative values. Locked config-bound updates enforce caps and valid gate changes. One row per establishment/service. Service ID implies the establishment through its FK. Count valid eligible demand across active and draining sessions. Reset a gate only under the approved independent-demand-period rule. |
+| staff_account · identity | id PK, est_id FK, username VARCHAR(100), password_hash VARCHAR(100), enabled flag default true, auth_version u | Unique est/username. Disablement increments auth_version, preserves work and verifies last administrator. No hard delete while required operational references exist. |
+| staff_role · identity | staff_id FK, role code, PK(staff_id,role) | Roles from P-06, current lookup for each protected mutation. Privilege changes under coordination. |
+| staff_counter · identity | staff_id FK, counter_id FK, PK(staff_id,counter_id) | Counter scope and establishment checked. Revocations audited. |
+| anonymous_context · identity | id PK, est_id FK, cookie_digest BINARY(32) unique, issued_at ts, expires_at ts, revoked_at ts? | Never store raw cookie. Retention follows active grants/visits and configured context expiry. |
+| customer_credential · identity | id PK, context_id FK?, reservation_id FK?, ticket_id FK?, authority code, secret_digest BINARY(32) unique, created_at ts, terminal_expires_at ts?, revoked_at ts? | Check exactly one target. VIEW or MANAGE, and authorized cookie exchange grants cannot exceed that scope. Target/authority/revocation lookup. Termination and renewal per security contract. |
+| context_grant · identity | context_id FK, credential_id FK, bound_at ts, PK(context_id,credential_id) | Effective grant depends on credential validity on every access. Clean dependent grants before credential cleanup. |
+| operation_outcome · reliability | id PK, est_id FK, actor_kind code, actor_id UUID, operation code, client_key UUID, fingerprint BINARY(32), safe_result JSON, http_status i, committed_at ts, expires_at ts | Unique establishment/actor_kind/actor_id/operation/client_key. Index expires_at. Result contains resource identities and stable business fields without raw secrets. Scope checked before replay or reading delivery. |
+| credential_nonce_cursor · identity | key_id PK, next_nonce BINARY(12), reserved_count u | Separate allocation transaction reserves a range for the active AES key before any establishment transaction. Persist nonreuse metadata across delivery cleanup. Do not reactivate a used key with a reset/restored cursor. |
+| credential_delivery · identity | outcome_id PK/FK, key_id code, nonce BINARY(12), ciphertext VARBINARY(2048), expires_at ts | Unique key_id/nonce. Encrypted envelope includes issued credential IDs and material. Recheck every authority before decrypting/delivering. Index expires_at. |
+| business_audit · reliability | id PK, est_id FK, actor_kind code, actor_id UUID?, actor_role code, action code, target_kind code, target_id UUID, reason code, safe_attributes JSON, recorded_at ts, observed_at ts?, correlation_id UUID, operation_id UUID? | Index est/recorded_at and est/target_kind/target_id. Minimal stable references intentionally have no FK to shorter-lived objects. Store allowlisted changes and identity snapshots, never credential material. Restricted append-only application access. |
+| reconciliation_incident · reliability | id PK, est_id FK, session_id FK?, state code, opened_at ts, resolved_at ts?, opened_by UUID, resolved_by UUID? | Index est/state. Scope hold to specified session or full establishment. State transition and overlap checked under lock. Never purge unresolved holds. |
+| offline_observation · reliability | id PK, incident_id FK, target_kind code, target_id UUID?, observed_at ts, recorded_at ts, actor_id UUID, outcome code, safe_details JSON | Index incident/recorded_at. Facts reference operational targets without replaying historic dispatches. Keep incident together with observations until review/retention. |
+
+For immutable references, preserve logical keys after data cleanup or serialize child-first deletes. Foreign-key cycles (ticket/current episode and episode/ticket) initialize via a null pointer then set the validated episode inside the same transaction. For an erroneous unassigned claim under P-03, invalidate the original attempt, preserve the slot and existing ticket/display identity, and activate a remedial attempt only in the authorized correction transaction. No public read observes two valid claims.
+
+## Constraint and capacity matrix
+
+| Invariant | Enforced by database | Also requires lock/protocol |
+| --- | --- | --- |
+| Display/booking/queue/episode identity | Cursor PK, unique display and queue/episode indices | Atomic allocator scopes and monotonicity. Booking sequence indexed with est_id validated to match inventory. |
+| Active assignments and claims | Generated nullable unique keys, ordinary composite uniqueness and FKs | Choose correct status, preserve held interruption, authorize the single P-03 remedial attempt, synchronize ticket pointer. |
+| Quota | Unit/nonnegative checks, unique consume and release history | Prove `used_units` equals net ledger under lock. Consume once, release once only if business conditions permit. Historic accounting changes never reopen a closed slot. |
+| Missed-visit exclusivity | One recovery row per original and mutually exclusive pointers | Verify original expiry, chain limit, allowance latch and qualifying outcome. |
+| Operation/credential/effects | Scoped outcome key, credential hash and nonce uniqueness, per-dispatch bypass PK | Verify current role, resource scope, fingerprint and validity before replay. Atomically apply audit and outcome. |
+| Recovery state | Nonnegative types and a unique scope row | Enforce configured caps, freeze and gate logic in policy transaction. |
+
+Use generated nullable keys where uniqueness applies only to active states. MySQL supports multiple NULL values in a unique index. Verify supported generated-column indexing and trusted checks in the selected version. Inline pseudocode: active key = CASE when state occupies the resource then resource ID else NULL. This avoids adding a second mutable occupancy table.
+
+For capacity, partition staffed time at configuration boundaries and count each counter only once per interval. Validate window workloads within matching staffed windows and restricted subsets (collection against compatible C1), plus total session workloads for sequence inventory and overlapping window commitments. Reserve conservative planning budgets across overlapping mode obligations so independent caps cannot sell the same staffed minutes twice. The configuration input includes staffed minutes and duration snapshots from terms. Floor reservation budget at whole minutes. Planning shares do not hold live capacity. Reject configuration that cannot conservatively fit allowed maxima. Recheck atomic inventory against relevant envelope under lock at confirmation, and suspend affected sales on disruption. Existing entitlement and release accounting remain intact. At reopening, recalculate compatibility/capacity and reject purchases at or after cutoff. No P0 forecasting.
+
+The two-counter example has 60 staffed minutes per 30-minute window, 36 reservation minutes, and 18 minutes restricted to collection workload from C1. Three five-minute registrations and one ten-minute collection require 25 aggregate and ten restricted minutes. Two collection bookings exceed the 18-minute restricted budget even if aggregate capacity remains. This is a conservative demonstration approximation.
