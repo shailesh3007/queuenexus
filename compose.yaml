@@ -1,0 +1,43 @@
+name: queuenexus-s00
+services:
+  mysql:
+    image: mysql:8.4.13
+    environment:
+      MYSQL_DATABASE: queuenexus
+      MYSQL_USER: ${QUEUENEXUS_DB_USER:?Set QUEUENEXUS_DB_USER in the local environment}
+      MYSQL_PASSWORD: ${QUEUENEXUS_DB_PASSWORD:?Set QUEUENEXUS_DB_PASSWORD in the local environment}
+      MYSQL_ROOT_PASSWORD: ${QUEUENEXUS_MYSQL_ROOT_PASSWORD:?Set QUEUENEXUS_MYSQL_ROOT_PASSWORD in the local environment}
+    ports:
+      - "127.0.0.1:${QUEUENEXUS_MYSQL_PORT:-3307}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql --protocol=TCP -h 127.0.0.1 -u \"$${MYSQL_USER}\" queuenexus -Nse 'SELECT 1'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+  app:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      QUEUENEXUS_BIND_ADDRESS: 0.0.0.0
+      QUEUENEXUS_DB_URL: jdbc:mysql://mysql:3306/queuenexus?connectionTimeZone=UTC
+      QUEUENEXUS_DB_USER: ${QUEUENEXUS_DB_USER:?Set QUEUENEXUS_DB_USER}
+      QUEUENEXUS_DB_PASSWORD: ${QUEUENEXUS_DB_PASSWORD:?Set QUEUENEXUS_DB_PASSWORD}
+      QUEUENEXUS_BOOTSTRAP_ENABLED: ${QUEUENEXUS_BOOTSTRAP_ENABLED:-false}
+      QUEUENEXUS_BOOTSTRAP_ADMIN_USERNAME: ${QUEUENEXUS_BOOTSTRAP_ADMIN_USERNAME:-}
+      QUEUENEXUS_BOOTSTRAP_ADMIN_PASSWORD: ${QUEUENEXUS_BOOTSTRAP_ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${QUEUENEXUS_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3; read -r protocol status rest <&3; test \"$$status\" = 200"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+volumes:
+  mysql-data:
