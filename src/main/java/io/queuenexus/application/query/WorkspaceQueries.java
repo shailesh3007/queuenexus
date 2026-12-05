@@ -1,0 +1,180 @@
+package io.queuenexus.application.query;
+
+import static io.queuenexus.shared.BinaryUuid.bytes;
+import static io.queuenexus.shared.BinaryUuid.fromBytes;
+
+import io.queuenexus.booking.BookingService;
+import io.queuenexus.booking.WindowInventory;
+import io.queuenexus.identity.StaffDirectory;
+import io.queuenexus.identity.StaffPrincipal;
+import io.queuenexus.identity.customer.CustomerAuthority;
+import io.queuenexus.identity.customer.CustomerAuthority.Scope;
+import io.queuenexus.queue.QueueService;
+import io.queuenexus.shared.BusinessProblem;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+@Service
+public class WorkspaceQueries {
+    public record TicketView(long displayNumber, String status, String service, LocalDate date, String counter) { }
+    public record BookingView(BookingService.Status reservation, String service, LocalDate date, Instant start, Instant end,
+                              Instant early, boolean manage, UUID ticketId, TicketView ticket) { }
+    public record ReceptionBooking(UUID id, UUID sessionId, String serviceCode, String service, LocalDate businessDate,
+                                   String status, Instant early, Instant deadline) { }
+    public record Counter(UUID id, String code, String operational, String occupancy, String services) { }
+    public record Assignment(UUID id, long displayNumber, String service, String status, Instant calledAt,
+                             Instant startBefore, Instant startedAt) { }
+    public record Dashboard(String policy, List<Counter> counters, Assignment assignment, String lastOutcome,
+                            boolean mayCall, boolean mayServe) { }
+
+    private final JdbcTemplate jdbc;
+    private final WindowInventory inventory;
+    private final BookingService bookings;
+    private final QueueService queue;
+    private final StaffDirectory staff;
+    private final CustomerAuthority authority;
+    private final Clock clock;
+
+    WorkspaceQueries(JdbcTemplate jdbc, WindowInventory inventory, BookingService bookings, QueueService queue,
+                     StaffDirectory staff, CustomerAuthority authority, Clock clock) {
+        this.jdbc = jdbc;
+        this.inventory = inventory;
+        this.bookings = bookings;
+        this.queue = queue;
+        this.staff = staff;
+        this.authority = authority;
+        this.clock = clock;
+    }
+
+    public BookingView booking(UUID id, String cookie) {
+        var est = inventory.establishment();
+        Instant now = clock.instant();
+        var booking = bookings.status(est, cookie, id, now);
+        UUID context = authority.require(est.id(), cookie, now).id();
+        boolean manage = hasManage(context, id, now);
+        UUID ticket = queue.ticketForAuthorizedReservation(est.id(), id);
+        TicketView ticketDetails = ticket == null ? null : ticketView(est.id(), ticket);
+        return jdbc.query("""
+                SELECT s.label,o.business_date,i.slot_start,i.slot_end,r.early_at
+                FROM reservation r JOIN booking_inventory i ON i.id=r.inventory_id
+                JOIN session_service ss ON ss.id=i.session_service_id JOIN service s ON s.id=ss.service_id
+                JOIN operating_session o ON o.id=ss.session_id WHERE r.est_id=? AND r.id=?
+                """, (rs,n) -> new BookingView(booking, rs.getString(1), rs.getObject(2, LocalDate.class),
+                time(rs,3), time(rs,4), time(rs,5), manage, ticket, ticketDetails),
+                bytes(est.id()), bytes(id)).stream().findFirst().orElseThrow(BusinessProblem::missing);
+    }
+
+    private boolean hasManage(UUID context, UUID id, Instant now) {
+        try {
+            authority.authorize(context, id, Scope.MANAGE, now);
+            return true;
+        } catch (BusinessProblem denied) {
+            if (denied.status() == 404) return false;
+            throw denied;
+        }
+    }
+
+    public TicketView ticket(UUID id, String cookie) {
+        UUID est = inventory.establishment().id();
+        queue.status(est, cookie, id);
+        return ticketView(est, id);
+    }
+
+    private TicketView ticketView(UUID est, UUID id) {
+        return jdbc.query("""
+                SELECT d.number,t.status,s.label,o.business_date,c.code
+                FROM ticket t JOIN display_issue d ON d.id=t.display_issue_id
+                JOIN session_service ss ON ss.id=t.session_service_id JOIN service s ON s.id=ss.service_id
+                JOIN operating_session o ON o.id=ss.session_id
+                LEFT JOIN assignment a ON a.active_ticket_id=t.id LEFT JOIN counter c ON c.id=a.counter_id
+                WHERE t.est_id=? AND t.id=?
+                """, (rs,n) -> new TicketView(rs.getLong(1), rs.getString(2), rs.getString(3),
+                rs.getObject(4,LocalDate.class), rs.getString(5)), bytes(est), bytes(id))
+                .stream().findFirst().orElseThrow(BusinessProblem::missing);
+    }
+
+    public WindowInventory.Establishment reception(StaffPrincipal staffMember) {
+        var est = current(staffMember);
+        if (!hasRole(staffMember,"RECEPTIONIST")) throw BusinessProblem.forbidden();
+        return est;
+    }
+
+    public ReceptionBooking lookup(StaffPrincipal staffMember, UUID reference) {
+        var est = reception(staffMember);
+        Instant now = clock.instant();
+        return jdbc.query("""
+                SELECT r.id,ss.session_id,s.code,s.label,o.business_date,r.status,r.early_at,r.claim_deadline
+                FROM reservation r JOIN booking_inventory i ON i.id=r.inventory_id
+                JOIN session_service ss ON ss.id=i.session_service_id JOIN service s ON s.id=ss.service_id
+                JOIN operating_session o ON o.id=ss.session_id WHERE r.est_id=? AND r.booking_reference=?
+                """, (rs,n) -> {
+                    Instant deadline = time(rs,8);
+                    String status = rs.getString(6);
+                    if (status.equals("CONFIRMED") && !now.isBefore(deadline)) status = "EXPIRED";
+                    return new ReceptionBooking(fromBytes(rs.getBytes(1)), fromBytes(rs.getBytes(2)),
+                            rs.getString(3), rs.getString(4), rs.getObject(5,LocalDate.class), status, time(rs,7), deadline);
+                }, bytes(est.id()), bytes(reference)).stream().findFirst().orElseThrow(BusinessProblem::missing);
+    }
+
+    public Dashboard dashboard(StaffPrincipal staffMember, UUID counterId) {
+        var est = current(staffMember);
+        boolean supervisor = hasRole(staffMember,"SUPERVISOR");
+        boolean operator = hasRole(staffMember,"COUNTER_OPERATOR");
+        boolean reception = hasRole(staffMember,"RECEPTIONIST");
+        if (!supervisor && !operator && !reception) throw BusinessProblem.forbidden();
+
+        List<Counter> counters = jdbc.query("""
+                SELECT c.id,c.code,c.operational_state,COALESCE(a.status,'IDLE'),
+                  (SELECT GROUP_CONCAT(s.label ORDER BY s.label SEPARATOR ', ') FROM counter_service cs
+                    JOIN service s ON s.id=cs.service_id WHERE cs.est_id=c.est_id AND cs.counter_id=c.id)
+                FROM counter c LEFT JOIN assignment a ON a.active_counter_id=c.id
+                WHERE c.est_id=? AND (? OR EXISTS(SELECT 1 FROM staff_counter g
+                   WHERE g.staff_id=? AND g.est_id=c.est_id AND g.counter_id=c.id))
+                ORDER BY c.code
+                """, (rs,n) -> new Counter(fromBytes(rs.getBytes(1)),rs.getString(2),rs.getString(3),rs.getString(4),
+                rs.getString(5)), bytes(est.id()), supervisor, bytes(staffMember.id()));
+        String policy = jdbc.queryForObject("SELECT policy FROM establishment WHERE id=?", String.class, bytes(est.id()));
+        if (counterId == null) return new Dashboard(policy,counters,null,null,false,false);
+        Counter counter = counters.stream().filter(value -> value.id().equals(counterId))
+                .findFirst().orElseThrow(BusinessProblem::forbidden);
+        boolean granted = (operator || reception) && staff.mayOperateCounter(staffMember,counterId);
+        Assignment assignment = jdbc.query("""
+                SELECT a.id,d.number,s.label,a.status,a.called_at,a.start_cutoff_at,a.started_at
+                FROM assignment a JOIN ticket t ON t.id=a.ticket_id JOIN display_issue d ON d.id=t.display_issue_id
+                JOIN session_service ss ON ss.id=t.session_service_id JOIN service s ON s.id=ss.service_id
+                WHERE a.est_id=? AND a.active_counter_id=?
+                """, (rs,n) -> new Assignment(granted ? fromBytes(rs.getBytes(1)) : null,rs.getLong(2),
+                rs.getString(3),rs.getString(4),time(rs,5),time(rs,6),time(rs,7)),bytes(est.id()),bytes(counterId))
+                .stream().findFirst().orElse(null);
+        String lastOutcome = jdbc.query("""
+                SELECT COALESCE(a.status,d.reason) FROM dispatch_record d LEFT JOIN assignment a ON a.dispatch_id=d.id
+                WHERE d.est_id=? AND d.counter_id=? ORDER BY d.decided_at DESC LIMIT 1
+                """, (rs,n) -> rs.getString(1), bytes(est.id()),bytes(counterId)).stream().findFirst().orElse(null);
+        return new Dashboard(policy,List.of(counter),assignment,lastOutcome,granted && "FIFO".equals(policy),granted && operator);
+    }
+
+    private WindowInventory.Establishment current(StaffPrincipal principal) {
+        var est = inventory.establishment();
+        if (principal == null || !est.id().equals(principal.establishmentId())
+                || staff.current(principal.id()).filter(principal::hasSameAuthority).isEmpty()) {
+            throw BusinessProblem.forbidden();
+        }
+        return est;
+    }
+
+    public static boolean hasRole(StaffPrincipal principal, String role) {
+        return principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_" + role));
+    }
+
+    private static Instant time(ResultSet rs, int column) throws SQLException {
+        var value = rs.getTimestamp(column);
+        return value == null ? null : value.toInstant();
+    }
+}

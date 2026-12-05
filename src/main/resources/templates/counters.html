@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Counters · QueueNexus', ~{::main})}">
+<main class="container py-4" data-page="counters">
+  <h1>Counters</h1>
+  <p>Configured dispatch policy <strong id="policy" th:text="${dashboard.policy}"></strong></p>
+  <section class="qn-panel" aria-label="Authorized counters">
+    <ul id="counter-list" class="list-unstyled mb-0">
+      <li th:each="c : ${dashboard.counters}" class="mb-2"><a th:href="@{/staff/counters/{id}(id=${c.id})}" th:text="${c.code}"></a>
+        <span th:text="|${c.operational} · ${c.occupancy}|"></span></li>
+    </ul>
+    <p id="freshness" role="status"></p>
+    <button type="button" class="btn btn-outline-secondary" id="refresh">Refresh counters</button>
+    <p th:replace="~{journey-parts :: feedback}"></p>
+  </section>
+</main></html>

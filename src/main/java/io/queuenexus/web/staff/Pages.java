@@ -24,9 +24,16 @@ public class Pages {
     @GetMapping("/staff")
     String staff(@AuthenticationPrincipal StaffPrincipal staff, Model model) {
         model.addAttribute("staffName", staff.getUsername());
+        model.addAttribute("reception", hasRole(staff, "RECEPTIONIST"));
+        model.addAttribute("operator", hasRole(staff, "COUNTER_OPERATOR"));
+        model.addAttribute("supervisor", hasRole(staff, "SUPERVISOR"));
         model.addAttribute("administrator", staff.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMINISTRATOR")));
         return "staff";
+    }
+
+    private static boolean hasRole(StaffPrincipal staff, String role) {
+        return io.queuenexus.application.query.WorkspaceQueries.hasRole(staff, role);
     }
 
     @GetMapping("/staff/admin")

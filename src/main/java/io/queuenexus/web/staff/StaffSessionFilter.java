@@ -16,6 +16,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 final class StaffSessionFilter extends OncePerRequestFilter {
@@ -42,7 +43,7 @@ final class StaffSessionFilter extends OncePerRequestFilter {
                 current = startedAt instanceof Instant start
                         && clock.instant().isBefore(start.plus(Duration.ofHours(12)))
                         && directory.current(staff.id()).filter(staff::hasSameAuthority).isPresent();
-            } catch (DataAccessException unavailable) {
+            } catch (DataAccessException | CannotCreateTransactionException unavailable) {
                 if (problems.isApi(request)) {
                     problems.write(response, HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE",
                             "Staff access could not be verified.");

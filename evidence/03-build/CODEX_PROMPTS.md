@@ -8429,3 +8429,12528 @@ Do not begin S01.
 
 Do not automatically execute Official Codex Prompt 13.
 ````
+
+## Official Codex Prompt 12C · Controlled CI deferral and S01 readiness
+
+````text
+# OFFICIAL CODEX PROMPT 12C
+
+Project: QueueNexus
+Tagline: Less Waiting. Fairer Queues. Smarter Service.
+Challenge: GeeksforGeeks × OpenAI Codex
+Stage: 03 — Build
+Task: Controlled CI Deferral and S01 Readiness Review
+Mode: Analysis, planning and documentation only
+Human authorization: APPROVED
+
+## 1. Objective
+
+Document the approved temporary deferral of S00
+remote CI verification, preserve the verified
+engineering foundation, establish a safe stacked
+feature-branch strategy, and prepare an actionable
+S01 implementation plan.
+
+Perform the mandatory S01 effort re-estimation.
+
+Do not implement S01.
+
+Do not merge S00 into main.
+
+Do not weaken or remove the remote CI acceptance
+requirement.
+
+## 2. Explicit human authorization
+
+The owner has stated:
+
+"I approve temporary deferral of S00 remote CI
+verification due to the GitHub account billing
+restriction. Preserve the existing S00 commit,
+feature branch and pull request. Keep main unchanged.
+Remote CI remains mandatory before S00 integration.
+I approve the stacked feature-branch strategy and
+authorize Official Codex Prompt 12C for controlled
+CI deferral, S01 readiness review and effort
+re-estimation. Do not begin S01 implementation
+without separate approval."
+
+Record this authorization accurately.
+
+This authorization permits:
+
+- Read-only repository inspection.
+- Read-only remote Git verification.
+- Read-only GitHub Actions and pull request review.
+- Review of approved requirements and architecture.
+- Review of the existing S00 implementation.
+- S01 technical planning.
+- S01 test planning.
+- Delivery effort re-estimation.
+- Local documentation and evidence updates.
+
+This authorization does not permit:
+
+- S01 application implementation.
+- New database migrations.
+- Dependency changes.
+- CI workflow modifications.
+- Creation of a new Git commit.
+- Git staging.
+- Git push.
+- Branch creation during this planning task.
+- Pull request creation or modification.
+- Remote CI reruns.
+- Merge or rebase.
+- Public deployment.
+- Changes to GitHub billing settings.
+
+## 3. Expected repository state
+
+Repository root:
+
+/home/stpl/Desktop/gfgXcodex/queuenexus
+
+Approved repository:
+
+https://github.com/shailesh3007/queuenexus
+
+Expected current branch:
+
+feature/s00-engineering-foundation
+
+Expected S00 commit:
+
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Commit message:
+
+feat: establish verified QueueNexus engineering foundation
+
+Expected S00 parent and main baseline:
+
+36e47012f96f8db756f7e0272a409caeb63a2b25
+
+Existing pull request:
+
+https://github.com/shailesh3007/queuenexus/pull/1
+
+Expected initial working tree:
+
+Clean.
+
+Expected initial index:
+
+Empty.
+
+Inspect actual state before proceeding.
+
+Read AGENTS.md and applicable nested instructions.
+
+Verify:
+
+- Repository root.
+- Current branch.
+- Full HEAD SHA.
+- Commit parent.
+- Local main SHA.
+- Git status.
+- Git index.
+- Origin repository.
+- Existing local and remote branch references.
+
+Use read-only remote Git queries to establish:
+
+- Actual remote feature SHA.
+- Actual remote main SHA.
+- Whether remote feature SHA matches local S00 HEAD.
+
+Do not assume that the screenshot establishes
+full-SHA equality.
+
+If unexpected divergence or unrelated modifications
+exist, stop and report them.
+
+Do not reset, stash, discard or overwrite work.
+
+## 4. Record S00 engineering acceptance
+
+Preserve the complete historical execution record:
+
+Prompt 10:
+S00 implementation.
+
+Prompt 11:
+Mandatory local verification.
+
+Prompt 12:
+Publication blocked by CVE-2026-61082.
+
+Prompt 12A:
+Connector/J 26.10.0 remediation implemented,
+operational verification interrupted by Docker.
+
+Prompt 12A.1:
+Mandatory local verification completed.
+
+Prompt 12B:
+Final publication review passed.
+One authorized S00 commit created.
+Initial automated push failed due to authentication.
+
+Subsequent owner-provided GitHub evidence:
+Feature branch and pull request visible.
+Push and pull-request verification checks failed.
+
+Owner-provided workflow annotation:
+
+"The job was not started because your account
+is locked due to a billing issue."
+
+Owner-provided billing evidence:
+
+- GitHub Free subscription.
+- Copilot Free subscription.
+- Current metered usage USD 0.07.
+- Current included usage USD 0.07.
+- No next payment due displayed.
+- Empty payment history.
+
+The owner reports submitting a GitHub Support ticket.
+
+The ticket identifier and support response are not
+currently supplied.
+
+Do not invent a ticket number or resolution date.
+
+The underlying billing-lock cause remains unknown.
+
+Do not claim that an outstanding payment exists.
+
+Do not claim that the GitHub account is unlocked.
+
+## 5. Remote CI disposition
+
+Where authorized read-only access is available,
+inspect the existing workflow runs.
+
+Record actual:
+
+- Repository.
+- Workflow identity.
+- Run ID.
+- Run URL.
+- Triggering event.
+- Head SHA.
+- Status.
+- Conclusion.
+- Billing-related annotation.
+
+Distinguish push-triggered verification from
+pull-request-triggered verification.
+
+A pull-request run may use a generated merge SHA.
+
+Do not claim exact-SHA remote verification unless
+the actual run metadata establishes it.
+
+If remote inspection is unavailable, preserve
+the owner-provided evidence and report the limitation.
+
+Do not rerun any workflow.
+
+Do not modify the workflow to bypass the restriction.
+
+Do not classify the billing error as an application
+test failure.
+
+The approved disposition is:
+
+S00_LOCALLY_ACCEPTED_CI_DEFERRED
+
+This means:
+
+- Local engineering acceptance is approved.
+- Remote CI acceptance is outstanding.
+- S00 integration into main is not authorized.
+- Public deployment is not authorized.
+- Subsequent development may proceed using the
+  approved stacked-branch strategy after separate
+  implementation authorization.
+
+Remote CI is deferred, not waived.
+
+## 6. Preserve S00 verification evidence
+
+Review the actual committed evidence.
+
+Previously observed local verification:
+
+TZ=UTC ./mvnw -B -ntp clean verify
+
+Java 21.0.12.1.
+Maven 3.9.14.
+Real MySQL Testcontainers.
+Ryuk enabled.
+All three external database overrides unset.
+
+3 unit tests.
+12 integration tests.
+15 total tests.
+10 security-related tests within those totals.
+
+Zero failures.
+Zero errors.
+Zero skips.
+
+JaCoCo line coverage:
+
+237/254 = 93.31 percent.
+
+JaCoCo branch coverage:
+
+62/92 = 67.39 percent.
+
+Preserve the successful:
+
+- Binary UUID verification.
+- Shared JPA/JDBC transaction verification.
+- Transaction rollback verification.
+- READ COMMITTED verification.
+- Database constraint verification.
+- Staff authentication and authorization tests.
+- Production cookie and header tests.
+- Populated V1-to-V2 migration verification.
+- Docker Compose smoke verification.
+- Application restart and recreation verification.
+- Database persistence verification.
+- Database outage and recovery verification.
+
+Do not rerun the full suite merely to repeat
+unchanged historical evidence during this
+planning-only task.
+
+If evidence integrity cannot be established,
+report the limitation and recommend appropriate
+verification before S01 implementation.
+
+## 7. Preserve security baseline
+
+SEC-01 remains locally accepted.
+
+MySQL Connector/J 26.10.0 is the approved
+replacement for Connector/J 9.7.0.
+
+Preserve the verified remediation of CVE-2026-61082.
+
+Preserve:
+
+- Spring Boot 3.5.16.
+- Java 21.
+- Flyway 11.7.2.
+- MySQL 8.4.13 configured image.
+- Verified patched MySQL 8.4.13.1 package.
+- Spring Security server-side sessions.
+- Existing transaction architecture.
+- Existing Docker configuration.
+- Existing GitHub Actions workflow.
+
+Verify actual committed configuration rather than
+blindly copying historical versions.
+
+Retain documented residual risks:
+
+- Spring Boot health-selector advisory.
+- Flyway untested-version warning.
+- Docker Desktop security limitations.
+- Incomplete broader dependency advisory coverage.
+- Incomplete operating-system advisory coverage.
+- Mutable image reference and deployment provenance.
+- Production TLS verification outstanding.
+- Backup restoration outstanding.
+- Remote CI outstanding.
+
+Do not introduce another dependency upgrade.
+
+Do not claim production readiness.
+
+## 8. Stacked feature-branch strategy
+
+The approved future branch structure is:
+
+main
+  |
+  Stage 2 baseline
+  |
+  feature/s00-engineering-foundation
+  |
+  S00 commit:
+  8dcd22ac81fca232488b026f3acc7374cca1b931
+  |
+  feature/s01-booking-journey
+  |
+  Future S01 implementation
+
+The S01 branch must originate from the exact
+verified S00 commit, not from the current main.
+
+Proposed future branch command:
+
+git switch -c feature/s01-booking-journey \
+  8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Do not execute this command during Prompt 12C.
+
+First inspect whether the proposed branch name
+already exists locally or remotely.
+
+If it exists unexpectedly, report the situation.
+
+Preserve:
+
+- Existing main reference.
+- Existing S00 commit.
+- Existing S00 feature branch.
+- Existing pull request.
+
+Do not add S01 implementation commits to the
+S00 feature branch.
+
+Do not merge S01 before S00 integration.
+
+When remote CI becomes available:
+
+1. Verify the exact S00 feature SHA.
+2. Obtain authorization to rerun existing CI.
+3. Verify required S00 workflows.
+4. Obtain separate S00 integration approval.
+5. Integrate S00 into main.
+6. Inspect the resulting main history.
+7. Reconcile S01 with the integrated foundation
+   using a separately approved Git strategy.
+8. Verify S01 independently before integration.
+
+Do not automatically rebase or rewrite history.
+
+Do not assume that a squash merge preserves
+the original S00 commit ancestry.
+
+Recommend the safest integration strategy based
+on the actual future repository state.
+
+## 9. Approved source-of-truth documents
+
+Read the actual repository documentation relevant
+to S01.
+
+Include applicable:
+
+- AGENTS.md.
+- README.md.
+- Product vision.
+- Requirements.
+- User stories.
+- MVP scope.
+- Acceptance criteria.
+- Risk register.
+- Open questions.
+- Approved architecture decisions.
+- Approved engineering design.
+- Data model.
+- API contracts.
+- State-transition design.
+- Security design.
+- Transaction and concurrency design.
+- Test strategy.
+- Implementation backlog.
+- Delivery baseline.
+- Existing Stage 3 evidence.
+
+Locate actual filenames and paths.
+
+Do not invent document names.
+
+Preserve all approved:
+
+D-01 through D-06.
+P-01 through P-09.
+C-01 and C-02.
+ED-01 through ED-15.
+
+Preserve all 40 approved P0 identifiers.
+
+Where a historical summary conflicts with an
+approved repository document, identify the conflict.
+
+Do not silently reinterpret an approved decision.
+
+## 10. S01 scope assessment
+
+S01 is the first complete time-window-based
+booking-to-service vertical slice.
+
+The expected customer journey is:
+
+1. Customer views eligible booking availability.
+2. Customer confirms a time-window reservation.
+3. Quota is consumed atomically.
+4. Private credentials are generated and delivered.
+5. Receptionist verifies physical arrival.
+6. A valid queue ticket is created.
+7. Authorized staff calls the next eligible customer.
+8. Authorized counter operator starts service.
+9. Authorized counter operator completes service.
+10. The reservation reaches its approved fulfilled
+    outcome.
+11. Customer can view permitted status.
+12. Required audit and idempotency records exist.
+
+Confirm the exact scope against the approved
+implementation backlog and acceptance criteria.
+
+Do not expand S01 into all later scheduling,
+recovery or disruption functionality.
+
+Identify:
+
+- Required S01 tasks.
+- Required requirement identifiers.
+- Required business rules.
+- Required non-functional requirements.
+- Required acceptance criteria.
+- Required engineering decisions.
+- Partial acceptance criteria that span later slices.
+
+Produce a traceability matrix using actual IDs.
+
+Do not claim that S01 alone satisfies all P0
+requirements.
+
+## 11. S00 foundation reuse review
+
+Inspect actual S00 implementation.
+
+Identify reusable:
+
+- Spring Boot application structure.
+- Package and module boundaries.
+- Establishment configuration.
+- Service configuration.
+- Counter configuration.
+- Staff accounts.
+- Staff roles.
+- Counter authorization grants.
+- Session security.
+- Current authorization checks.
+- Binary UUID conversion.
+- Flyway schema.
+- Transaction manager.
+- JPA repositories.
+- JDBC adapters.
+- API problem handling.
+- Thymeleaf templates.
+- Docker Compose.
+- Testcontainers infrastructure.
+- CI workflow.
+
+Identify genuine missing capabilities needed
+for S01.
+
+Do not propose replacing verified S00 components
+without a documented technical reason.
+
+Produce a reuse-versus-extension matrix.
+
+Distinguish:
+
+- Existing verified capability.
+- Existing partial capability.
+- New S01 capability.
+- Later-slice capability.
+
+## 12. S01 data model planning
+
+Review the approved data model and actual
+V1 and V2 migrations.
+
+Plan only the schema extensions necessary for S01.
+
+Evaluate applicable entities and relationships for:
+
+- Operating sessions.
+- Time-window inventory.
+- Reservations.
+- Anonymous customer context.
+- Private credential hashes.
+- Temporary encrypted credential delivery.
+- Daily display sequences.
+- Queue eligibility sequences.
+- Reservation claim attempts.
+- Queue tickets.
+- Counter assignments.
+- Establishment coordination.
+- Idempotency operations.
+- Quota accounting.
+- Business audit.
+
+Use actual existing schema terminology.
+
+Identify which tables and constraints already exist.
+
+Do not assume every listed concept requires a
+new table.
+
+For each proposed schema change, identify:
+
+- Purpose.
+- Owning module.
+- Primary key.
+- Foreign keys.
+- Unique constraints.
+- Required indexes.
+- Nullability.
+- State invariants.
+- Transaction ownership.
+- Retention implications.
+- Relevant engineering decision.
+
+Preserve BINARY(16) UUID representation.
+
+Preserve numeric sequence ordering separately.
+
+Preserve InnoDB and Flyway ownership.
+
+Do not modify V1 or V2.
+
+Do not create a migration file.
+
+Propose the next migration version only after
+inspecting the actual migration directory.
+
+## 13. Transaction and concurrency planning
+
+Preserve the approved establishment-level
+coordination protocol.
+
+Review the seven approved lock groups.
+
+Map each S01 mutation to the actual required
+lock groups.
+
+Plan:
+
+- Reservation confirmation.
+- Atomic quota consumption.
+- Idempotent reservation replay.
+- Verified reservation claim.
+- Queue ticket allocation.
+- Call Next.
+- Start Service.
+- Complete Service.
+- Required audit writes.
+
+For each operation identify:
+
+- Authorization checks.
+- Transaction entry point.
+- Lock acquisition order.
+- Authoritative time acquisition.
+- State revalidation.
+- Business invariants.
+- Persistence writes.
+- Audit writes.
+- Idempotency outcome.
+- Rollback behavior.
+- Retry behavior.
+- Response semantics.
+
+Preserve short transactions.
+
+No external I/O inside coordinated transactions.
+
+Do not rely on JVM synchronization alone.
+
+Do not rely on MAX(id) + 1 for sequences.
+
+Do not rely solely on application checks where
+approved database constraints are required.
+
+Preserve READ COMMITTED as the candidate
+isolation level subject to relevant contention tests.
+
+Do not claim S00 connection-level verification
+proves all S01 concurrency properties.
+
+## 14. Customer credential planning
+
+Review the approved credential design.
+
+Preserve:
+
+- 256-bit SecureRandom private credentials.
+- Base64URL representation.
+- SHA-256 verification hashes.
+- Separate status and management authority.
+- Secure anonymous customer context.
+- AES-256-GCM temporary delivery envelope.
+- 96-bit nonce.
+- 128-bit authentication tag.
+- 15-minute exclusive delivery window.
+- External encryption key.
+- Key versioning.
+- Approved authenticated associated data.
+- No raw secrets in logs or audit.
+- No secrets in URLs.
+- No browser localStorage for private credentials.
+- No-store responses where required.
+- Explicit authorized credential replacement.
+- No replay of revoked credentials.
+
+Identify the minimum S01 credential operations
+required by the approved backlog.
+
+Do not defer a mandatory security invariant
+merely because the first journey is narrow.
+
+Identify any credential replacement functionality
+that belongs to S01 versus a later approved slice.
+
+If the documents are ambiguous, report the
+required owner decision.
+
+Do not generate actual secrets.
+
+Do not implement encryption code.
+
+## 15. Reservation and queue lifecycle planning
+
+Use the approved lifecycle state machines.
+
+For the normal S01 journey, verify applicable:
+
+Reservation:
+
+CONFIRMED
+CLAIMED
+FULFILLED
+
+Queue ticket:
+
+WAITING
+CALLED
+IN_SERVICE
+COMPLETED
+
+Assignment:
+
+CALLED
+IN_SERVICE
+COMPLETED
+
+Plan valid transitions and rejection behavior.
+
+Preserve:
+
+- Physical arrival verification by authorized staff.
+- Applicable booking and arrival deadlines.
+- Authoritative time after coordination lock.
+- One valid live ticket per reservation visit.
+- One active assignment per counter.
+- One active assignment per ticket.
+- Correct counter compatibility.
+- Counter authorization.
+- No duplicate quota consumption.
+- No duplicate service completion.
+- Atomic audit and idempotency outcomes.
+
+Identify required handling of deadlines and
+unsupported lifecycle branches.
+
+Do not leave a known unsafe transition merely
+because its full recovery workflow belongs to S03.
+
+Where a later-slice dependency is required to
+keep S01 correct, identify the minimum necessary
+boundary and request owner approval if it
+changes the approved slice scope.
+
+## 16. Scheduling boundary
+
+S01 requires a correct initial Call Next path.
+
+Review the approved S01 and S02 boundary.
+
+Plan only the scheduling behavior authorized
+for S01.
+
+Preserve:
+
+- Eligibility.
+- Counter compatibility.
+- Deterministic ordering.
+- Valid queue state.
+- Authorized OPEN and IDLE counter.
+- Atomic assignment.
+- Required explanation or reason semantics.
+- No eligible customer behavior.
+
+Do not implement full arrival-aware fairness,
+priority overtaking, protected-customer scheduling,
+coordinated multi-counter dispatch or recovery
+accounting ahead of their approved slices.
+
+Do not introduce a temporary implementation
+that violates approved fairness or ordering
+invariants when those features are inactive.
+
+Identify how the initial scheduling component
+will evolve into the shared pure Java engine.
+
+Avoid unnecessary throwaway architecture.
+
+## 17. API and authorization planning
+
+Read the approved API contract.
+
+Identify the exact S01 endpoints and commands.
+
+For each endpoint specify:
+
+- HTTP method.
+- Approved path.
+- Actor.
+- Required role or credential.
+- Resource authorization.
+- Request fields.
+- Response fields.
+- Idempotency requirement.
+- Success status.
+- Relevant error codes.
+- Transaction behavior.
+- Audit requirement.
+
+Preserve RFC 9457 ProblemDetail conventions.
+
+Preserve authorization before idempotent replay.
+
+Preserve current account and role validation.
+
+Preserve CSRF for browser mutations.
+
+Do not introduce JWT.
+
+Do not introduce public staff registration.
+
+Do not invent incompatible API paths.
+
+Identify any API contract ambiguities that
+require owner clarification.
+
+## 18. User interface planning
+
+Preserve the approved frontend baseline:
+
+- Thymeleaf.
+- Bootstrap.
+- Vanilla JavaScript.
+- Same-origin application.
+- Minimal functional screens.
+
+Plan the minimum S01 customer and staff pages.
+
+Identify applicable:
+
+- Booking availability.
+- Reservation confirmation.
+- Private credential delivery.
+- Customer status.
+- Receptionist arrival verification.
+- Staff waiting queue.
+- Counter workspace.
+- Call Next.
+- Start Service.
+- Complete Service.
+
+Preserve privacy and resource authorization.
+
+Do not expose another customer's private status.
+
+Do not add React or Angular.
+
+Do not add SSE, WebSocket or public display
+features unless explicitly required by the
+approved S01 scope.
+
+Preserve approved polling behavior where applicable.
+
+Do not create templates or JavaScript files.
+
+## 19. S01 test plan
+
+Create a requirement-traceable test matrix.
+
+Use:
+
+- JUnit 5.
+- Mockito where appropriate.
+- AssertJ.
+- Spring Boot Test.
+- MockMvc.
+- Spring Security Test.
+- Real MySQL Testcontainers.
+
+Do not substitute H2 for MySQL persistence
+and concurrency verification.
+
+Cover applicable:
+
+A. Normal journey
+
+- Valid availability lookup.
+- Reservation confirmation.
+- Quota consumption.
+- Credential delivery.
+- Verified arrival.
+- Ticket creation.
+- Call Next.
+- Start Service.
+- Complete Service.
+- Fulfilled reservation.
+- Customer status.
+
+B. Boundary and validation
+
+- Invalid service or session.
+- Invalid booking window.
+- Booking cutoff boundary.
+- Arrival boundary.
+- Exhausted quota.
+- Invalid state transitions.
+- No eligible customer.
+- Incompatible counter.
+
+C. Security
+
+- Anonymous access restrictions.
+- Staff role restrictions.
+- Counter resource restrictions.
+- Current authorization revocation.
+- CSRF rejection.
+- Private credential scope.
+- Invalid credential behavior.
+- Credential expiration.
+- Revoked credential replay.
+- No raw secret exposure.
+
+D. Idempotency
+
+- Same key and same request.
+- Same key and changed request.
+- Concurrent duplicate request.
+- Lost response replay.
+- Rollback followed by safe retry.
+- Duplicate claim prevention.
+- Duplicate completion prevention.
+
+E. Concurrency
+
+- Competing final quota claims.
+- Competing claims for one reservation.
+- Concurrent sequence allocation.
+- Competing Call Next requests.
+- Competing assignment attempts.
+- Start and conflicting state transition.
+- Completion replay.
+
+F. Atomicity
+
+- Required audit write failure.
+- Quota write failure.
+- Credential encryption failure.
+- Assignment write failure.
+- Idempotency outcome write failure.
+- Full rollback of dependent state.
+
+G. Persistence and regression
+
+- Application restart.
+- Committed reservation persistence.
+- Committed ticket persistence.
+- Committed assignment persistence.
+- Idempotency persistence.
+- Existing S00 regression suite.
+
+Only include tests relevant to the actual approved
+S01 scope.
+
+Identify later-slice test dependencies separately.
+
+For every test specify:
+
+- Test identifier.
+- Requirement or acceptance criterion.
+- Preconditions.
+- Action.
+- Expected outcome.
+- Test level.
+- Required infrastructure.
+- Mandatory or deferred classification.
+
+Do not write test source files.
+
+## 20. Implementation decomposition
+
+Break S01 into small dependency-ordered work packages.
+
+Suggested planning categories:
+
+- S01 foundation extension.
+- Operating session and availability.
+- Reservation confirmation and quota.
+- Anonymous context and private credentials.
+- Verified arrival and queue ticket.
+- Initial Call Next and assignment.
+- Start and Complete Service.
+- Customer and staff interfaces.
+- Security and concurrency verification.
+- Documentation and evidence.
+
+These are suggested categories, not new
+approved backlog identifiers.
+
+Use actual backlog task identifiers where available.
+
+For each work package provide:
+
+- Objective.
+- Requirements.
+- Dependencies.
+- Expected files or modules.
+- Database impact.
+- Security impact.
+- Transaction impact.
+- Mandatory tests.
+- Definition of done.
+- Estimated productive effort.
+- Principal risks.
+
+Identify opportunities to reuse S00 code.
+
+Identify the critical path.
+
+Recommend whether Prompt 14 should be split into
+smaller separately authorized implementation prompts.
+
+Do not implement any work package.
+
+## 21. Mandatory effort re-estimation
+
+The original approved delivery baseline is:
+
+Submission deadline:
+December 31, 2026.
+
+Original gross availability:
+188 hours.
+
+Original productive capacity:
+150.4 hours.
+
+Original total implementation forecast:
+148 hours.
+
+Original nominal contingency:
+2.4 hours.
+
+Unvalidated optimization target:
+135 hours.
+
+Original slice allocations:
+
+S00: 12 hours.
+S01: 30 hours.
+S02: 22 hours.
+S03: 26 hours.
+S04: 25 hours.
+S05: 14 hours.
+S06: 19 hours.
+
+Original remaining allocation after S00:
+136 hours.
+
+S00 local engineering work is accepted.
+
+S00 remote CI recovery and integration remain
+outstanding.
+
+Actual S00 productive effort is unmeasured.
+
+Do not assume exactly 12 hours were consumed.
+
+Do not assume the original 150.4 productive hours
+remain available.
+
+Perform a bottom-up S01 estimate based on:
+
+- Actual approved scope.
+- Existing S00 implementation.
+- Required schema changes.
+- Transaction complexity.
+- Credential security.
+- API implementation.
+- Frontend implementation.
+- Concurrency tests.
+- Rollback tests.
+- Documentation.
+- Review and defect correction.
+- Integration and regression verification.
+
+For each work package estimate:
+
+- Optimistic productive hours.
+- Most likely productive hours.
+- Pessimistic productive hours.
+
+Explain assumptions and estimation uncertainty.
+
+Provide:
+
+- Total optimistic estimate.
+- Total most likely estimate.
+- Total pessimistic estimate.
+- Recommended planning allocation.
+- Comparison against original 30-hour allocation.
+- Expected critical path.
+- Deferred S00 CI recovery effort.
+- Deferred S00 integration effort.
+- Remaining delivery forecast.
+
+Separate human productive effort from external
+waiting time.
+
+Do not invent a GitHub Support resolution date.
+
+If actual elapsed effort or remaining availability
+is needed, identify the exact owner input required.
+
+Do not silently revise the approved delivery
+baseline.
+
+Present any revised schedule as a proposal
+requiring owner acceptance.
+
+## 22. Delivery risk assessment
+
+Evaluate:
+
+- GitHub account billing restriction.
+- Unknown support response time.
+- Stacked-branch integration risk.
+- Potential S00 corrections after remote CI.
+- S01 credential security complexity.
+- MySQL concurrency verification complexity.
+- Cross-slice schema dependencies.
+- Unmeasured actual productive effort.
+- December 31 submission deadline.
+- Original narrow nominal contingency.
+
+Propose mitigation without weakening:
+
+- Security.
+- Business correctness.
+- Transaction atomicity.
+- Audit requirements.
+- Idempotency.
+- Required tests.
+- Remote CI acceptance.
+- Honest challenge evidence.
+
+Preserve all approved P0 requirements.
+
+Keep P1 and P2 deferred.
+
+If scope renegotiation is necessary, identify
+the precise owner decision rather than silently
+removing functionality.
+
+## 23. Documentation and evidence updates
+
+Record Official Codex Prompt 12C verbatim.
+
+Update applicable existing:
+
+evidence/03-build/CODEX_PROMPTS.md
+evidence/03-build/CODEX_USAGE.md
+evidence/03-build/DECISION_LOG.md
+evidence/03-build/STAGE_SUMMARY.md
+
+Use actual repository conventions.
+
+Record:
+
+- Owner-approved temporary CI deferral.
+- GitHub billing error.
+- Owner-reported support ticket submission.
+- Remote CI remains mandatory.
+- Stacked feature-branch strategy.
+- Main remains unchanged.
+- S00 implementation commit preserved.
+- S01 readiness review authorization.
+- No S01 implementation authorization.
+- Actual capabilities used.
+- Actual model identifier only if observable.
+
+Create or update a focused S01 readiness and
+implementation planning document in the
+appropriate existing documentation structure.
+
+Use the smallest necessary documentation change.
+
+Record the proposed effort estimate separately
+from the approved delivery baseline.
+
+Do not overwrite the original baseline.
+
+Do not modify approved requirements merely
+to simplify S01.
+
+All documentation changes must remain unstaged
+and uncommitted.
+
+These planning changes are intended for review
+and later inclusion on the authorized S01 branch,
+not as modifications to the published S00 commit.
+
+Report the exact paths and explain how the
+pending planning changes should be carried
+onto the future S01 branch safely.
+
+Do not create an evidence-only commit.
+
+## 24. Preserve research evidence
+
+Original research PDF SHA-256:
+
+d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98
+
+Identify its actual path.
+
+Verify the checksum remains unchanged.
+
+Do not modify the PDF.
+
+Preserve unrelated IDE files and local resources.
+
+## 25. Final readiness gate
+
+Assess whether S01 is ready for separate
+implementation authorization.
+
+Verify:
+
+- Exact local S00 commit established.
+- Remote publication independently verified
+  or its verification limitation documented.
+- Main remains unchanged.
+- CI deferral accurately recorded.
+- S00 verification evidence remains valid.
+- Stacked-branch strategy is feasible.
+- Approved S01 scope is understood.
+- Required source documents were reviewed.
+- Existing foundation reuse is understood.
+- Data model changes are planned.
+- Transaction boundaries are planned.
+- Credential security is planned.
+- API contracts are mapped.
+- User interfaces are mapped.
+- Mandatory test matrix is prepared.
+- Work packages are dependency ordered.
+- Bottom-up effort estimate is available.
+- Open owner decisions are identified.
+
+Do not classify unresolved material technical
+decisions as completed.
+
+The GitHub billing restriction alone must not
+prevent S01 planning readiness under the
+approved deferral.
+
+It still prevents formal S00 remote CI acceptance
+and integration.
+
+## 26. Required primary verdict
+
+Return exactly one primary verdict:
+
+S01_READY_PENDING_IMPLEMENTATION_APPROVAL
+
+S01_READINESS_REQUIRES_OWNER_DECISIONS
+
+S01_READINESS_BLOCKED
+
+Use S01_READY_PENDING_IMPLEMENTATION_APPROVAL
+only when the planning and technical readiness
+gates pass.
+
+The verdict does not authorize implementation.
+
+Use S01_READINESS_REQUIRES_OWNER_DECISIONS
+when specific scope, architecture, security or
+delivery decisions require owner approval.
+
+Use S01_READINESS_BLOCKED when a material
+repository, evidence or technical problem
+prevents a reliable readiness assessment.
+
+## 27. Required final execution report
+
+A. Executive summary
+- Primary verdict.
+- S00 local acceptance status.
+- Remote CI deferral status.
+- S01 readiness status.
+- Required owner decisions.
+
+B. Repository verification
+- Actual repository root.
+- Current branch.
+- Local HEAD.
+- S00 commit parent.
+- Local main SHA.
+- Remote main SHA.
+- Remote feature SHA.
+- Exact SHA equality result.
+- Pull request status.
+- Verification limitations.
+
+C. External CI blocker
+- Observed billing annotation.
+- Actual workflow metadata if available.
+- Owner-reported support ticket status.
+- Confirmed versus unconfirmed findings.
+- Deferred recovery procedure.
+
+D. Foundation reuse
+- Existing S00 capabilities.
+- Required extensions.
+- Architecture compliance.
+- Residual security findings.
+
+E. S01 scope and traceability
+- Actual backlog tasks.
+- Requirement IDs.
+- Business rules.
+- Acceptance criteria.
+- Engineering decisions.
+- Explicit exclusions.
+
+F. S01 technical plan
+- Data model.
+- Transactions and locking.
+- Credential security.
+- Lifecycle transitions.
+- Scheduling boundary.
+- API contracts.
+- User interface plan.
+
+G. S01 test plan
+- Requirement-traceable test matrix.
+- Mandatory tests.
+- Concurrency tests.
+- Security tests.
+- Rollback tests.
+- Regression tests.
+
+H. Implementation work packages
+- Dependency order.
+- Critical path.
+- Expected modules.
+- Definition of done.
+- Recommended prompt decomposition.
+
+I. Effort re-estimation
+- Optimistic estimate.
+- Most likely estimate.
+- Pessimistic estimate.
+- Recommended S01 allocation.
+- Comparison with original 30 hours.
+- Outstanding S00 recovery effort.
+- Revised remaining forecast proposal.
+- Missing owner inputs.
+
+J. Risks and decisions
+- Material risks.
+- Mitigations.
+- Unresolved decisions.
+- Recommended owner actions.
+
+K. Documentation and evidence
+- Exact files reviewed.
+- Exact files created or modified.
+- Prompt evidence.
+- Authorization evidence.
+- Actual capabilities used.
+- Actual model identifier if observable.
+
+L. Final Git state
+- Current branch.
+- HEAD SHA.
+- Local main SHA.
+- Index state.
+- Working-tree changes.
+- Research PDF checksum.
+- Confirmation no commit or push occurred.
+- Confirmation no S01 implementation occurred.
+
+M. Recommended next action
+- Specific approval needed.
+- Proposed Prompt 14 implementation sequence.
+- Safe transfer of planning changes to the
+  future S01 branch.
+- Deferred S00 CI recovery action.
+
+## 28. Mandatory stop condition
+
+Stop after returning the readiness report.
+
+Do not create the S01 branch.
+
+Do not implement S01.
+
+Do not write application source code.
+
+Do not create database migrations.
+
+Do not write test source code.
+
+Do not change dependencies.
+
+Do not modify CI workflows.
+
+Do not stage files.
+
+Do not commit.
+
+Do not push.
+
+Do not merge.
+
+Do not rerun remote CI.
+
+Do not deploy publicly.
+
+Do not automatically execute Prompt 14.
+````
+
+## Official Codex Prompt 12D · Owner decisions and delivery optimization
+
+````text
+# OFFICIAL CODEX PROMPT 12D
+
+Project: QueueNexus
+Challenge: GeeksforGeeks × OpenAI Codex
+Stage: 03 — Build
+Task: S01 Owner Decision Consolidation and
+      Delivery Optimization
+Mode: Planning and documentation only
+
+## 1. Objective
+
+Consolidate the approved S01 owner decisions,
+inspect the detailed Prompt 12C readiness plan,
+and optimize the implementation sequence.
+
+Produce a defensible remaining delivery forecast
+that respects the December 31, 2026 deadline.
+
+Do not begin S01 implementation.
+
+## 2. Approved owner decisions
+
+S01-D01 — APPROVED
+
+Include minimum repeat-safe, audited missed-call
+reconciliation in S01.
+
+Preserve:
+- Two-minute exclusive call deadline.
+- Atomic counter occupancy release.
+- Ticket transition to SKIPPED.
+- Assignment transition to MISSED.
+- Reservation remains CLAIMED.
+- Original reservation and ticket identity.
+- Authorization, concurrency and audit safeguards.
+
+Defer customer return and preferential recovery
+to S03.
+
+S01-D02 — APPROVED
+
+Include verified private credential handoff for
+receptionist-assisted reservations.
+
+Preserve:
+- Separate status and management credentials.
+- Secure temporary encrypted delivery.
+- Authorized idempotent replay.
+- Phone-free customer access.
+- Privacy, audit and transaction safeguards.
+
+Do not introduce mandatory OTP, mobile numbers
+or customer accounts.
+
+S01-D03 — APPROVED
+
+Use an isolated FIFO scheduling fixture for S01.
+
+Preserve:
+- Deterministic ordering.
+- Eligibility.
+- Counter compatibility.
+- Reusable pure Java scheduling logic.
+- Atomic assignment.
+- Authorization.
+- Idempotency.
+- Required audit.
+
+Keep advanced scheduling and recovery in their
+approved later slices.
+
+Do not silently change the final scheduling policy.
+
+S01-D04 — OPTIMIZATION APPROACH APPROVED
+
+The owner accepts the recommended approach:
+
+- Preserve original working-hour assumptions.
+- Inspect detailed work-package estimates.
+- Optimize implementation sequencing.
+- Reuse verified foundation components.
+- Split S01 into smaller implementation packages.
+- Preserve mandatory engineering requirements.
+
+The final revised effort allocation remains
+subject to separate owner acceptance.
+
+This is not implementation authorization.
+
+## 3. Repository safeguards
+
+Expected branch:
+
+feature/s00-engineering-foundation
+
+Expected HEAD:
+
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Expected main:
+
+36e47012f96f8db756f7e0272a409caeb63a2b25
+
+Expected pending changes:
+
+- S01 readiness planning document.
+- evidence/03-build/CODEX_PROMPTS.md
+- evidence/03-build/CODEX_USAGE.md
+- evidence/03-build/DECISION_LOG.md
+- evidence/03-build/STAGE_SUMMARY.md
+
+Inspect actual state.
+
+Preserve existing Prompt 12C planning changes.
+
+Do not reset, stash or discard them.
+
+Stop if unexpected application changes,
+repository divergence or unrelated work exists.
+
+Preserve the existing S00 commit, feature branch
+and pull request.
+
+Keep main unchanged.
+
+Remote CI remains mandatory before integration.
+
+## 4. Review actual readiness plan
+
+Read the S01 readiness document created by
+Prompt 12C.
+
+Read applicable approved requirements,
+engineering decisions and backlog documents.
+
+Locate actual document paths.
+
+Do not rely solely on the previous execution
+report or historical summaries.
+
+Reconcile S01-D01, S01-D02 and S01-D03 against
+the detailed technical plan.
+
+Identify any remaining material ambiguity.
+
+Do not silently reinterpret approved decisions.
+
+## 5. Inspect detailed effort estimates
+
+Previous Prompt 12C estimates:
+
+S01 optimistic: 32 hours.
+S01 most likely: 50 hours.
+S01 pessimistic: 83 hours.
+S01 proposed allocation: 56 hours.
+
+S00 outstanding CI and integration:
+Optimistic: 2 hours.
+Most likely: 4 hours.
+Pessimistic: 6 hours.
+
+S02: 22 hours.
+S03: 26 hours.
+S04: 25 hours.
+S05: 14 hours.
+S06: 19 hours.
+
+Previous remaining forecast: 166 hours.
+
+Extract the actual work-package estimates.
+
+For every S01 work package identify:
+
+- Existing estimate.
+- Scope.
+- Dependencies.
+- Existing reusable implementation.
+- Required new implementation.
+- Mandatory tests.
+- Security and transaction complexity.
+- Potential duplicated work.
+- Proposed optimization.
+- Revised estimate.
+- Reason for any estimate reduction.
+- Remaining uncertainty.
+
+Do not reduce estimates merely to fit the deadline.
+
+## 6. Evaluate legitimate optimizations
+
+Evaluate the following opportunities against
+actual repository source and approved design.
+
+A. Foundation reuse
+
+Reuse existing:
+
+- Staff authentication and authorization.
+- Binary UUID conversion.
+- Configuration queries.
+- Transaction infrastructure.
+- API problem handling.
+- Thymeleaf layouts.
+- Docker Compose.
+- Testcontainers infrastructure.
+- Existing CI configuration.
+
+Avoid unnecessary rewrites.
+
+B. Shared transactional components
+
+Evaluate reusable components for:
+
+- Establishment coordination.
+- Authoritative time.
+- Idempotency.
+- Required audit writes.
+- Sequence allocation.
+- Transaction retry classification.
+
+Avoid duplicating transaction orchestration
+across individual commands.
+
+Do not introduce unnecessary abstractions.
+
+C. Schema planning
+
+Plan coherent additive Flyway migrations.
+
+Preserve existing V1 and V2.
+
+Avoid speculative tables or fields that are not
+required by approved scope.
+
+Do not omit required constraints or indexes.
+
+D. Test infrastructure
+
+Evaluate reusable:
+
+- MySQL test fixtures.
+- Staff authentication helpers.
+- Reservation builders.
+- Deterministic clock controls.
+- Concurrency test helpers.
+- Transaction failure injection.
+- Integration test setup.
+
+Reuse infrastructure without reducing mandatory
+test coverage or isolation.
+
+E. Frontend efficiency
+
+Use existing Thymeleaf and Bootstrap components.
+
+Prefer minimal functional screens.
+
+Consolidate screens where appropriate.
+
+Avoid custom design systems, animation,
+unnecessary styling and frontend frameworks.
+
+Preserve accessibility, security and usability.
+
+F. Incremental scheduling architecture
+
+Implement the initial FIFO component so that
+S02 can extend it without unnecessary rewrites.
+
+Do not implement advanced scheduling early.
+
+G. Evidence and documentation
+
+Record implementation evidence incrementally.
+
+Avoid repeating identical information across
+multiple documents where references suffice.
+
+Preserve required challenge evidence.
+
+## 7. Proposed S01 implementation sequence
+
+Evaluate the following three-package structure.
+
+Prompt 14A:
+Booking and secure customer authority.
+
+Candidate scope:
+- Required schema extensions.
+- Operating sessions and availability.
+- Reservation confirmation.
+- Atomic quota accounting.
+- Anonymous customer context.
+- Private credential generation.
+- Encrypted temporary delivery.
+- Idempotency.
+- Cancellation and expiry.
+- Relevant mandatory tests.
+
+Prompt 14B:
+Arrival and service lifecycle.
+
+Candidate scope:
+- Assisted reservation handoff.
+- Phone-free walk-ins.
+- Verified arrival.
+- Queue ticket allocation.
+- Isolated FIFO scheduling.
+- Call Next.
+- Start Service.
+- Complete Service.
+- Minimum missed-call reconciliation.
+- Relevant mandatory tests.
+
+Prompt 14C:
+User interfaces and integrated verification.
+
+Candidate scope:
+- Minimal customer and staff interfaces.
+- End-to-end verification.
+- Security regression.
+- Concurrency regression.
+- Persistence and rollback verification.
+- Documentation and evidence.
+
+Reconcile this decomposition with the actual
+S01-01 through S01-04 backlog.
+
+Adjust package boundaries if required by
+technical dependencies.
+
+Do not defer security, audit, atomicity or
+mandatory package-specific tests until 14C.
+
+For each package provide:
+
+- Exact scope.
+- Requirement traceability.
+- Dependencies.
+- Expected files and modules.
+- Mandatory verification gates.
+- Definition of done.
+- Optimistic effort.
+- Most likely effort.
+- Pessimistic effort.
+- Recommended allocation.
+
+## 8. Remaining delivery capacity
+
+Retain the original planning assumptions:
+
+7 gross hours per weekday.
+6 gross hours per weekend day.
+80 percent productive efficiency.
+
+December 5 through December 31 inclusive:
+
+19 weekdays.
+8 weekend days.
+
+Gross availability:
+
+19 × 7 + 8 × 6 = 181 hours.
+
+Maximum estimated productive capacity:
+
+181 × 0.8 = 144.8 hours.
+
+This is an upper-bound calendar estimate.
+
+Actual elapsed effort, unavailable time,
+owner review windows and the exact submission
+cutoff remain unconfirmed.
+
+Do not assume all 144.8 hours are still available.
+
+Do not assume additional working hours.
+
+Do not invent employer permission or availability.
+
+Do not count unattended Codex execution time
+as human productive effort.
+
+Distinguish:
+
+- Human active effort.
+- Codex execution time.
+- Verification waiting time.
+- External support waiting time.
+
+Account for dependencies and critical-path delays.
+
+## 9. Remaining forecast optimization
+
+Produce a revised forecast covering:
+
+- Outstanding S00 CI recovery.
+- S00 integration.
+- S01 implementation.
+- S02 implementation.
+- S03 implementation.
+- S04 implementation.
+- S05 implementation.
+- S06 implementation.
+- Required release and challenge evidence.
+
+Retain original S02–S06 estimates unless actual
+evidence supports a revised estimate.
+
+Identify legitimate cross-slice reuse opportunities.
+
+Avoid double-counting shared infrastructure.
+
+Preserve required post-S01 re-estimation.
+
+Provide:
+
+- Optimistic remaining forecast.
+- Most likely remaining forecast.
+- Pessimistic remaining forecast.
+- Recommended planning allocation.
+- Difference from previous 166-hour forecast.
+- Difference from maximum 144.8-hour capacity.
+- Remaining contingency or shortfall.
+- Assumptions.
+- Principal delivery risks.
+
+Prefer a meaningful contingency.
+
+If the full approved scope cannot realistically
+fit the calendar, state that explicitly.
+
+Do not manufacture a feasible forecast.
+
+## 10. Non-negotiable requirements
+
+Preserve:
+
+- All 40 approved P0 identifiers.
+- Approved business rules.
+- Approved architecture.
+- Approved engineering decisions.
+- Credential security.
+- Transaction atomicity.
+- Concurrency correctness.
+- Idempotency.
+- Required audit.
+- Mandatory verification.
+- Real MySQL persistence tests.
+- Remote CI acceptance.
+- Honest challenge evidence.
+
+Keep P1 and P2 deferred.
+
+Do not remove functionality without separate
+owner authorization.
+
+Do not weaken tests to reduce estimates.
+
+Do not introduce additional dependencies
+merely for convenience.
+
+## 11. Revised milestone calendar
+
+Propose a dependency-ordered delivery calendar.
+
+Include:
+
+- Prompt 14A.
+- Prompt 14B.
+- Prompt 14C.
+- Post-S01 re-estimation.
+- S02.
+- S03.
+- S04.
+- S05.
+- S06.
+- Final verification.
+- Documentation.
+- Release.
+- Automation.
+- Challenge submission.
+
+Treat S00 remote CI recovery as an independent
+external dependency until integration.
+
+Do not invent a GitHub Support resolution date.
+
+Identify milestones affected by unresolved CI.
+
+Present the revised calendar as a proposal,
+not an approved replacement baseline.
+
+## 12. Documentation and evidence
+
+Record Prompt 12D verbatim.
+
+Record the three approved technical decisions
+and the approved optimization approach.
+
+Update the existing S01 readiness plan.
+
+Update applicable Stage 3 evidence files.
+
+Preserve the original approved delivery baseline.
+
+Record revised estimates as proposals.
+
+Use the smallest necessary documentation changes.
+
+Keep all changes unstaged and uncommitted.
+
+Do not modify application source, tests,
+migrations, dependencies or CI workflows.
+
+Preserve the research PDF checksum.
+
+## 13. Required final verdict
+
+Return exactly one primary verdict:
+
+S01_OPTIMIZED_PLAN_PENDING_APPROVAL
+
+S01_DELIVERY_CAPACITY_SHORTFALL
+
+S01_PLANNING_REQUIRES_CLARIFICATION
+
+Do not report implementation readiness as
+authorization to begin implementation.
+
+## 14. Required execution report
+
+A. Executive summary and verdict.
+
+B. Consolidated owner decisions.
+
+C. Detailed original versus revised S01
+   work-package estimates.
+
+D. Evidence supporting each optimization.
+
+E. Prompt 14A, 14B and 14C scope,
+   dependencies and verification gates.
+
+F. Revised remaining forecast.
+
+G. Remaining capacity and contingency.
+
+H. Proposed milestone calendar.
+
+I. Unresolved risks and owner decisions.
+
+J. Exact documentation changes.
+
+K. Final repository state.
+
+L. Recommended next authorization.
+
+## 15. Mandatory stop condition
+
+Do not create the S01 branch.
+
+Do not implement S01.
+
+Do not write application code.
+
+Do not create migrations or test source files.
+
+Do not stage or commit.
+
+Do not push.
+
+Do not merge or rebase.
+
+Do not rerun remote CI.
+
+Do not deploy.
+
+Stop after returning the optimization report.
+````
+
+## Official Codex Prompt 12B.1 · Remote CI verification interrupted by integration
+
+````text
+# OFFICIAL CODEX PROMPT 12B.1
+
+Project: QueueNexus
+Challenge: GeeksforGeeks × OpenAI Codex
+Stage: 03 — Build
+Task: S00 Remote CI Verification and
+      Integration Readiness Review
+Mode: Read-only repository verification
+      and evidence documentation
+
+## 1. Objective
+
+Verify successful remote GitHub Actions execution
+for the existing S00 engineering foundation commit.
+
+The owner has supplied a GitHub PR screenshot
+showing:
+
+- All checks have passed.
+- Two successful checks.
+- No conflicts with the base branch.
+- Pull request #1 remains open.
+- Displayed commit abbreviation: 8dcd22a.
+
+Treat this screenshot as preliminary evidence.
+
+Independently verify the exact commit, workflow
+execution, available test results, artifacts,
+and integration readiness.
+
+Do not merge or begin S01.
+
+## 2. Owner authorization
+
+The owner explicitly states:
+
+"I accept the Prompt 12D optimization report.
+I authorize Official Codex Prompt 12B.1 for
+exact-SHA remote CI verification and S00
+integration readiness review. Preserve all five
+pending planning and evidence paths. Do not merge,
+commit, create branches or begin S01 implementation.
+The final delivery allocation remains pending."
+
+Do not expand this authorization.
+
+## 3. Expected repository baseline
+
+Repository:
+https://github.com/shailesh3007/queuenexus
+
+Local repository:
+/home/stpl/Desktop/gfgXcodex/queuenexus
+
+Expected current branch:
+feature/s00-engineering-foundation
+
+Expected S00 commit:
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Expected commit message:
+feat: establish verified QueueNexus engineering foundation
+
+Expected parent and main:
+36e47012f96f8db756f7e0272a409caeb63a2b25
+
+Expected pull request:
+#1
+
+Expected PR head:
+feature/s00-engineering-foundation
+
+Expected PR base:
+main
+
+Inspect actual state rather than assuming
+these values remain correct.
+
+## 4. Preserve pending planning changes
+
+Prompt 12C and Prompt 12D produced five
+pending planning and evidence paths:
+
+- Existing S01 readiness planning document.
+- evidence/03-build/CODEX_PROMPTS.md
+- evidence/03-build/CODEX_USAGE.md
+- evidence/03-build/DECISION_LOG.md
+- evidence/03-build/STAGE_SUMMARY.md
+
+Locate the exact readiness document path.
+
+Inspect:
+
+- git status
+- Current branch and HEAD
+- Staged changes
+- Unstaged changes
+- Untracked files
+- Local branch references
+
+Record the initial content hashes of the five
+pending files where practical.
+
+Preserve all existing planning content.
+
+Do not reset, stash, clean, checkout, switch,
+rebase or discard changes.
+
+The index must remain empty.
+
+Stop if unexpected application changes,
+repository divergence or unrelated work exists.
+
+## 5. Verify remote repository references
+
+Use authorized read-only GitHub access.
+
+Verify independently:
+
+- Remote S00 feature branch SHA.
+- Remote main SHA.
+- Local S00 HEAD.
+- Local main SHA.
+- S00 commit parent.
+- Pull request head and base references.
+- Pull request open and unmerged state.
+- Pull request mergeability.
+- Absence of an S01 feature branch.
+
+Confirm the remote S00 feature SHA equals:
+
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Confirm main remains unchanged at:
+
+36e47012f96f8db756f7e0272a409caeb63a2b25
+
+Use git ls-remote or authorized read-only
+GitHub API queries where appropriate.
+
+Do not update or rewrite remote references.
+
+## 6. Preserve historical CI failure evidence
+
+Previously observed workflow runs:
+
+Push:
+47418301690
+
+Pull request:
+47418413763
+
+Previously observed failure:
+
+"The job was not started because your account
+is locked due to a billing issue."
+
+Both previous executions failed before
+application verification began.
+
+Preserve this history.
+
+Do not replace earlier failure records with
+the later successful outcome.
+
+Determine whether the successful checks are:
+
+- Rerun attempts of the existing runs.
+- New workflow runs.
+- Another verifiable execution mechanism.
+
+Record actual run IDs and attempt numbers.
+
+Do not assume the original billing restriction
+has been permanently resolved.
+
+## 7. Exact-SHA workflow verification
+
+Inspect the committed workflow definition at:
+
+.github/workflows/s00-ci.yml
+
+Read it from the exact committed S00 revision.
+
+Identify its actual:
+
+- Workflow name.
+- Trigger events.
+- Job names.
+- Runner environment.
+- Java configuration.
+- Maven verification commands.
+- Docker build commands, if configured.
+- Artifact upload configuration.
+- Permissions.
+- Pinned action revisions.
+
+Verify the successful push workflow.
+
+Verify the successful pull request workflow.
+
+For each execution record:
+
+- Workflow name.
+- Run ID.
+- Run attempt.
+- Event type.
+- Head branch.
+- Head SHA.
+- Workflow conclusion.
+- Job conclusion.
+- Relevant timestamps.
+- Job and run URLs.
+- Actual checked-out revision where observable.
+
+For pull request execution, distinguish the
+PR head SHA from the synthetic merge SHA.
+
+Do not incorrectly require a PR merge-ref
+checkout to equal the feature branch SHA.
+
+Verify the synthetic merge revision corresponds
+to the approved S00 head and expected base.
+
+Previously observed synthetic merge SHA:
+
+dc100f208f590eaa57e3e60da061fae3679f9731
+
+Treat this as historical evidence, not a
+guaranteed current value.
+
+## 8. Inspect actual remote verification results
+
+Inspect available successful workflow logs.
+
+Confirm which steps actually executed.
+
+Where supported by the evidence, record:
+
+- Java version.
+- Maven wrapper version.
+- Maven runtime version.
+- MySQL Testcontainers execution.
+- MySQL server version.
+- Ryuk behavior.
+- Unit test count.
+- Integration test count.
+- Security-related test count.
+- Failures.
+- Errors.
+- Skipped tests.
+- Maven build conclusion.
+- JaCoCo coverage.
+- Application packaging.
+- Docker image build, if configured.
+
+The previously verified local results were:
+
+3 unit tests.
+12 integration tests.
+15 total tests.
+10 security-related tests within those totals.
+
+Zero failures.
+Zero errors.
+Zero skips.
+
+Line coverage:
+237/254 = 93.31 percent.
+
+Branch coverage:
+62/92 = 67.39 percent.
+
+These are local results only.
+
+Do not copy them into the remote results
+unless independently supported by remote
+logs or artifacts.
+
+Investigate material differences.
+
+Do not modify source or rerun workflows
+to eliminate differences.
+
+## 9. Verify workflow artifacts
+
+Inspect actual artifact metadata.
+
+Where authorized and available, download
+relevant artifacts to an isolated temporary
+location outside the repository.
+
+Inspect applicable:
+
+- Surefire reports.
+- Failsafe reports.
+- JaCoCo reports.
+- Packaged application artifact.
+- Other configured verification artifacts.
+
+Record:
+
+- Artifact name.
+- Associated workflow run and attempt.
+- Availability.
+- Size where observable.
+- Relevant contents.
+- Verification result.
+
+Inspect the packaged JDBC dependency if the
+application JAR is available.
+
+Confirm whether Connector/J 26.10.0 is the
+sole packaged MySQL JDBC driver.
+
+Do not require artifacts that the approved
+workflow does not produce.
+
+Distinguish:
+
+- Verified.
+- Not configured.
+- Unavailable.
+- Not independently verified.
+
+Do not claim Docker image publication or
+deployment from a successful image build.
+
+Do not require remote artifact hashes to
+match the local artifact unless the build
+environment and reproducibility conditions
+justify that comparison.
+
+## 10. Security and operational evidence
+
+Preserve the accepted SEC-01 local evidence.
+
+Previously verified:
+
+- Connector/J 26.10.0.
+- CVE-2026-61082 remediation.
+- Patched MySQL 8.4.13.1 RPM.
+- Populated V1-to-V2 migration.
+- Shared JPA/JDBC transaction rollback.
+- Binary UUID handling.
+- READ COMMITTED behavior.
+- Staff authorization.
+- Restart and persistence.
+- Database outage and recovery.
+
+Do not claim that remote CI independently
+verified all these operational scenarios
+unless the remote evidence supports it.
+
+Inspect available remote MySQL image identity
+and package provenance evidence.
+
+If the exact patched package or image digest
+cannot be established remotely, record that
+limitation.
+
+Preserve existing residual risks:
+
+- Spring Boot health-selector advisory.
+- Flyway MySQL version-support warning.
+- Incomplete transitive dependency coverage.
+- Incomplete container OS advisory coverage.
+- Docker Desktop security limitations.
+- Production TLS verification.
+- Backup restoration verification.
+- Deployment image provenance.
+
+Do not change dependencies, migrations,
+application code or configuration.
+
+If a new material security blocker is
+identified, report it and stop.
+
+## 11. Integration readiness assessment
+
+Determine whether S00 satisfies the previously
+approved integration requirements.
+
+Evaluate:
+
+- Exact remote feature SHA.
+- Successful required workflow execution.
+- Actual execution of mandatory test steps.
+- Available verification artifacts.
+- Unchanged main.
+- Open and unmerged pull request.
+- No unresolved material security blocker.
+- No merge conflict.
+- Preservation of pending planning work.
+
+Do not treat a green check icon alone as
+complete verification.
+
+If mandatory evidence is inaccessible,
+identify the exact missing evidence.
+
+Do not invent results or bypass the gate.
+
+Do not merge even if all gates pass.
+
+## 12. Future integration strategy
+
+The owner previously approved stacked branching
+because remote CI was blocked.
+
+Successful CI may remove the need for that
+temporary workaround.
+
+Evaluate the feasibility of returning to:
+
+1. Integrate S00 into main.
+2. Verify the resulting main revision.
+3. Preserve all pending S01 planning work.
+4. Create the future S01 branch from the
+   verified integrated main.
+
+This is a recommendation only.
+
+Identify a safe procedure for transferring
+the five pending planning and evidence paths
+without losing content or accidentally
+including them in S00 integration.
+
+Prefer preserving the existing S00 commit
+and its verified ancestry.
+
+Do not execute any branch or merge operation.
+
+Any integration method and change to the
+branching strategy require separate approval.
+
+## 13. Preserve the delivery forecast
+
+Prompt 12D verdict:
+
+S01_DELIVERY_CAPACITY_SHORTFALL
+
+Current remaining estimates:
+
+Optimistic: 140 productive hours.
+Most likely: 157 productive hours.
+Pessimistic: 193 productive hours.
+Recommended allocation: 163 productive hours.
+
+Proposed S01 allocation:
+
+14A: 25 hours.
+14B: 13 hours.
+14C: 15 hours.
+
+Total S01 allocation: 53 hours.
+
+Maximum December 5–31 productive capacity:
+144.8 hours before elapsed or unavailable time.
+
+Recommended allocation shortfall:
+18.2 hours.
+
+Most-likely forecast shortfall:
+12.2 hours.
+
+The final delivery allocation remains pending.
+
+Successful remote CI may reduce uncertainty
+in S00 closeout, but do not automatically
+subtract its entire four-hour allowance.
+
+Integration and evidence review still require
+effort.
+
+Do not revise the approved delivery baseline.
+
+Record actual effort only if measurable.
+
+Do not invent recovered capacity.
+
+## 14. Evidence documentation
+
+Record Official Codex Prompt 12B.1 verbatim.
+
+Update applicable existing Stage 3 evidence:
+
+- CODEX_PROMPTS.md
+- CODEX_USAGE.md
+- DECISION_LOG.md
+- STAGE_SUMMARY.md
+
+Record:
+
+- Owner authorization.
+- Historical billing-related CI failures.
+- Successful workflow runs and attempts.
+- Exact verified commit references.
+- Actual remote test results.
+- Artifact verification.
+- Security dispositions.
+- Remaining limitations.
+- Integration readiness verdict.
+- Recommended next authorization.
+
+Record actual Codex model and reasoning
+effort only if observable.
+
+Preserve the existing S01 readiness plan.
+
+Do not rewrite Prompt 12C or Prompt 12D
+historical evidence.
+
+If a current-status clarification is necessary
+in the readiness plan, preserve its original
+findings and clearly identify the later update.
+
+Do not introduce additional documentation
+files unless separately authorized.
+
+Keep all changes unstaged and uncommitted.
+
+## 15. Final repository safeguards
+
+Verify:
+
+- Current branch unchanged.
+- HEAD unchanged.
+- Local main unchanged.
+- Remote main unchanged.
+- Remote S00 feature SHA unchanged.
+- Pull request remains open and unmerged.
+- No S01 branch created.
+- Index empty.
+- All five pending planning paths preserved.
+- No application source changes.
+- No test source changes.
+- No migration changes.
+- No dependency changes.
+- No CI workflow changes.
+- No unexpected files.
+- git diff --check passes for changed content.
+
+Verify the research PDF checksum remains:
+
+d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98
+
+Remove only temporary files created by this task.
+
+Do not remove Docker images, containers,
+volumes or unrelated user files.
+
+## 16. Required final verdict
+
+Return exactly one primary verdict:
+
+S00_REMOTE_CI_VERIFIED_PENDING_INTEGRATION_APPROVAL
+
+S00_REMOTE_CI_VERIFICATION_INCOMPLETE
+
+S00_INTEGRATION_BLOCKED
+
+Select the verdict based on actual evidence.
+
+Do not report S00 as integrated.
+
+## 17. Required execution report
+
+A. Executive summary and primary verdict.
+
+B. Local and remote repository references.
+
+C. Historical CI failure and recovery timeline.
+
+D. Successful workflow verification table.
+
+E. Remote test and coverage results.
+
+F. Artifact and build verification.
+
+G. Security and operational evidence.
+
+H. Integration readiness assessment.
+
+I. Proposed safe integration procedure.
+
+J. Pending planning file preservation.
+
+K. Delivery forecast status.
+
+L. Exact documentation changes.
+
+M. Final repository state.
+
+N. Remaining risks and limitations.
+
+O. Recommended next owner authorization.
+
+Include direct GitHub workflow and PR links
+where available.
+
+Clearly distinguish local evidence from
+remote evidence.
+
+## 18. Mandatory stop condition
+
+Do not stage.
+
+Do not commit.
+
+Do not push.
+
+Do not merge.
+
+Do not rebase.
+
+Do not create or switch branches.
+
+Do not rerun GitHub Actions.
+
+Do not modify application source.
+
+Do not modify tests or migrations.
+
+Do not modify dependencies or CI workflows.
+
+Do not deploy.
+
+Do not begin S01 implementation.
+
+Stop after returning the verification report.
+````
+
+## Official Codex Prompt 12B.2 · Post-integration verification interrupted by revert
+
+````text
+# OFFICIAL CODEX PROMPT 12B.2
+
+Project: QueueNexus
+Challenge: GeeksforGeeks × OpenAI Codex
+Stage: 03 — Build
+Task: S00 Post-Integration Verification
+      and Evidence Closure
+Mode: Read-only repository verification
+      and evidence documentation
+
+## 1. Objective
+
+Complete the S00 verification interrupted by
+the unexpected remote integration discovered
+during Official Codex Prompt 12B.1.
+
+The owner has confirmed that PR #1 was
+intentionally merged.
+
+Verify the integrated baseline, inspect both
+successful remote CI executions and their
+artifacts, and accurately document the
+integration history.
+
+Do not synchronize local main or begin S01.
+
+## 2. Explicit owner authorization
+
+The owner states:
+
+"I confirm that PR #1 was intentionally merged.
+I accept e808589e46a25dc7f47c0818eda98fbcd74d0cd7
+as the intended integrated baseline, subject to
+verification. I authorize Official Codex Prompt
+12B.2 for post-integration verification, remote
+CI artifact inspection and evidence documentation.
+Preserve all five pending planning paths.
+Do not synchronize local main, create branches,
+commit, push or begin S01 implementation."
+
+Do not expand this authorization.
+
+## 3. Expected repository state
+
+Repository:
+https://github.com/shailesh3007/queuenexus
+
+Local repository:
+/home/stpl/Desktop/gfgXcodex/queuenexus
+
+Current branch:
+feature/s00-engineering-foundation
+
+Expected local HEAD and remote S00 feature SHA:
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Expected local main:
+36e47012f96f8db756f7e0272a409caeb63a2b25
+
+Expected remote main:
+e808589e46a25dc7f47c0818eda98fbcd74d0cd7
+
+Expected pull request:
+#1, merged and closed.
+
+Expected S01 branch:
+Absent locally and remotely.
+
+Inspect actual state independently.
+
+Stop if additional unexpected divergence,
+application modifications or unrelated work
+is discovered.
+
+## 4. Preserve pending planning work
+
+Locate and preserve the five pending paths:
+
+- S01 readiness planning document.
+- evidence/03-build/CODEX_PROMPTS.md
+- evidence/03-build/CODEX_USAGE.md
+- evidence/03-build/DECISION_LOG.md
+- evidence/03-build/STAGE_SUMMARY.md
+
+Record:
+
+- Exact paths.
+- Initial file hashes.
+- Tracked or untracked status.
+- Staged and unstaged state.
+- Current branch and HEAD.
+
+Preserve all previously recorded owner decisions,
+planning estimates and historical evidence.
+
+Do not reset, stash, clean, checkout, switch,
+rebase or discard changes.
+
+The index must remain empty.
+
+## 5. Verify the integrated remote baseline
+
+Use authorized read-only GitHub API access
+and git ls-remote where appropriate.
+
+Verify:
+
+- Remote main SHA.
+- Remote S00 feature SHA.
+- PR #1 merged status.
+- PR head and base references.
+- Merge commit SHA.
+- Merge timestamp.
+- Merge actor where observable.
+- Merge commit parents.
+- S00 commit ancestry.
+
+Expected merge commit:
+
+e808589e46a25dc7f47c0818eda98fbcd74d0cd7
+
+Expected first parent:
+
+36e47012f96f8db756f7e0272a409caeb63a2b25
+
+Expected second parent:
+
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Confirm the original verified S00 commit is
+preserved in integrated main history.
+
+Do not assume parent verification alone
+establishes identical application content.
+
+## 6. Verify integrated tree equivalence
+
+Compare the Git tree of the integrated merge
+commit against the exact verified S00 commit.
+
+Prefer authoritative commit tree identifiers
+from read-only GitHub API responses.
+
+Determine whether:
+
+Tree(e808589...) == Tree(8dcd22a...)
+
+If identical, record the exact tree SHA and
+the evidence supporting equivalence.
+
+If different:
+
+- Identify every differing path.
+- Determine whether the differences affect
+  application code, tests, migrations,
+  dependencies, workflows or documentation.
+- Report the materiality of the differences.
+- Do not automatically accept changed content.
+- Stop if additional owner approval is required.
+
+Do not fetch into or update local repository
+references during this task.
+
+If remote inspection is insufficient, report
+the limitation rather than synchronizing main.
+
+## 7. Preserve historical CI failures
+
+Previously observed GitHub Actions runs:
+
+Push:
+47418301690, attempt 1.
+
+Pull request:
+47418413763, attempt 1.
+
+Previously reported annotation:
+
+"The job was not started because your account
+is locked due to a billing issue."
+
+Verify available attempt history.
+
+Inspect intermediate attempts where accessible.
+
+Do not invent the result of PR attempt 2.
+
+Preserve the distinction between:
+
+- Billing-blocked attempts.
+- Successful reruns.
+- Application test failures, if any.
+- Attempts whose evidence is unavailable.
+
+The owner reported submitting a GitHub Support
+ticket.
+
+Do not invent its ID, response or resolution.
+
+Successful workflow execution does not establish
+permanent resolution of the billing restriction.
+
+## 8. Verify successful remote CI executions
+
+Previously observed successful executions:
+
+Push workflow:
+Run 47418301690.
+Attempt 2.
+Artifact ID 15892085398.
+Previously observed size: 321214 bytes.
+
+Pull request workflow:
+Run 47418413763.
+Attempt 3.
+Artifact ID 15890033362.
+Previously observed size: 321210 bytes.
+
+Independently verify current metadata.
+
+For each successful execution record:
+
+- Workflow name.
+- Run ID.
+- Attempt number.
+- Trigger event.
+- Head branch.
+- Head SHA.
+- Actual checked-out revision.
+- Workflow conclusion.
+- Job conclusion.
+- Relevant step conclusions.
+- Start and completion timestamps.
+- Run and job URLs.
+
+Both runs must correspond to the approved
+S00 head commit:
+
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+For the pull request workflow, distinguish
+the PR head SHA from the synthetic merge SHA.
+
+Previously observed synthetic merge SHA:
+
+dc100f208f590eaa57e3e60da061fae3679f9731
+
+Inspect checkout logs where available.
+
+Verify the actual PR checkout revision and
+its relationship to the approved head and base.
+
+Do not confuse the synthetic CI merge revision
+with the final integrated merge commit.
+
+## 9. Inspect the committed workflow
+
+Read the exact S00 revision of:
+
+.github/workflows/s00-ci.yml
+
+Verify its actual:
+
+- Workflow triggers.
+- Runner environment.
+- Java configuration.
+- Maven verification command.
+- MySQL Testcontainers verification.
+- Artifact upload configuration.
+- Permissions.
+- Pinned action revisions.
+
+Prompt 12B.1 reported that the workflow uploads
+Surefire, Failsafe and JaCoCo reports.
+
+It does not configure a Docker image build
+or application JAR upload.
+
+Verify these statements against the committed
+workflow rather than assuming them.
+
+Do not modify the workflow.
+
+## 10. Inspect remote verification artifacts
+
+Use authorized read-only GitHub access.
+
+Download both successful verification artifacts
+to isolated temporary locations outside the
+repository, where access permits.
+
+Do not expose authentication tokens or secrets.
+
+Inspect the archives safely.
+
+Verify artifact association with the correct
+workflow run and successful attempt.
+
+Inspect applicable:
+
+- Surefire XML reports.
+- Failsafe XML reports.
+- JaCoCo XML or HTML reports.
+- Maven verification summaries.
+- Other configured verification evidence.
+
+Record separately for each successful run:
+
+- Unit test count.
+- Integration test count.
+- Total test count.
+- Security-related test count, where identifiable.
+- Failures.
+- Errors.
+- Skipped tests.
+- Line coverage.
+- Branch coverage.
+- Maven verification conclusion.
+
+Avoid double-counting aggregate and individual
+test reports.
+
+Derive coverage from actual report counters.
+
+Compare remote results with the accepted
+local verification baseline:
+
+3 unit tests.
+12 integration tests.
+15 total tests.
+10 security-related tests within those totals.
+
+Zero failures.
+Zero errors.
+Zero skips.
+
+Line coverage:
+237/254 = 93.31 percent.
+
+Branch coverage:
+62/92 = 67.39 percent.
+
+These local values are comparison data only.
+
+Do not claim identical remote results unless
+supported by the downloaded reports.
+
+Investigate material discrepancies.
+
+If artifacts or logs are inaccessible, report
+the exact access limitation and missing evidence.
+
+Do not rerun CI.
+
+## 11. Remote runtime and security evidence
+
+Inspect available logs for:
+
+- Java runtime version.
+- Maven wrapper and runtime versions.
+- Testcontainers execution.
+- Ryuk behavior.
+- MySQL image identity.
+- MySQL server version.
+- Actual dependency resolution, where observable.
+
+Determine whether remote evidence establishes
+the patched MySQL package provenance.
+
+Do not infer RPM patch identity solely from
+the SQL server version.
+
+Preserve the accepted local SEC-01 evidence:
+
+- Connector/J 26.10.0 is the sole packaged driver.
+- CVE-2026-61082 remediation.
+- Patched MySQL 8.4.13.1 RPM.
+- Populated V1-to-V2 migration.
+- Shared JPA/JDBC transaction rollback.
+- Binary UUID verification.
+- READ COMMITTED behavior.
+- Staff authorization.
+- Restart and persistence.
+- Database outage and recovery.
+
+Distinguish local verification from remote
+verification.
+
+The workflow reportedly does not upload a JAR
+or build a Docker image.
+
+Do not claim remote JAR inspection, Docker
+image verification or deployment unless
+actual evidence establishes those operations.
+
+Preserve all documented residual security risks.
+
+If a new material security blocker is discovered,
+report it and stop.
+
+## 12. Inspect integrated-main CI status
+
+Determine whether the committed workflow
+is configured to execute after a push to main.
+
+Inspect any available workflow runs associated
+with the exact integrated merge commit:
+
+e808589e46a25dc7f47c0818eda98fbcd74d0cd7
+
+If a run exists, record:
+
+- Run ID and attempt.
+- Trigger.
+- Exact SHA.
+- Workflow and job conclusions.
+- Available verification evidence.
+
+If no run exists, distinguish:
+
+- Workflow not configured for main.
+- Workflow configured but not observed.
+- Workflow pending.
+- Evidence inaccessible.
+
+Do not introduce a new mandatory main-branch
+CI requirement if it was not part of the
+approved integration gates.
+
+However, report any observed failing or
+incomplete integrated-main verification.
+
+Do not rerun or modify CI.
+
+## 13. Post-integration acceptance assessment
+
+Evaluate:
+
+- Owner confirmation of intentional merge.
+- Exact integrated remote main SHA.
+- Expected merge parents.
+- Preserved S00 commit ancestry.
+- Integrated tree equivalence.
+- Successful push CI execution.
+- Successful PR CI execution.
+- Mandatory remote verification steps.
+- Actual test and coverage artifacts.
+- Security dispositions.
+- Preservation of all pending planning work.
+
+Clearly distinguish:
+
+- Verified integration.
+- Integration performed outside the original
+  Codex authorization sequence.
+- Verification completed after integration.
+
+Do not retroactively claim Prompt 13 was
+executed or that Codex performed the merge.
+
+Do not rewrite historical evidence.
+
+## 14. Prepare local reconciliation procedure
+
+Propose a safe procedure for a future,
+separately authorized Prompt 13R.
+
+The proposed procedure must:
+
+- Preserve the existing S00 feature branch.
+- Preserve all five pending planning paths.
+- Verify the remote main revision again.
+- Synchronize local main using a fast-forward
+  only operation or equivalent safe ref update.
+- Preserve the original verified S00 ancestry.
+- Avoid accidental inclusion of pending
+  planning files in main.
+- Establish a verified baseline for a future
+  S01 feature branch.
+- Verify file preservation before and after
+  any future branch transition.
+
+Evaluate whether verified tree equivalence
+allows a safe transition without stashing
+or recreating pending files.
+
+Identify any conditions requiring a different
+procedure or additional approval.
+
+Do not execute the proposed procedure.
+
+Do not create the S01 branch.
+
+## 15. Preserve delivery planning decisions
+
+Current S01 decisions:
+
+S01-D01: Approved.
+Minimum audited missed-call reconciliation.
+
+S01-D02: Approved.
+Verified private credential handoff.
+
+S01-D03: Approved.
+Isolated FIFO scheduling fixture.
+
+S01-D04:
+Optimization approach approved.
+Final delivery allocation pending.
+
+Current proposed allocation:
+
+14A: 25 productive hours.
+14B: 13 productive hours.
+14C: 15 productive hours.
+
+S01 total: 53 productive hours.
+
+Remaining delivery forecast:
+
+Optimistic: 140 hours.
+Most likely: 157 hours.
+Pessimistic: 193 hours.
+Recommended allocation: 163 hours.
+
+Maximum estimated December 5–31 capacity:
+144.8 productive hours.
+
+Recommended allocation shortfall:
+18.2 hours.
+
+Preserve the original approved delivery baseline.
+
+Do not automatically deduct S00 closeout hours
+because the merge has already occurred.
+
+Record measurable effort only.
+
+Actual remaining availability, review windows
+and submission cutoff remain unconfirmed.
+
+Do not authorize implementation.
+
+## 16. Evidence documentation
+
+Prompt 12B.1 stopped without updating evidence.
+
+Record that interruption accurately.
+
+If the exact original Prompt 12B.1 text is
+available, append it verbatim with its actual
+execution outcome.
+
+If unavailable, record the limitation and
+a factual execution summary.
+
+Do not reconstruct text and label it verbatim.
+
+Record Official Codex Prompt 12B.2 verbatim.
+
+Update the applicable existing evidence files:
+
+- CODEX_PROMPTS.md
+- CODEX_USAGE.md
+- DECISION_LOG.md
+- STAGE_SUMMARY.md
+
+Record:
+
+- Owner confirmation of intentional merge.
+- Actual merge history.
+- Prompt 12B.1 stop condition.
+- Exact integrated commit and tree verification.
+- Historical billing-related failures.
+- Successful CI attempts.
+- Remote test and coverage results.
+- Artifact inspection.
+- Security and runtime evidence.
+- Remaining limitations.
+- Post-integration acceptance verdict.
+- Proposed local reconciliation procedure.
+
+Record actual Codex model and reasoning effort
+only if observable.
+
+Preserve the existing S01 readiness plan.
+
+If a status clarification is necessary, append
+a clearly identified update without replacing
+historical planning findings.
+
+Keep all changes unstaged and uncommitted.
+
+## 17. Final repository safeguards
+
+Verify:
+
+- Current branch unchanged.
+- Local HEAD unchanged.
+- Local main unchanged.
+- Remote main remains at the accepted merge SHA.
+- Remote S00 feature ref unchanged.
+- PR #1 remains merged and closed.
+- No S01 branch created.
+- Index empty.
+- All five pending paths preserved.
+- No unexpected files.
+- No application source changes.
+- No test changes.
+- No migration changes.
+- No dependency changes.
+- No CI workflow changes.
+- git diff --check passes for changed content.
+
+Verify research PDF SHA-256:
+
+d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98
+
+Remove only temporary files created by
+this verification task.
+
+Preserve all Docker images, containers,
+volumes and unrelated user files.
+
+## 18. Required final verdict
+
+Return exactly one primary verdict:
+
+S00_POST_INTEGRATION_VERIFIED_PENDING_LOCAL_SYNC
+
+S00_POST_INTEGRATION_VERIFICATION_INCOMPLETE
+
+S00_INTEGRATED_BASELINE_REVIEW_BLOCKED
+
+Select the verdict based on actual evidence.
+
+Do not claim local synchronization or
+S01 implementation readiness authorization.
+
+## 19. Required execution report
+
+A. Executive summary and primary verdict.
+
+B. Owner-confirmed integration history.
+
+C. Exact repository references.
+
+D. Merge ancestry and tree equivalence.
+
+E. Historical CI attempts and successful reruns.
+
+F. Remote test and coverage comparison.
+
+G. Artifact inspection results.
+
+H. Integrated-main CI status.
+
+I. Security and runtime evidence.
+
+J. Post-integration acceptance assessment.
+
+K. Proposed Prompt 13R reconciliation procedure.
+
+L. Pending planning file preservation.
+
+M. Delivery forecast status.
+
+N. Exact documentation changes.
+
+O. Final repository state.
+
+P. Remaining risks and limitations.
+
+Q. Recommended next owner authorization.
+
+Include direct GitHub links where available.
+
+Clearly distinguish verified facts,
+historical reports and unavailable evidence.
+
+## 20. Mandatory stop condition
+
+Do not synchronize local main.
+
+Do not fetch into local repository references.
+
+Do not stage.
+
+Do not commit.
+
+Do not push.
+
+Do not merge.
+
+Do not rebase.
+
+Do not create or switch branches.
+
+Do not stash or discard planning work.
+
+Do not rerun GitHub Actions.
+
+Do not modify application source.
+
+Do not modify tests or migrations.
+
+Do not modify dependencies or CI workflows.
+
+Do not deploy.
+
+Do not begin S01 implementation.
+
+Stop after returning the verification report.
+````
+
+## Official Codex Prompt 13R · Final repository reconciliation
+
+````text
+# OFFICIAL CODEX PROMPT 13R
+
+Project: QueueNexus
+Stage: 03 — Build
+Task: S00 Final Repository Reconciliation
+
+## Objective
+
+Close the S00 repository reconciliation checkpoint
+and establish the verified baseline for S01.
+
+The owner has requested forward progress after
+reviewing the public GitHub repository.
+
+The latest public GitHub review establishes:
+
+- PR #5 has been merged.
+- Merge commit abbreviation: e098b3c.
+- The merge restores 52 changed files.
+- The S00 application, tests, migrations,
+  configuration and evidence are restored.
+- All five listed GitHub Actions workflows
+  have successful conclusions.
+- No open pull requests are listed.
+
+Treat these findings as preliminary evidence.
+Independently verify the exact current state.
+
+## 1. Repository verification
+
+Repository:
+/home/stpl/Desktop/gfgXcodex/queuenexus
+
+Original approved S00 commit:
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Approved S00 tree:
+68ab18fa446f0bc84eb1b04863c2853234b37b47
+
+Previous Stage 2 baseline:
+36e47012f96f8db756f7e0272a409caeb63a2b25
+
+Historical first integration:
+e808589e46a25dc7f47c0818eda98fbcd74d0cd7
+
+Previous reverted main:
+35a3ef7e6ca6369c78c28e71e34465cf09f1dd9f
+
+Latest observed restored merge:
+e098b3c
+
+Resolve its full SHA independently.
+
+Verify:
+
+- Current remote main.
+- Current local main.
+- Current local HEAD and branch.
+- Original S00 feature branch.
+- PR #1 through PR #5 history.
+- Latest main ancestry.
+- Exact restored tree identity.
+- Absence of unexpected application changes.
+
+Do not assume identical diff statistics prove
+identical Git trees.
+
+The restored main tree must exactly match the
+approved S00 tree before synchronization.
+
+If it differs, stop and report the differences.
+
+## 2. Preserve pending work
+
+Locate all five pending planning paths:
+
+- S01 readiness planning document.
+- evidence/03-build/CODEX_PROMPTS.md
+- evidence/03-build/CODEX_USAGE.md
+- evidence/03-build/DECISION_LOG.md
+- evidence/03-build/STAGE_SUMMARY.md
+
+Record their exact paths, status and SHA-256
+hashes before any repository operation.
+
+Preserve their contents.
+
+Do not stash, reset, clean or discard files.
+
+The index must remain empty.
+
+Stop if unrelated or unexpected changes exist.
+
+## 3. Complete remote CI verification
+
+Verify the successful executions associated with:
+
+- Original S00 feature push.
+- Original S00 pull request.
+- Historical PR #1 integration.
+- PR #5 restoration.
+- Restored main commit.
+
+Record exact run IDs, attempts, SHAs,
+job conclusions and available artifacts.
+
+Confirm mandatory Maven verification executed.
+
+Inspect available Surefire, Failsafe and JaCoCo
+reports using existing authorized access.
+
+If artifact or log access remains blocked:
+
+- Record the actual HTTP or access error.
+- Identify the missing evidence.
+- Preserve verified workflow metadata.
+- Do not fabricate remote test totals.
+- Do not copy local coverage into remote results.
+- Do not request or expose credentials in chat.
+
+Preserve the previously accepted local
+verification and SEC-01 evidence.
+
+Do not rerun CI or change the workflow.
+
+If an approved mandatory verification gate
+remains unsatisfied, report it explicitly.
+
+## 4. Safe local main synchronization
+
+Proceed only when:
+
+- Current remote main is the expected restored
+  S00-bearing revision.
+- Its tree exactly matches the approved S00 tree.
+- Original S00 ancestry is preserved.
+- Required CI execution is successful.
+- No material security blocker exists.
+- All pending planning paths are accounted for.
+
+Fetch the verified main revision.
+
+Verify the fetched SHA and tree again.
+
+Confirm local main is an ancestor of the
+verified restored main.
+
+Fast-forward local main without switching
+the current dirty feature-branch worktree.
+
+Use a safe fast-forward-only operation.
+
+Do not force-update or rewrite history.
+
+Do not change the current feature branch HEAD.
+
+Do not create or switch to an S01 branch.
+
+Verify all five pending file hashes immediately
+after synchronization and before documentation
+updates.
+
+If any synchronization precondition fails,
+stop without attempting destructive recovery.
+
+## 5. Evidence reconciliation
+
+Accurately document:
+
+- Prompt 12B.1 interrupted verification.
+- Prompt 12B.2 interrupted verification.
+- Owner-confirmed intentional PR #1 merge.
+- Subsequent revert and restoration history.
+- Actual PR #2 through PR #5 outcomes.
+- Successful remote CI executions.
+- Exact restored main SHA and tree.
+- Local main synchronization.
+- Remaining artifact-access limitations.
+
+Do not invent reasons for manual GitHub actions.
+
+Record exact historical prompts verbatim only
+where their original text is available.
+
+Record this Prompt 13R verbatim.
+
+Update existing Stage 3 evidence files only.
+
+Preserve all prior planning content.
+
+Keep evidence changes unstaged and uncommitted.
+
+## 6. Delivery planning
+
+Preserve the approved S01 decisions:
+
+D01: Audited missed-call reconciliation.
+D02: Verified private credential handoff.
+D03: Isolated deterministic FIFO fixture.
+D04: Optimization approved; final allocation
+     remains pending.
+
+Proposed S01 allocation:
+
+14A: 25 productive hours.
+14B: 13 productive hours.
+14C: 15 productive hours.
+
+Total: 53 productive hours.
+
+Remaining proposed allocation: 163 hours.
+Previous maximum capacity: 144.8 hours.
+
+Do not assume recovered capacity.
+Do not reduce approved P0 requirements.
+Do not authorize S01 implementation.
+
+## 7. Final safeguards
+
+Verify:
+
+- Local main equals verified remote main.
+- Main contains the exact approved S00 tree.
+- Original S00 feature branch is preserved.
+- Current feature branch HEAD is unchanged.
+- All five pending planning paths are preserved.
+- Index remains empty.
+- No S01 branch exists.
+- No application, test, migration, dependency
+  or workflow modifications occurred.
+- git diff --check passes.
+
+Verify research PDF SHA-256:
+
+d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98
+
+## 8. Final verdict
+
+Return exactly one:
+
+S00_RECONCILED_PENDING_S01_AUTHORIZATION
+
+S00_RECONCILIATION_INCOMPLETE
+
+S00_RECONCILIATION_BLOCKED
+
+Report:
+
+1. Exact repository references.
+2. PR and restoration history.
+3. Restored tree verification.
+4. Remote CI evidence.
+5. Local synchronization result.
+6. Pending file preservation.
+7. Documentation changes.
+8. Remaining limitations.
+9. Recommended S01 entry procedure.
+
+## Mandatory stop condition
+
+Do not commit.
+Do not push.
+Do not merge.
+Do not force-push.
+Do not reset.
+Do not create or switch branches.
+Do not modify application code.
+Do not begin S01 implementation.
+
+Stop after returning the execution report.
+````
+
+## Official Prompt 14A · Window booking and secure customer authority
+
+````text
+# OFFICIAL CODEX PROMPT 14A
+
+Project: QueueNexus
+Tagline: Less Waiting. Fairer Queues. Smarter Service.
+Challenge: GeeksforGeeks × OpenAI Codex
+Stage: 03 — Build
+Slice: S01 — Booking and Service Lifecycle
+Package: A — Window Booking and Secure Customer Authority
+Mode: Authorized implementation, testing and documentation
+Working allocation: 25 productive hours
+
+## 1. Objective
+
+Implement the first approved QueueNexus business
+functionality on top of the verified S00 engineering
+foundation.
+
+Deliver the time-window reservation workflow,
+transaction coordination, durable command handling,
+capacity accounting, anonymous customer authority,
+secure credential delivery, receptionist-assisted
+booking, cancellation and reservation expiry.
+
+Implement mandatory security, concurrency,
+transactional integrity, audit and verification
+requirements alongside the functionality.
+
+Do not implement Package 14B or Package 14C.
+
+This is an implementation task, not another
+planning-only exercise.
+
+## 2. Explicit owner authorization
+
+The owner states:
+
+"I accept the S00 reconciliation report.
+I approve S01-D04 with the 53-hour S01 allocation
+and the 163-hour remaining risk-bearing working
+forecast. Preserve all approved P0 requirements
+and mandatory verification gates. Track actual
+effort and re-estimate after each package.
+I authorize Official Codex Prompt 14A, including
+safe creation of feature/s01-booking-service-lifecycle
+from verified main
+e098b3c7367500b9e9a5fed20fecf8ceb19d6f67.
+Preserve all five pending planning and evidence
+paths. Do not commit, push, merge or begin 14B
+without separate approval."
+
+Do not expand this authorization.
+
+## 3. Source-of-truth review
+
+Before implementation, inspect:
+
+- AGENTS.md.
+- README.md.
+- Approved product requirements.
+- Acceptance criteria.
+- User stories.
+- MVP scope.
+- Architecture and engineering design.
+- Data model and lifecycle specifications.
+- Security and authorization design.
+- Transaction and concurrency design.
+- API and error contracts.
+- Testing strategy.
+- Implementation backlog.
+- S01 readiness planning document.
+- Stage 3 evidence and decision logs.
+- Existing S00 implementation and tests.
+
+Locate actual document paths from the repository.
+
+Reconcile the approved D01-D06, P01-P09,
+C01-C02, ED01-ED15 and S01-D01-D04 decisions
+where relevant to this package.
+
+Produce a concise implementation checklist
+mapping each 14A responsibility to its actual
+requirement, business rule, acceptance criterion
+and test specification.
+
+Do not invent traceability identifiers.
+
+Use the approved repository documents as
+the source of truth.
+
+This prompt does not supersede approved
+business rules or engineering decisions.
+
+If a material contradiction or missing
+owner decision prevents safe implementation,
+stop the affected work and report it.
+
+Do not request approval for routine class,
+method or package naming decisions.
+
+## 4. Verified repository baseline
+
+Repository:
+
+/home/stpl/Desktop/gfgXcodex/queuenexus
+
+Expected local and remote main:
+
+e098b3c7367500b9e9a5fed20fecf8ceb19d6f67
+
+Expected approved S00 tree:
+
+68ab18fa446f0bc84eb1b04863c2853234b37b47
+
+Original S00 commit:
+
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Expected current local branch:
+
+feature/s00-engineering-foundation
+
+Expected current local HEAD:
+
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Last observed remote S00 feature SHA:
+
+d7d3e353ce02088796e445c0b7995d0ea38603be
+
+The local and remote S00 feature branches
+intentionally differ following the previously
+documented merge, revert and restoration history.
+
+Do not synchronize or modify either S00
+feature branch.
+
+Inspect actual current repository state.
+
+Verify:
+
+- Local main SHA and tree.
+- Remote main SHA.
+- Current branch and HEAD.
+- Original S00 ancestry.
+- Empty Git index.
+- No unexpected application changes.
+- S01 branch absent locally and remotely.
+
+Stop if unexpected repository divergence
+or unrelated work is discovered.
+
+## 5. Preserve pending planning work
+
+Locate the five pending paths:
+
+- Existing S01 readiness planning document.
+- evidence/03-build/CODEX_PROMPTS.md
+- evidence/03-build/CODEX_USAGE.md
+- evidence/03-build/DECISION_LOG.md
+- evidence/03-build/STAGE_SUMMARY.md
+
+Record their exact paths and SHA-256 hashes.
+
+Preserve all prior content and decisions.
+
+Verify the current committed tree and
+verified main tree are identical.
+
+Create and switch to:
+
+feature/s01-booking-service-lifecycle
+
+Use the exact approved local main commit
+as the branch starting point.
+
+Do not create the branch from the original
+S00 feature branch or its remote counterpart.
+
+Verify immediately after switching:
+
+- New branch name.
+- Exact starting HEAD.
+- Main remains unchanged.
+- All five pending file hashes match.
+- Index remains empty.
+- No pending work was lost.
+
+Do not stash, reset, clean, force checkout
+or discard any pending files.
+
+If the normal safe branch transition fails,
+stop and report the blocker.
+
+## 6. Delivery allocation and effort tracking
+
+Approved S01 allocation:
+
+14A: 25 productive hours.
+14B: 13 productive hours.
+14C: 15 productive hours.
+
+Total: 53 productive hours.
+
+Approved remaining risk-bearing forecast:
+163 productive hours.
+
+Previous capacity ceiling:
+144.8 productive hours.
+
+Previously identified allocation shortfall:
+18.2 hours.
+
+Do not treat the allocation as a guaranteed
+delivery deadline.
+
+Record measurable:
+
+- Human active effort, when supplied.
+- Codex execution duration, when observable.
+- Test and build execution duration.
+- Environment or external dependency delays.
+- Review and approval waiting time.
+- Completed and remaining work.
+
+Do not invent elapsed effort or convert
+unattended execution directly into human hours.
+
+Re-estimate remaining S01 effort after
+completing this package.
+
+If the allocation is exceeded, report the
+actual reason rather than weakening scope
+or verification.
+
+## 7. Preserve the approved technical baseline
+
+Reuse the S00 foundation.
+
+Retain:
+
+- Java 21.
+- Spring Boot 3.5.16.
+- Maven wrapper.
+- MySQL/InnoDB.
+- Connector/J 26.10.0.
+- Flyway-controlled schema.
+- Binary UUID persistence.
+- Existing datasource and transaction manager.
+- Existing READ COMMITTED baseline.
+- Spring Security staff authentication.
+- Existing staff role and resource authorization.
+- Thymeleaf and Bootstrap.
+- Docker Compose.
+- Real MySQL Testcontainers verification.
+- Existing GitHub Actions workflow.
+
+Inspect actual resolved versions before work.
+
+Do not introduce Redis, Kafka, Kubernetes,
+microservices, JWT authentication or a
+separate frontend application.
+
+Do not introduce unnecessary dependencies.
+
+Any material baseline or dependency change
+requires separate owner approval.
+
+## 8. Implementation workstream A1:
+   Coordination and durable commands
+
+Implement reusable transaction coordination
+for contested establishment mutations.
+
+Follow the approved lock order:
+
+1. Establishment coordination row.
+2. Idempotency operation.
+3. Session and inventory.
+4. Reservation and visit chain.
+5. Ticket and counter.
+6. Assignment, fairness and recovery.
+7. Accounting, audit and outcome writes.
+
+Only acquire relevant locks for 14A.
+
+Use stable ordering when locking multiple
+resources within a group.
+
+Use the approved MySQL pessimistic locking
+approach.
+
+Read authoritative time after acquiring
+the establishment coordination lock.
+
+Revalidate authorization, current resource
+state, deadlines and business constraints
+inside the transaction.
+
+Implement durable idempotent command handling.
+
+Requirements:
+
+- Client-generated high-entropy operation key.
+- Establishment scope.
+- Authorized actor or anonymous context scope.
+- Operation-type scope.
+- Canonical business request fingerprint.
+- Same key and same request returns the
+  authorized original committed outcome.
+- Same key and changed request conflicts.
+- Authorization before replay.
+- Atomic business mutation, audit and outcome.
+- Rollback leaves no committed false success.
+- Safe retry after a lost response.
+- Durable constraints remain authoritative.
+- Approved configurable retention.
+
+Use the approved retry classification.
+
+Where applicable, allow at most three total
+fresh transaction attempts for classified
+retryable failures.
+
+Do not blindly retry validation, authorization
+or permanent business conflicts.
+
+Do not perform external network calls,
+physical receipt delivery or other external
+I/O inside the business transaction.
+
+Reuse the coordination and command components
+in later slices without implementing those
+later business operations now.
+
+## 9. Implementation workstream A2:
+   Sessions, time windows and capacity
+
+Implement the approved operating session
+and time-window booking foundation.
+
+Use the configured establishment timezone
+for business-date interpretation.
+
+Persist authoritative timestamps in UTC.
+
+Preserve the approved synthetic demo topology:
+
+- One establishment.
+- General Registration.
+- Blood Sample Collection.
+- C1 supports both services.
+- C2 supports General Registration.
+
+Use the exact approved configuration and
+fixture values from repository documents.
+
+Implement applicable rules for:
+
+- Seven-day booking horizon.
+- Configured operating sessions.
+- Time-window inventory.
+- Booking cutoff.
+- Reservation grace deadline.
+- Admission support.
+- Session and service availability.
+- Booking suspension.
+- Conservative reservation quota.
+- Shared counter capacity.
+- Restricted compatibility capacity.
+
+Respect half-open time intervals.
+
+The approved default time-window model includes:
+
+- 30-minute booking windows.
+- 10-minute booking cutoff before window start.
+- 10-minute early-arrival interval.
+- 10-minute late grace interval.
+
+Example for a 10:00-10:30 window:
+
+- Booking cutoff: 09:50, exclusive.
+- Early arrival begins: 09:50, inclusive.
+- Reservation preference begins: 10:00.
+- Window ends: 10:30.
+- Reservation expires: 10:40, exclusive.
+
+Implement only the booking and expiry behavior
+needed by 14A.
+
+Arrival eligibility and dispatch behavior
+belong to subsequent packages.
+
+Validate that new booking windows have
+the required configured admission support
+through their full grace period.
+
+Preserve the approved capacity model:
+
+- 60 percent reservation planning budget.
+- 30 percent walk-in planning allocation.
+- 10 percent buffer.
+
+These are planning allocations, not physical
+counter partitions.
+
+Apply aggregate and restricted compatibility
+capacity checks for the approved topology.
+
+Do not claim exact scheduling optimization,
+real-world wait guarantees or validated
+clinical service durations.
+
+No dynamic capacity recommendation engine.
+
+No sequence-based booking implementation
+in this package.
+
+## 10. Implementation workstream A3:
+   Reservation lifecycle
+
+Implement the approved time-window booking
+operations:
+
+- Read available booking windows.
+- Confirm a reservation.
+- Read authorized reservation status.
+- Cancel an unclaimed reservation.
+- Reconcile expired unclaimed reservations.
+
+Use the approved lifecycle states.
+
+14A primarily exercises:
+
+CONFIRMED
+CANCELLED
+EXPIRED
+
+Preserve compatibility with future:
+
+CLAIMED
+FULFILLED
+WITHDRAWN
+
+Do not implement arrival claims, fulfillment,
+ticket creation or dispatch in this package.
+
+Booking confirmation must atomically:
+
+- Validate current authority.
+- Validate service and operating session.
+- Validate booking horizon and cutoff.
+- Validate active booking constraints.
+- Validate current capacity.
+- Consume exactly one quota unit.
+- Create the reservation.
+- Create private customer authority.
+- Create the required accounting history.
+- Write required audit evidence.
+- Persist the idempotent operation outcome.
+
+Availability reads must not reserve capacity.
+
+Concurrent confirmations must not oversell
+the final available quota unit.
+
+Cancellation must:
+
+- Require appropriate authority.
+- Apply only to valid unclaimed reservations.
+- Preserve the original reservation history.
+- Release unused quota at most once.
+- Respect the approved booking cutoff.
+- Avoid reopening closed inventory.
+- Persist audit and operation outcome atomically.
+
+Expiry must:
+
+- Use the original authoritative deadline.
+- Apply the approved exclusive cutoff.
+- Be repeat-safe.
+- Release unused quota according to the
+  approved accounting rules.
+- Never silently create a new booking.
+- Never reopen expired reservations.
+
+Use the approved deadline reconciliation
+approach.
+
+Scheduler lag must not extend customer rights
+or permit invalid commands.
+
+Do not introduce automatic rescheduling,
+late recovery or replacement chains beyond
+the infrastructure explicitly required
+by the approved 14A readiness plan.
+
+## 11. Implementation workstream A4:
+   Anonymous customer authority
+
+Implement durable anonymous customer authority
+without mandatory customer accounts.
+
+Use a secure server-issued browser context.
+
+Preserve separation between:
+
+- Internal reservation UUID.
+- Nonsecret booking reference.
+- Anonymous browser context.
+- Private status credential.
+- Private management credential.
+- Idempotency operation key.
+
+Generate private credentials using the
+approved cryptographically secure approach:
+
+- SecureRandom.
+- 256 bits of entropy.
+- Base64URL representation.
+- SHA-256 hashes for normal durable storage.
+
+Do not store raw credentials in ordinary
+reservation or authority tables.
+
+Status authority permits only the approved
+customer status operations.
+
+Management authority permits only approved
+customer management operations.
+
+A status credential must not authorize
+cancellation, credential replacement or
+staff operations.
+
+A public booking reference must not
+authorize private customer operations.
+
+Enforce current authority on every protected
+request, including idempotent replay.
+
+Implement approved expiration, revocation
+and credential replacement behavior
+required by the secure delivery design.
+
+Never resurrect revoked credentials.
+
+Never automatically rotate credentials
+merely because an original operation is
+retried.
+
+Use secure credential exchange.
+
+Do not put secrets in:
+
+- URL query parameters.
+- Application logs.
+- Audit records.
+- Browser localStorage.
+- Error responses.
+- Tracing metadata.
+- Repository files.
+
+Preserve approved HTTPS, cookie, CSRF,
+session isolation and no-store requirements.
+
+Keep staff authentication unchanged except
+for necessary integration with existing
+authorization components.
+
+## 12. Implementation workstream A5:
+   Encrypted temporary credential delivery
+
+Implement the approved temporary credential
+delivery envelope.
+
+Use:
+
+- AES-256-GCM.
+- 96-bit nonce.
+- 128-bit authentication tag.
+- Approved authenticated associated data.
+- External encryption key configuration.
+- Key version metadata.
+- Approved nonce uniqueness safeguards.
+
+Follow ED09 and the approved key lifecycle.
+
+The encryption key must not be committed
+or exposed through application logs.
+
+Use separate secure configuration for
+temporary delivery encryption.
+
+Persist the encrypted delivery envelope
+in the same transaction as:
+
+- Reservation.
+- Quota consumption.
+- Credential hashes.
+- Required audit.
+- Idempotent operation outcome.
+
+The approved delivery window is 15 minutes,
+with an exclusive expiry boundary.
+
+An authorized retry of the original command
+may recover the original credentials only
+when they remain valid, unrevoked and within
+the approved delivery window.
+
+After delivery expiry:
+
+- Return the permitted stable nonsecret
+  original outcome.
+- Do not create another reservation.
+- Do not consume additional quota.
+- Do not silently issue new credentials.
+- Use a separate authorized credential
+  replacement operation where permitted.
+
+Credential replacement must be version-safe,
+audited and independent of quota consumption.
+
+If the encryption key is unavailable,
+invalid or unable to authenticate the
+envelope, fail closed according to the
+approved contract.
+
+A precommit encryption failure must roll
+back the entire booking operation.
+
+Implement approved cleanup and logical
+expiration behavior.
+
+Do not rely on cleanup timing to enforce
+credential expiry.
+
+Use deterministic clocks and controlled
+test keys in tests.
+
+Never use production credentials in fixtures.
+
+## 13. Implementation workstream A6:
+   Receptionist-assisted booking
+
+Implement the approved S01-D02 assisted
+booking capability.
+
+Use the existing staff authentication and
+resource authorization foundation.
+
+Require the appropriate receptionist or
+supervisor authority.
+
+Support a physically present customer who
+does not possess a smartphone or customer
+account.
+
+Preserve separate status and management
+credentials.
+
+Use the same transactional booking,
+capacity, idempotency and audit rules
+as self-service booking.
+
+Do not create an unrestricted staff
+credential retrieval endpoint.
+
+The readiness plan proposes a private
+paper receipt.
+
+Review this proposal against approved
+credential handling and privacy requirements.
+
+For the minimum receipt mechanism:
+
+- Limit delivery to the authorized assisted
+  booking operation and its permitted replay.
+- Present only necessary booking information.
+- Clearly distinguish status and management
+  credentials.
+- Avoid public display of private credentials.
+- Apply no-store handling.
+- Avoid secrets in URLs and application logs.
+- Do not retain plaintext server-side receipts.
+- Do not require a phone, email or OTP.
+- Document physical private handoff limitations.
+
+Use a minimal private printable response
+or equivalent approved handoff mechanism.
+
+Do not implement printer hardware integration.
+
+Do not claim that the application can
+guarantee physical receipt confidentiality.
+
+If the exact receipt design requires a
+material new privacy or authority decision,
+report it before implementing that behavior.
+
+Do not silently weaken the approved
+phone-free customer access requirement.
+
+## 14. Implementation workstream A7:
+   Abuse controls and authorization
+
+Implement applicable approved controls
+for the new 14A operations.
+
+Review P05 and P06 for exact applicability.
+
+Approved anonymous booking constraints include:
+
+- Maximum three active unclaimed confirmed
+  reservations per anonymous context.
+- Maximum one active reservation for the
+  same service and business date.
+- Seven-day booking horizon.
+
+Apply authorized staff exceptions only
+where explicitly approved.
+
+Staff exceptions must not bypass physical
+capacity or quota invariants.
+
+Implement the applicable approved rate
+limits for booking, cancellation, status
+and credential recovery.
+
+Use the approved single-instance P0
+throttling approach.
+
+Do not introduce Redis.
+
+Use durable business constraints as the
+authoritative protection against invalid
+or duplicate state.
+
+Acknowledge that anonymous browser
+contexts are not unique human identities.
+
+Apply current staff account and role
+checks to assisted operations and replay.
+
+Administrators do not receive operational
+booking permissions merely because they
+have administrative authority.
+
+Do not add public staff registration.
+
+## 15. Persistence and migration requirements
+
+Inspect the existing V1 and V2 migrations.
+
+Do not modify previously applied migrations.
+
+Introduce additive Flyway migration changes
+for the approved 14A schema.
+
+Use the exact next migration version and
+repository naming conventions.
+
+Implement the necessary persistence for:
+
+- Operating sessions.
+- Time-window inventory.
+- Reservation records.
+- Quota accounting history.
+- Establishment coordination.
+- Durable command outcomes.
+- Anonymous browser contexts.
+- Credential hashes and lifecycle.
+- Temporary encrypted delivery.
+- Required audit records.
+
+Reuse existing tables and components
+where appropriate.
+
+Do not create duplicate foundations.
+
+Do not implement speculative S02-S06 tables
+unless explicitly required by the approved
+S01 schema and 14A readiness plan.
+
+Use appropriate:
+
+- Foreign keys.
+- Unique constraints.
+- Check constraints where supported.
+- Indexes.
+- Binary UUID representation.
+- UTC timestamp handling.
+- Durable quota invariants.
+
+Preserve existing S00 configuration and
+staff records during populated upgrades.
+
+Flyway remains the sole schema authority.
+
+Keep Hibernate schema validation enabled.
+
+No ddl-auto update.
+
+No H2 substitution for persistence tests.
+
+Use the approved JPA/JDBC write ownership.
+
+Avoid stale persistence-context reads
+after direct JDBC mutations.
+
+Verify the shared transaction boundary.
+
+## 16. API and error contracts
+
+Implement the minimum API and delivery
+surfaces required for 14A.
+
+Follow approved API naming, DTO and
+response conventions.
+
+Use the existing project conventions
+rather than introducing a parallel API style.
+
+Apply:
+
+- Bean Validation.
+- Explicit request DTOs.
+- Safe response DTOs.
+- Centralized ProblemDetail handling.
+- Stable error codes.
+- Safe correlation identifiers.
+- Resource-level authorization.
+- Consistent HTTP semantics.
+- CSRF protection for browser mutations.
+- No-store on sensitive delivery responses.
+
+Use the approved distinction between:
+
+400: Invalid request.
+401: Authentication required.
+403: Forbidden.
+404: Missing or inaccessible private resource.
+409: Business or idempotency conflict.
+429: Rate limited.
+500: Unexpected internal failure.
+503: Temporarily unavailable.
+
+Follow the actual approved error contract
+for each operation.
+
+Do not expose stack traces, SQL details,
+credential material or internal security
+diagnostics to customers.
+
+Do not expose persistence entities directly.
+
+Use only minimal interface functionality
+necessary to exercise secure 14A delivery.
+
+Full customer and staff interface integration
+remains in Package 14C.
+
+## 17. Mandatory audit requirements
+
+Use the approved audit design.
+
+Persist required audit records atomically
+with business mutations.
+
+Record relevant:
+
+- Actor and role.
+- Establishment.
+- Action.
+- Target.
+- Authoritative timestamp.
+- Operation identity.
+- Correlation identifier.
+- Allowlisted state changes.
+- Structured reason code where required.
+
+Do not store raw request bodies,
+credentials, passwords or clinical data.
+
+If a mandatory audit write fails,
+roll back the associated mutation.
+
+Do not use an independent REQUIRES_NEW
+transaction for required business audit.
+
+Preserve append-only application semantics.
+
+Do not claim tamperproof or regulatory
+compliance guarantees.
+
+## 18. Mandatory verification
+
+Map tests to actual approved requirements
+and acceptance criteria.
+
+Use the existing JUnit, Mockito,
+AssertJ, Spring Boot Test, MockMvc,
+Spring Security Test and real MySQL
+Testcontainers foundation.
+
+Share test infrastructure where useful.
+
+Do not replace real concurrency tests
+with mocks.
+
+Use separate transactions and connections
+for contested MySQL operations.
+
+Avoid timing-sensitive sleeps when
+deterministic synchronization is possible.
+
+At minimum, verify applicable scenarios:
+
+### Foundation and migrations
+
+- Clean database migration.
+- Populated V1/V2 upgrade.
+- Existing staff/configuration preservation.
+- Hibernate schema validation.
+- Repeat-safe application startup.
+- Binary UUID persistence.
+- Shared JPA/JDBC rollback.
+
+### Booking and capacity
+
+- Valid time-window confirmation.
+- Invalid service or session.
+- Booking horizon boundaries.
+- Exact booking cutoff boundary.
+- Grace-support validation.
+- Shared capacity validation.
+- Restricted compatibility capacity.
+- Concurrent booking of final quota unit.
+- No overselling.
+- Availability reads do not consume quota.
+
+### Durable command handling
+
+- Same-key same-request replay.
+- Same-key changed-request conflict.
+- Concurrent identical commands.
+- Lost-response recovery.
+- Authorization before replay.
+- Cross-context operation isolation.
+- Complete rollback on failed mutation.
+- Required audit failure rollback.
+- Retryable transaction failure handling.
+
+### Cancellation and expiry
+
+- Valid authorized cancellation.
+- Unauthorized cancellation rejection.
+- Once-only quota release.
+- Cancellation versus expiry race.
+- Repeated cancellation or expiry.
+- No reopening closed inventory.
+- Exact exclusive expiry boundary.
+- Scheduler delay does not extend validity.
+
+### Customer authority
+
+- Secure anonymous context establishment.
+- Valid status credential.
+- Valid management credential.
+- Status credential cannot cancel.
+- Public booking reference cannot authorize.
+- Cross-customer resource access rejection.
+- Revoked credential rejection.
+- Expired credential rejection.
+- CSRF enforcement.
+- Applicable booking limits and throttling.
+
+### Encrypted delivery
+
+- Correct authenticated encryption.
+- Original authorized replay within window.
+- Exclusive 15-minute expiry boundary.
+- Tampered envelope rejection.
+- Invalid associated data rejection.
+- Unavailable or incorrect key handling.
+- Precommit encryption failure rollback.
+- No automatic credential resurrection.
+- Version-safe authorized replacement.
+- Replacement does not consume quota.
+- No plaintext secrets in durable storage
+  outside the approved encrypted envelope.
+- No secrets in captured logs or audit.
+
+### Assisted booking
+
+- Authorized receptionist-assisted booking.
+- Authorized supervisor-assisted booking.
+- Unauthorized role rejection.
+- Disabled or revoked staff rejection.
+- Same quota rules as self-service.
+- Private handoff behavior.
+- Current-authority replay.
+- Phone-free operation.
+- No unrestricted credential retrieval.
+
+### Regression and durability
+
+- Existing S00 tests remain passing.
+- Durable booking survives restart.
+- Quota accounting survives restart.
+- Operation outcome survives restart.
+- Valid encrypted delivery survives restart
+  with the approved key configuration.
+- Database failure does not report success.
+
+These scenarios are minimum coverage areas,
+not an invented final test count.
+
+Where an approved scenario belongs to a
+later package, document its exact deferral
+and traceability.
+
+Do not mark an unimplemented requirement
+as passed.
+
+Do not weaken assertions to obtain green tests.
+
+## 19. Build and runtime verification
+
+Inspect the current Java and Docker environment.
+
+Previously verified environment used Java 21
+and Docker Desktop with real MySQL Testcontainers.
+
+Use the actual current environment.
+
+Do not assume historical socket settings
+remain valid.
+
+Run focused tests during implementation.
+
+Run the mandatory full regression:
+
+TZ=UTC ./mvnw -B -ntp clean verify
+
+Use the verified Java 21 runtime.
+
+Record:
+
+- Java version.
+- Maven wrapper/runtime version.
+- Docker environment.
+- MySQL image and server identity.
+- Resolved Connector/J version.
+- Unit test totals.
+- Integration test totals.
+- Failures.
+- Errors.
+- Skipped tests.
+- JaCoCo line coverage.
+- JaCoCo branch coverage.
+- Build conclusion.
+
+Inspect actual Surefire, Failsafe and
+JaCoCo reports.
+
+Do not reuse historical test counts
+as current verification results.
+
+Recheck applicable runtime and packaging
+behavior for the new implementation.
+
+Perform required local restart and
+database durability verification.
+
+Preserve existing Docker images, volumes
+and unrelated containers.
+
+Use isolated verification resources.
+
+Do not delete existing user data.
+
+Do not deploy publicly.
+
+## 20. Security review
+
+Preserve accepted SEC-01 remediation.
+
+Verify Connector/J 26.10.0 remains resolved.
+
+Inspect new code for:
+
+- Broken access control.
+- Credential exposure.
+- Insecure direct object references.
+- Incorrect authorization on replay.
+- SQL injection.
+- CSRF regressions.
+- Cryptographic misuse.
+- Nonce reuse.
+- Sensitive logging.
+- Race conditions.
+- Transaction boundary violations.
+- Unbounded sensitive data retention.
+- Unsafe default configuration.
+
+Review any newly introduced dependencies
+or runtime changes.
+
+Do not claim comprehensive security
+certification from a focused review.
+
+If a new material security blocker
+requires a baseline change, stop and
+request separate approval.
+
+## 21. Explicitly excluded scope
+
+Do not implement Package 14B:
+
+- Physical arrival claims.
+- Walk-in ticket admission.
+- Queue sequence allocation for live tickets.
+- FIFO dispatch.
+- Call Next.
+- START.
+- COMPLETE.
+- MISS reconciliation.
+- Counter assignment lifecycle.
+
+Do not implement Package 14C:
+
+- Complete integrated customer/staff UI.
+- Full S01 end-to-end service lifecycle.
+- Final S01 acceptance review.
+
+Do not implement S02-S06 features:
+
+- Advanced priority and fairness.
+- Sequence-based scheduling.
+- Late-arrival recovery.
+- Missed-turn recovery.
+- Replacement-chain workflows beyond
+  explicitly approved 14A prerequisites.
+- Coordinated multi-counter dispatch.
+- Operational disruption reconciliation.
+- Policy simulation.
+- Public deployment.
+
+Do not add P1 or P2 features.
+
+Do not introduce clinical triage,
+patient medical records or payment data.
+
+## 22. Documentation and Codex evidence
+
+Record Official Codex Prompt 14A verbatim.
+
+Update the existing Stage 3 evidence:
+
+- CODEX_PROMPTS.md
+- CODEX_USAGE.md
+- DECISION_LOG.md
+- STAGE_SUMMARY.md
+
+Record:
+
+- Owner authorization.
+- S01-D04 approval.
+- Exact branch starting revision.
+- Pending file preservation.
+- Actual implementation scope.
+- Requirements traceability.
+- Engineering decisions.
+- Tests executed.
+- Actual verification results.
+- Security findings.
+- Failures and corrective work.
+- Remaining limitations.
+- Measurable effort.
+- Updated remaining estimates.
+
+Record actual Codex model, reasoning effort
+and capabilities only where observable.
+
+Do not invent tool usage or model details.
+
+Update applicable existing technical
+documentation for implemented functionality.
+
+Preserve the S01 readiness plan and
+its historical estimates.
+
+Append clearly identified progress updates
+rather than rewriting historical findings.
+
+Document how to run the new functionality
+locally without committing real secrets.
+
+Keep all changes unstaged and uncommitted.
+
+## 23. Package completion criteria
+
+14A is complete only when:
+
+- S01 branch was created from exact
+  verified main.
+- Pending planning work was preserved.
+- Approved 14A functionality is implemented.
+- Applicable schema and migration tests pass.
+- Booking quota invariants are enforced.
+- Durable idempotency is verified.
+- Customer authority separation is verified.
+- Temporary encrypted delivery is verified.
+- Assisted booking is verified.
+- Mandatory audit rollback is verified.
+- Applicable concurrency tests pass.
+- Full regression passes.
+- Required runtime checks pass.
+- No unresolved material security blocker.
+- Requirements and test traceability exist.
+- Evidence documentation is accurate.
+- Remaining scope is explicitly identified.
+
+Do not claim the entire S01 slice is complete.
+
+Do not claim release readiness.
+
+## 24. Post-package re-estimation
+
+Compare actual implementation progress
+with the 25-hour working allocation.
+
+Report measurable effort and uncertainty.
+
+Re-estimate:
+
+- Remaining 14A work, if any.
+- 14B optimistic/likely/pessimistic effort.
+- 14C optimistic/likely/pessimistic effort.
+- Remaining S01 allocation.
+- Impact on the overall delivery forecast.
+
+Identify actual reusable components
+created by 14A.
+
+Do not double-count previous savings.
+
+Do not reduce mandatory scope.
+
+Do not automatically change the approved
+163-hour working forecast.
+
+Recommend changes for owner review.
+
+## 25. Final repository safeguards
+
+Verify:
+
+- Current branch is
+  feature/s01-booking-service-lifecycle.
+- HEAD remains at the approved starting
+  commit because no commit is authorized.
+- Local main remains unchanged.
+- Remote main remains unchanged.
+- Original S00 local branch remains unchanged.
+- All five pending planning paths are preserved.
+- Index remains empty.
+- No unauthorized files or dependencies.
+- No secrets or generated build outputs
+  are staged or intended for publication.
+- git diff --check passes.
+
+Verify the research PDF SHA-256:
+
+d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98
+
+Do not remove unrelated files.
+
+## 26. Required final verdict
+
+Return exactly one primary verdict:
+
+S01_14A_IMPLEMENTED_AND_VERIFIED
+
+S01_14A_IMPLEMENTATION_INCOMPLETE
+
+S01_14A_VERIFICATION_BLOCKED
+
+S01_14A_REQUIRES_OWNER_DECISION
+
+Select the verdict from actual results.
+
+## 27. Required execution report
+
+A. Executive summary and primary verdict.
+
+B. Branch creation and baseline verification.
+
+C. Requirements and acceptance traceability.
+
+D. Implemented workstreams A1-A7.
+
+E. Schema and migration changes.
+
+F. API and authorization contracts.
+
+G. Transaction and idempotency behavior.
+
+H. Capacity and quota accounting.
+
+I. Credential and assisted delivery design.
+
+J. Unit and integration verification.
+
+K. Concurrency and rollback verification.
+
+L. Runtime and restart verification.
+
+M. Security review and findings.
+
+N. Exact changed-file summary.
+
+O. Documentation and Codex evidence.
+
+P. Actual effort and updated estimates.
+
+Q. Final repository state.
+
+R. Remaining limitations and deferred scope.
+
+S. Recommended next owner authorization.
+
+Include exact commands, test counts,
+coverage counters and artifact identities
+where available.
+
+Clearly distinguish implemented,
+verified, deferred and blocked work.
+
+## 28. Mandatory stop condition
+
+Do not stage.
+Do not commit.
+Do not push.
+Do not merge.
+Do not rebase.
+Do not force-push.
+Do not modify main.
+Do not deploy.
+Do not begin Package 14B.
+Do not begin Package 14C.
+Do not implement S02-S06.
+
+Stop after completing the authorized
+implementation, verification, documentation
+and execution report.
+````
+
+## Official Prompt 14A.1 · Final Verification and Authorization Review
+
+````text
+# OFFICIAL CODEX PROMPT 14A.1
+
+Project: QueueNexus
+Stage: 03 — Build
+Slice: S01
+Package: A — Final Verification and Authorization Review
+
+Previous verdict:
+S01_14A_VERIFICATION_BLOCKED
+
+## 1. Objective
+
+Resume the interrupted Package 14A verification.
+
+Docker Desktop has been restored by the owner.
+
+Complete all outstanding mandatory verification
+against the final implementation candidate.
+
+Review the reported supervisor-assisted booking
+authorization discrepancy.
+
+Correct confirmed defects within the already
+approved 14A scope.
+
+Do not expand the implementation scope.
+
+Do not begin Package 14B or 14C.
+
+## 2. Owner-provided Docker recovery evidence
+
+The following commands completed successfully:
+
+docker --context desktop-linux ps -a
+
+docker --context desktop-linux volume ls
+
+docker --context desktop-linux run --rm hello-world
+
+The hello-world container executed successfully.
+
+The following task-owned containers remain:
+
+0a077f203b32
+queuenexus-14a-yosgo7yw-app-1
+Exited (255)
+
+a786ce9fdbec
+queuenexus-14a-yosgo7yw-mysql-1
+Exited (255)
+
+Unrelated containers:
+
+38c637419d2d
+expense_tracker_redis
+
+b49be0e89cae
+expense_tracker_mysql
+
+Both unrelated containers must be preserved.
+
+All existing Docker volumes must be preserved.
+
+Do not claim the underlying Docker Desktop
+failure has been permanently resolved.
+
+## 3. Repository safeguards
+
+Repository:
+
+/home/stpl/Desktop/gfgXcodex/queuenexus
+
+Expected branch:
+
+feature/s01-booking-service-lifecycle
+
+Expected HEAD and local/remote main:
+
+e098b3c7367500b9e9a5fed20fecf8ceb19d6f67
+
+Approved S00 tree:
+
+68ab18fa446f0bc84eb1b04863c2853234b37b47
+
+Original local S00 feature commit:
+
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Last verified remote S00 feature commit:
+
+d7d3e353ce02088796e445c0b7995d0ea38603be
+
+Verify actual repository state.
+
+Account for all 26 previously reported
+pending paths.
+
+Record their exact paths, status and hashes
+before beginning corrective work.
+
+Preserve existing implementation, planning
+documents and historical evidence.
+
+The Git index must remain empty.
+
+Stop if unexpected repository changes
+or unrelated modifications are discovered.
+
+Do not switch branches.
+
+## 4. Verify Docker recovery independently
+
+Inspect:
+
+- Current Docker context.
+- DOCKER_HOST configuration.
+- Docker client and server versions.
+- Docker Desktop socket connectivity.
+- Docker API /_ping and /version.
+- Existing containers.
+- Existing images.
+- Existing volumes.
+- Existing networks.
+- Available disk and memory resources.
+
+Use bounded timeouts for Docker operations.
+
+Confirm Testcontainers can communicate
+with the intended Docker engine.
+
+Previously used environment:
+
+DOCKER_HOST="unix://${HOME}/.docker/desktop/docker.sock"
+
+TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
+
+Verify these settings remain appropriate
+before using them.
+
+Do not disable Ryuk merely to bypass
+an unhealthy Docker environment.
+
+If Docker returns HTTP 500 again,
+stop and report the environment blocker.
+
+Do not repeatedly restart Docker Desktop.
+
+Do not modify unrelated system configuration.
+
+## 5. Controlled cleanup
+
+Inspect the exact task-owned containers:
+
+queuenexus-14a-yosgo7yw-app-1
+
+queuenexus-14a-yosgo7yw-mysql-1
+
+Verify their Compose project ownership
+using container labels.
+
+Remove only these stopped task-owned
+containers after confirming ownership.
+
+Inspect the associated task-owned network.
+
+Remove it only if ownership is verified
+and no unrelated containers use it.
+
+Preserve every existing volume.
+
+Preserve existing images.
+
+Do not remove Expense Tracker resources.
+
+Do not execute:
+
+docker system prune
+docker volume prune
+docker image prune
+docker container prune
+docker network prune
+docker compose down -v
+
+Do not factory-reset Docker Desktop.
+
+Record exact cleanup actions and results.
+
+## 6. Mandatory authorization review
+
+The previous 14A report stated:
+
+"A supervisor can use it with a separately
+assigned receptionist role."
+
+Review this behavior against:
+
+- Approved P06 authorization design.
+- Approved S01-D02 decision.
+- Existing staff authorization matrix.
+- Relevant requirements and acceptance criteria.
+- Actual 14A implementation and tests.
+
+The approved design permits receptionists
+and supervisors to perform assisted booking.
+
+Determine whether the implementation
+incorrectly requires supervisors to hold
+an additional receptionist role.
+
+Inspect the actual source and repository
+documents before reaching a conclusion.
+
+If confirmed as a defect, correct it
+within the approved 14A scope.
+
+Do not broaden unrelated staff permissions.
+
+Verify the following independently:
+
+- Receptionist-only account: allowed.
+- Supervisor-only account: allowed,
+  if required by approved P06.
+- Counter-operator-only account: denied.
+- Administrator-only account: denied.
+- Disabled staff account: denied.
+- Revoked operational authority: denied.
+- Authorized multi-role account:
+  permitted according to approved rules.
+- Unauthorized idempotent replay: denied.
+- Appropriate establishment/resource
+  restrictions remain enforced.
+
+Apply authorization consistently to
+initial booking and authorized replay.
+
+Preserve private credential handoff,
+audit, capacity and transaction invariants.
+
+Add or strengthen regression tests.
+
+If the approved documents materially
+contradict one another, stop and report
+the required owner decision.
+
+Do not silently change the authorization model.
+
+## 7. Final candidate review
+
+Review all 14A implementation workstreams
+against the existing traceability checklist.
+
+A1: Coordination and durable commands.
+A2: Sessions, time windows and capacity.
+A3: Reservation lifecycle.
+A4: Anonymous customer authority.
+A5: Encrypted temporary credential delivery.
+A6: Receptionist-assisted booking.
+A7: Abuse controls and authorization.
+
+Review the final opaque booking reference
+change specifically.
+
+Verify:
+
+- Booking reference is nonsecret.
+- Booking reference is distinct from
+  numeric sequence and internal UUID.
+- Booking reference alone does not
+  authorize private operations.
+- Reference generation and uniqueness
+  follow approved design.
+- Existing idempotency behavior remains valid.
+- No private credential leakage.
+
+Resolve confirmed defects within the
+approved Package 14A scope.
+
+Do not perform unrelated refactoring.
+
+Do not introduce dependencies or change
+the approved technical baseline without
+separate owner authorization.
+
+## 8. Mandatory final Maven verification
+
+Use the verified Java 21 runtime.
+
+Previously observed:
+
+Java: 21.0.12.1
+Maven: 3.9.14
+Maven Wrapper: 3.3.4
+
+Inspect actual current versions.
+
+Identify the three external database
+overrides from the existing verification
+configuration and unset them for the run.
+
+Do not invent environment variable names.
+
+Execute:
+
+TZ=UTC ./mvnw -B -ntp clean verify
+
+Run Maven verification independently
+before starting Compose builds.
+
+Do not run Docker-intensive verification
+workloads concurrently.
+
+Inspect actual Surefire and Failsafe reports.
+
+Record:
+
+- Unit test count.
+- Integration test count.
+- Total test count.
+- Failures.
+- Errors.
+- Skipped tests.
+- Test duration.
+- Maven execution duration.
+- Build conclusion.
+
+Previous successful candidate:
+
+4 unit tests.
+26 real MySQL integration tests.
+30 total tests.
+Zero failures, errors or skips.
+
+These are historical results only.
+
+Do not assume the final test count
+must remain 30 after corrective work.
+
+Verify all applicable S00 regression tests
+and 14A mandatory tests execute successfully.
+
+Do not count Docker initialization failures
+as executed business assertions.
+
+Do not skip mandatory integration tests.
+
+## 9. Coverage verification
+
+Inspect the final candidate JaCoCo reports.
+
+Record exact:
+
+- Covered lines.
+- Missed lines.
+- Total lines.
+- Line coverage percentage.
+- Covered branches.
+- Missed branches.
+- Total branches.
+- Branch coverage percentage.
+
+Report module-level coverage where available.
+
+Earlier 29-test candidate coverage:
+
+85.12 percent line coverage.
+69.77 percent branch coverage.
+
+Do not reuse those values as final coverage.
+
+Coverage does not replace mandatory
+business, security or concurrency tests.
+
+## 10. Migration and database verification
+
+Verify final candidate tests cover:
+
+- Clean Flyway V1-V3 migration.
+- Populated V1/V2 upgrade to V3.
+- Existing staff/configuration preservation.
+- Hibernate schema validation.
+- Binary UUID persistence.
+- Shared JPA/JDBC transaction rollback.
+- Real MySQL contention.
+- Last available quota-unit contention.
+- Concurrent duplicate command replay.
+- Authoritative lock-time cutoff.
+- Cancellation and expiry consistency.
+- Required audit failure rollback.
+- Credential delivery failure rollback.
+- Credential replacement and revocation.
+
+Confirm V1 and V2 remain unchanged.
+
+Verify actual MySQL runtime identity.
+
+Previously verified:
+
+SQL version: 8.4.13
+Patched RPM version: 8.4.13.1
+
+Do not infer patched package identity
+from SQL version alone.
+
+Record the actual image ID, digest
+and relevant package provenance.
+
+## 11. Final application artifact verification
+
+Inspect the final Maven application JAR.
+
+Previous final candidate SHA-256:
+
+ff7957eb666fc6d8bf3d12979ab82c0e9247c4b1d98fba138dcf90b8873805a5
+
+Treat this as historical artifact identity.
+
+Record the newly verified JAR checksum.
+
+A rebuild or corrective change may produce
+a different checksum.
+
+Verify the packaged application contains
+exactly one MySQL JDBC driver:
+
+Connector/J 26.10.0
+
+Confirm the resolved dependency tree.
+
+Preserve SEC-01 remediation.
+
+Do not downgrade the JDBC driver.
+
+## 12. Sequential Compose verification
+
+Only begin after Maven verification succeeds.
+
+Use an isolated task-owned Compose project.
+
+Use fresh temporary verification credentials
+and approved encryption key configuration.
+
+Do not commit or log secrets.
+
+Preserve existing images and volumes.
+
+Build the final candidate Compose image.
+
+Apply bounded timeouts.
+
+Record:
+
+- Compose project name.
+- Application image ID.
+- Image size.
+- MySQL image identity.
+- Application runtime user.
+- Build duration.
+- Container health.
+
+Verify the application JAR inside the
+final image using an in-container checksum.
+
+Inspect the actual Dockerfile and JAR path.
+
+Avoid the previously stalled docker cp path.
+
+Compare the in-image JAR with the exact
+artifact used as the image build input.
+
+If the Dockerfile rebuilds the JAR,
+document the artifact relationship and
+verify the resulting packaged application.
+
+Do not claim checksum equivalence unless
+it was actually established.
+
+Do not run unnecessary concurrent builds.
+
+## 13. Mandatory runtime smoke verification
+
+Against the final candidate, verify:
+
+### Application health
+
+- Application starts successfully.
+- Flyway migration completes.
+- Readiness returns 200/UP.
+- Liveness returns 200/UP.
+- Existing staff login succeeds.
+
+### Booking and customer authority
+
+- Anonymous browser context establishment.
+- Valid time-window booking.
+- Booking response follows approved contract.
+- Same-key authorized booking replay.
+- No duplicate reservation.
+- No additional quota consumption.
+- Private status credential works.
+- Status credential cannot manage booking.
+- Management credential authorization works.
+- Public reference cannot authorize access.
+- Approved cancellation behavior.
+
+### Assisted booking
+
+- Receptionist-assisted booking.
+- Supervisor-assisted booking according
+  to the verified authorization matrix.
+- Private printable handoff.
+- No phone or account requirement.
+- Unauthorized staff access rejected.
+- Sensitive responses use no-store.
+- No credentials in logs or audit records.
+
+### Restart durability
+
+Restart the application while preserving
+the isolated verification database.
+
+Verify:
+
+- Reservation remains available.
+- Quota accounting remains correct.
+- Durable operation outcome remains valid.
+- Original authorized credential delivery
+  remains recoverable within its valid window.
+- Revoked or expired credentials do not
+  become valid after restart.
+
+Use the same approved encryption key
+configuration during restart verification.
+
+Do not extend credential deadlines
+merely to obtain a passing test.
+
+### Database outage and recovery
+
+Stop only the isolated verification database.
+
+Verify:
+
+- Readiness returns 503/DOWN.
+- Liveness remains 200/UP.
+- A new booking cannot report false success.
+- Failure response follows approved contract.
+- No unintended partial business mutation.
+
+Restore the same verification database.
+
+Verify:
+
+- Readiness returns 200/UP.
+- Liveness returns 200/UP.
+- Previously committed booking is preserved.
+- Quota and operation outcomes are preserved.
+- Authorized access recovers correctly.
+
+Do not simulate outages against unrelated
+databases or containers.
+
+## 14. Security and final acceptance review
+
+Review the final candidate for:
+
+- Incorrect role authorization.
+- Cross-customer resource access.
+- Unauthorized operation replay.
+- Credential leakage.
+- Plaintext secret persistence.
+- Cryptographic misuse.
+- Nonce reuse.
+- Invalid credential expiry behavior.
+- CSRF regressions.
+- Transaction atomicity violations.
+- Quota overselling.
+- Audit rollback failures.
+- Unsafe error responses.
+
+Verify all applicable mandatory 14A
+acceptance gates from Prompt 14A.
+
+Record actual test and inspection evidence.
+
+Do not claim comprehensive security
+certification.
+
+Preserve previously documented residual
+security and deployment limitations.
+
+If a material unresolved defect exists,
+do not accept Package 14A.
+
+## 15. Documentation and evidence
+
+Record Official Codex Prompt 14A.1 verbatim.
+
+Update existing Stage 3 evidence:
+
+CODEX_PROMPTS.md
+CODEX_USAGE.md
+DECISION_LOG.md
+STAGE_SUMMARY.md
+
+Update the existing readiness/progress
+documentation where applicable.
+
+Record:
+
+- Original Docker failure.
+- Owner-provided recovery evidence.
+- Independent Docker recovery verification.
+- Controlled cleanup actions.
+- Authorization review findings.
+- Corrective changes, if any.
+- Final test results.
+- Final coverage counters.
+- Final artifact identities.
+- Runtime smoke results.
+- Restart and outage verification.
+- Remaining limitations.
+- Updated effort estimates.
+
+Preserve historical failed runs and
+previously successful candidate results.
+
+Do not overwrite historical evidence
+with final candidate results.
+
+Record actual Codex capabilities and
+model information only where observable.
+
+Do not invent execution duration
+or human active effort.
+
+## 16. Effort and delivery re-estimation
+
+Previous remaining estimates:
+
+14A verification:
+0.5 / 1 / 2 productive hours.
+
+14B:
+7 / 11 / 18 productive hours.
+
+14C:
+10 / 13 / 25 productive hours.
+
+Approved S01 allocation:
+53 productive hours.
+
+Approved remaining working forecast:
+163 productive hours.
+
+Record measured verification durations.
+
+Distinguish human effort from unattended
+Codex, Docker and Maven execution.
+
+Re-estimate remaining work after final
+14A verification.
+
+Do not assume unmeasured effort is zero.
+
+Do not automatically revise the approved
+working allocation.
+
+## 17. Final repository safeguards
+
+Verify:
+
+- Current S01 branch unchanged.
+- HEAD remains at the approved starting SHA.
+- Local and remote main unchanged.
+- Original S00 feature refs preserved.
+- Existing planning content preserved.
+- All changes remain unstaged.
+- Git index empty.
+- git diff --check passes.
+- No unauthorized dependency changes.
+- No committed or staged secrets.
+- No unrelated files modified.
+
+Verify research PDF SHA-256:
+
+d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98
+
+Remove temporary verification credentials.
+
+Clean up only task-owned verification
+containers and networks where safe.
+
+Preserve all existing volumes and images.
+
+Report any cleanup that could not complete.
+
+## 18. Required final verdict
+
+Return exactly one:
+
+S01_14A_IMPLEMENTED_AND_VERIFIED
+
+S01_14A_IMPLEMENTATION_INCOMPLETE
+
+S01_14A_VERIFICATION_BLOCKED
+
+S01_14A_REQUIRES_OWNER_DECISION
+
+Base the verdict on actual final
+candidate verification.
+
+## 19. Required execution report
+
+A. Executive summary and verdict.
+
+B. Docker recovery and environment.
+
+C. Controlled cleanup results.
+
+D. Supervisor authorization review.
+
+E. Corrective implementation changes.
+
+F. Final Maven verification.
+
+G. Exact test and coverage counters.
+
+H. Migration and concurrency verification.
+
+I. JAR and Docker image identity.
+
+J. Runtime smoke verification.
+
+K. Restart and outage verification.
+
+L. Security findings.
+
+M. Requirements and acceptance traceability.
+
+N. Changed-file summary.
+
+O. Documentation and evidence.
+
+P. Actual effort and revised estimates.
+
+Q. Final repository state.
+
+R. Remaining limitations.
+
+S. Recommended next owner authorization.
+
+## 20. Mandatory stop condition
+
+Do not stage.
+Do not commit.
+Do not push.
+Do not merge.
+Do not rebase.
+Do not switch branches.
+Do not modify main.
+Do not deploy.
+Do not begin Package 14B.
+Do not begin Package 14C.
+
+Stop after returning the execution report.
+````
+
+## Official Prompt 14B · Assisted arrival, walk-ins and FIFO service lifecycle
+
+````text
+# OFFICIAL CODEX PROMPT 14B
+
+Project: QueueNexus
+Tagline: Less Waiting. Fairer Queues. Smarter Service.
+Challenge: GeeksforGeeks × OpenAI Codex
+Stage: 03 — Build
+Slice: S01 — Booking and Service Lifecycle
+Package: B — Assisted Arrival, Walk-ins and FIFO Service Lifecycle
+Mode: Authorized implementation, testing and documentation
+Working allocation: 13 productive hours
+
+## 1. Objective
+
+Extend the verified Package 14A implementation
+with the first complete operational service lifecycle.
+
+Implement verified physical arrival, reservation
+claiming, walk-in admission, durable ticket identity,
+deterministic FIFO selection, counter assignment,
+Call Next, START, COMPLETE and missed-call
+reconciliation.
+
+Reuse the existing transaction coordination,
+durable idempotency, customer authority,
+authorization and audit infrastructure.
+
+Implement mandatory verification alongside
+the business functionality.
+
+Do not implement Package 14C or S02-S06.
+
+This is an implementation task, not another
+planning-only exercise.
+
+## 2. Explicit owner authorization
+
+The owner states:
+
+"I accept the final Package 14A verification
+report and its documented authorization behavior.
+I authorize Official Codex Prompt 14B —
+Assisted Arrival, Walk-ins and FIFO Service
+Lifecycle, with the approved 13-hour working
+allocation.
+
+Continue on feature/s01-booking-service-lifecycle.
+Preserve the verified 14A implementation and
+all historical evidence.
+
+Implement the approved 14B scope, including
+S01-D01 and S01-D03, with mandatory security,
+concurrency, idempotency, audit and regression
+verification.
+
+Track actual effort and re-estimate remaining work.
+
+Do not commit, push, merge, begin 14C or
+implement S02-S06 without separate approval."
+
+Do not expand this authorization.
+
+## 3. Source-of-truth inspection
+
+Before implementation, inspect:
+
+- AGENTS.md.
+- README.md.
+- Approved product requirements.
+- Acceptance criteria.
+- User stories.
+- MVP scope.
+- Architecture and engineering design.
+- Data model.
+- Reservation, ticket and assignment lifecycles.
+- API contracts.
+- Authorization matrix.
+- Transaction and concurrency design.
+- Scheduling policy design.
+- Testing strategy.
+- Implementation backlog.
+- S01 readiness planning document.
+- Existing 14A implementation.
+- Prompt 14A and 14A.1 execution evidence.
+
+Locate the actual repository document paths.
+
+Reconcile applicable approved decisions:
+
+D01-D06.
+P01-P09.
+C01-C02.
+ED01-ED15.
+S01-D01-D04.
+
+Create a concise B1-B8 implementation
+checklist using actual requirement, business
+rule, acceptance criterion and test identifiers.
+
+Do not invent traceability identifiers.
+
+The approved repository documents remain
+the source of truth.
+
+This prompt does not override finalized
+business rules or authorization contracts.
+
+If material contradictions are discovered,
+stop the affected work and report them.
+
+Do not request approval for routine
+implementation naming or organization.
+
+## 4. Verified repository baseline
+
+Repository:
+
+/home/stpl/Desktop/gfgXcodex/queuenexus
+
+Expected current branch:
+
+feature/s01-booking-service-lifecycle
+
+Expected HEAD, local main and remote main:
+
+e098b3c7367500b9e9a5fed20fecf8ceb19d6f67
+
+Approved committed S00 tree:
+
+68ab18fa446f0bc84eb1b04863c2853234b37b47
+
+Original local S00 feature commit:
+
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Last verified remote S00 feature commit:
+
+d7d3e353ce02088796e445c0b7995d0ea38603be
+
+The verified 14A implementation exists
+as uncommitted working-tree changes.
+
+Do not assume HEAD contains 14A.
+
+Inspect actual repository state.
+
+Verify:
+
+- Current branch and HEAD.
+- Local main.
+- Remote main.
+- Original S00 feature references.
+- Empty Git index.
+- Existing pending implementation paths.
+- Existing planning and evidence paths.
+- No unexpected unrelated changes.
+
+Account for all pending paths from the
+14A and 14A.1 execution reports.
+
+Record exact paths, status and SHA-256
+hashes before making changes.
+
+Preserve all verified 14A behavior.
+
+Where a 14A component must be extended
+for 14B, document the reason and regression
+verification.
+
+Do not overwrite historical evidence.
+
+Do not create or switch branches.
+
+Do not stash, reset, clean or discard
+existing working-tree changes.
+
+## 5. Accepted 14A verification baseline
+
+The accepted final 14A candidate reported:
+
+4 unit tests.
+26 real MySQL integration tests.
+30 total tests.
+0 failures.
+0 errors.
+0 skipped.
+
+JaCoCo:
+
+804 covered lines.
+138 missed lines.
+942 total lines.
+85.35 percent line coverage.
+
+252 covered branches.
+106 missed branches.
+358 total branches.
+70.39 percent branch coverage.
+
+Final Maven verification duration:
+
+51.682 seconds.
+
+Final Compose build duration:
+
+61.53 seconds.
+
+Verified application JAR SHA-256:
+
+ff7957eb666fc6d8bf3d12979ab82c0e9247c4b1d98fba138dcf90b8873805a5
+
+Verified application image:
+
+sha256:b1d70051f3f2261e96673d6e7604f116045654d1daa3bf7ad3197c08baf16509
+
+Image size:
+
+354092033 bytes.
+
+Runtime UID:GID:
+
+10001:10001
+
+Connector/J:
+
+26.10.0
+
+MySQL SQL version:
+
+8.4.13
+
+Verified patched server/client RPM:
+
+8.4.13.1
+
+These are historical baseline results.
+
+Do not report them as new 14B results.
+
+## 6. Delivery allocation and effort tracking
+
+Approved S01 allocation:
+
+14A: 25 productive hours.
+14B: 13 productive hours.
+14C: 15 productive hours.
+
+Total: 53 productive hours.
+
+Approved overall risk-bearing forecast:
+
+163 productive hours.
+
+Previous maximum capacity:
+
+144.8 productive hours.
+
+Previously identified allocation shortfall:
+
+18.2 productive hours.
+
+Current remaining effort estimates:
+
+14B:
+Optimistic: 7 hours.
+Likely: 11 hours.
+Pessimistic: 18 hours.
+
+14C:
+Optimistic: 10 hours.
+Likely: 13 hours.
+Pessimistic: 25 hours.
+
+Record measurable:
+
+- Human active effort, when supplied.
+- Codex execution duration, when observable.
+- Build and test execution duration.
+- Environment recovery delays.
+- Review and approval waiting time.
+- Completed and remaining work.
+
+Do not invent human active effort.
+
+Do not equate unattended Codex execution
+with human productive hours.
+
+Do not reduce mandatory scope or tests
+to meet the working allocation.
+
+Re-estimate remaining S01 work after 14B.
+
+## 7. Preserve the technical baseline
+
+Retain:
+
+- Java 21.
+- Spring Boot 3.5.16.
+- Maven wrapper.
+- MySQL/InnoDB.
+- Connector/J 26.10.0.
+- Flyway.
+- Binary UUID persistence.
+- Existing datasource and transaction manager.
+- READ COMMITTED transaction baseline.
+- Existing Spring Security foundation.
+- Existing anonymous customer authority.
+- Existing Thymeleaf and Bootstrap foundation.
+- Docker Compose.
+- Real MySQL Testcontainers.
+- Existing GitHub Actions workflow.
+
+Reuse the 14A coordination lock,
+durable command handling, audit,
+credential and error components.
+
+Do not introduce Redis, Kafka,
+Kubernetes, microservices, JWT
+or a separate frontend application.
+
+Do not introduce unnecessary dependencies.
+
+Material technical baseline changes
+require separate owner approval.
+
+## 8. Workstream B1:
+   Verified physical arrival
+
+Implement staff-verified physical arrival
+for an existing time-window reservation.
+
+Use the approved arrival and claim rules.
+
+Validate:
+
+- Current staff authorization.
+- Establishment and resource scope.
+- Reservation existence.
+- Reservation lifecycle state.
+- Booked service.
+- Business date.
+- Operating session.
+- Authoritative arrival time.
+- Original reservation deadline.
+- Existing claim and ticket constraints.
+
+Physical arrival is verified by authorized
+staff, not inferred from online booking,
+GPS or customer status-page access.
+
+Do not claim identity verification
+beyond the approved operational procedure.
+
+For the approved example:
+
+Window: 10:00-10:30.
+Early-arrival boundary: 09:50 inclusive.
+Preference activation: 10:00.
+Reservation expiry: 10:40 exclusive.
+
+Apply the approved normal arrival
+admission boundaries.
+
+Implement normal valid early-window
+and on-time check-in where required
+by the S01 readiness plan.
+
+Do not implement opportunistic very-early
+assignment, early voluntary conversion
+or late-arrival recovery.
+
+Those belong to S03.
+
+The isolated S01 FIFO fixture must not
+silently activate advanced reservation
+preference behavior.
+
+Preserve the original reservation terms
+and timestamps required by later slices.
+
+Normal claim must atomically:
+
+- Validate current authority.
+- Acquire the establishment coordination lock.
+- Re-read reservation and session state.
+- Read authoritative time.
+- Validate the original admission deadline.
+- Transition CONFIRMED to CLAIMED.
+- Create exactly one valid live ticket.
+- Allocate required ticket identities.
+- Establish initial eligibility ordering.
+- Persist required audit evidence.
+- Persist the durable command outcome.
+
+Normal claim must not consume another
+reservation quota unit.
+
+Normal claim must not release previously
+consumed reservation quota.
+
+The reservation becomes FULFILLED only
+after successful service completion.
+
+Do not mark a reservation fulfilled
+merely because the customer checked in.
+
+Concurrent claims must not create
+multiple valid live tickets.
+
+A cancellation or expiry that wins the
+transaction race must prevent invalid claim.
+
+A valid claim that wins the race must
+prevent unclaimed cancellation or expiry.
+
+Enforce authoritative deadlines independently
+of scheduler execution timing.
+
+Preserve original booking and customer
+authority relationships.
+
+Do not implement supervisor remedial
+claim correction unless explicitly assigned
+to this package by approved documents.
+
+## 9. Workstream B2:
+   Walk-in admission
+
+Implement authorized staff-assisted
+walk-in admission.
+
+A customer must not require:
+
+- A reservation.
+- A smartphone.
+- A customer account.
+- An email address.
+- An OTP.
+- A payment.
+- Clinical information.
+
+Validate:
+
+- Current staff authority.
+- Establishment scope.
+- Service availability.
+- Business date.
+- Operating session.
+- Applicable admission cutoff.
+- Relevant operational constraints.
+
+Use the approved walk-in admission rules.
+
+Walk-in admission must not consume
+reservation quota.
+
+The approved reservation/walk-in/buffer
+planning percentages must not become
+hard physical counter partitions.
+
+Create a durable WAITING ticket.
+
+Allocate a daily display token and
+stable queue-ordering identity.
+
+Persist required audit and idempotent
+outcome atomically.
+
+Reuse the approved private customer
+authority and delivery infrastructure
+where required for walk-in status access.
+
+Do not create a parallel credential system.
+
+Support the approved phone-free handoff.
+
+Do not expose private credentials through
+public ticket numbers or display tokens.
+
+Do not implement full customer-facing
+and staff-facing UI integration.
+
+That remains Package 14C.
+
+## 10. Workstream B3:
+   Ticket identity and sequencing
+
+Implement the approved ticket identity model.
+
+Keep distinct:
+
+- Internal ticket UUID.
+- Public display token.
+- Booking reference, where applicable.
+- Stable queue sequence.
+- Eligibility episode identity.
+- Assignment UUID.
+- Private customer authority.
+- Idempotency operation identity.
+
+Use the approved business-date interpretation
+in the establishment timezone.
+
+Persist authoritative timestamps in UTC.
+
+Allocate display tokens using durable
+database-backed sequence coordination.
+
+Do not use MAX(id) + 1.
+
+Do not use JVM-only counters.
+
+Do not use random UUID ordering as
+a scheduling tie-breaker.
+
+Do not use display tokens as the sole
+queue scheduling order.
+
+Display token allocation must be:
+
+- Atomic.
+- Durable.
+- Establishment-scoped.
+- Business-date-scoped.
+- Unique across applicable sessions.
+- Safe under concurrent admission.
+- Preserved across restart.
+
+Gaps are acceptable under approved rules.
+
+Do not reuse a display token for another
+customer on the same business date.
+
+Do not reset active ticket identities
+merely because midnight passes.
+
+For time-window reservations, allocate
+the display token at the approved claim
+or check-in transition.
+
+Do not implement sequence-based booking
+token preallocation in this package.
+
+Implement the approved stable ordering
+foundation required by the FIFO fixture
+and future scheduling policies.
+
+Use the common eligibility-age model
+where applicable:
+
+AgeKey =
+(eligibilityEpisodeStartedAt,
+ eligibilityEpisodeSequence)
+
+Preserve separation between:
+
+- Common eligibility age.
+- Queue-entry ordering.
+- Category ordering.
+- Future ordinary fairness entitlement.
+
+Do not implement fairness counters or
+priority category transitions in 14B.
+
+Do not introduce speculative fields
+without an approved schema requirement.
+
+## 11. Workstream B4:
+   Deterministic FIFO scheduling
+
+Implement the isolated FIFO fixture
+approved by S01-D03.
+
+The selection engine must be reusable
+by later scheduling slices.
+
+Keep the scheduling decision logic
+in a pure Java domain component.
+
+The pure engine must not depend on:
+
+- Spring application context.
+- JPA entities.
+- JDBC repositories.
+- HTTP requests.
+- System clock access.
+- Random UUID ordering.
+- Database iteration order.
+
+Pass explicit deterministic inputs.
+
+The engine should return the selected
+candidate and approved decision reason,
+or no eligible candidate.
+
+Apply eligibility and compatibility
+before ordering.
+
+A candidate must satisfy applicable:
+
+- Establishment scope.
+- Service compatibility.
+- Session eligibility.
+- Ticket lifecycle state.
+- Physical presence rules.
+- Absence of conflicting active assignment.
+- Current admission and operational rules.
+
+Do not allow unclaimed reservations
+or absent booked customers to block
+eligible waiting customers.
+
+Select the oldest eligible compatible
+candidate according to the approved
+FIFO ordering and stable tie-breaker.
+
+Do not silently implement arrival-aware
+fairness, priority overtaking or reservation
+preference in the S01 fixture.
+
+Do not silently replace the approved
+production policy configuration with FIFO.
+
+Keep the fixture isolated as specified
+by the approved readiness plan.
+
+Use approved decision reasons:
+
+FIFO_ORDER
+NO_ELIGIBLE_CUSTOMER
+
+Use exact repository contracts where
+their representation differs.
+
+Persist sufficient decision evidence
+for traceability.
+
+Do not claim that this simple FIFO
+implementation guarantees bounded wait,
+global optimization or starvation freedom.
+
+Advanced scheduling belongs to S02.
+
+## 12. Workstream B5:
+   Counter assignment and Call Next
+
+Implement the approved manual Call Next
+operation.
+
+Staff initiates the command.
+
+The system selects the eligible customer.
+
+Do not permit arbitrary operator selection
+of a different customer.
+
+Validate:
+
+- Current staff authorization.
+- Establishment scope.
+- Counter assignment permission.
+- Counter service compatibility.
+- Counter operational availability.
+- Counter occupancy.
+- Applicable session state.
+- Current ticket eligibility.
+
+Preserve the separation between
+counter operational state and assignment
+occupancy state.
+
+Only an authorized OPEN and IDLE counter
+may receive a new assignment.
+
+Use the actual approved counter-state
+representation from the repository.
+
+Within one transaction:
+
+1. Acquire establishment coordination.
+2. Validate current authority and operation.
+3. Re-read relevant counter and queue state.
+4. Read authoritative time.
+5. Construct deterministic scheduling input.
+6. Select the eligible compatible ticket.
+7. Create the assignment.
+8. Transition the ticket to CALLED.
+9. Establish the authoritative call deadline.
+10. Persist decision reason and audit.
+11. Persist the idempotent outcome.
+
+The approved call grace is two minutes.
+
+Calculate the deadline from the
+authoritative committed call transition
+according to the approved time semantics.
+
+Enforce at most:
+
+- One active assignment per counter.
+- One active assignment per ticket.
+
+Implement the approved durable database
+constraints from ED03.
+
+Where applicable, use generated nullable
+active-counter and active-ticket identifiers
+with unique indexes.
+
+Active occupancy must include all
+approved held assignment states.
+
+Do not rely only on application-level
+existence checks.
+
+Concurrent Call Next requests must not
+assign the same ticket to two counters.
+
+Concurrent requests for the same counter
+must not create multiple active assignments.
+
+Do not hold a database transaction open
+while waiting for the customer or while
+physical service occurs.
+
+If no eligible candidate exists, return
+the approved successful no-selection
+outcome.
+
+The approved contract uses:
+
+HTTP 200
+NO_ELIGIBLE_CUSTOMER
+No assignment.
+
+An occupied or unavailable counter
+must follow the approved conflict contract.
+
+Do not confuse no eligible customer
+with an unavailable counter.
+
+Do not implement coordinated batch
+dispatch or automatic dispatch.
+
+## 13. Workstream B6:
+   START and COMPLETE
+
+Implement the approved service lifecycle.
+
+Normal ticket progression:
+
+WAITING
+CALLED
+IN_SERVICE
+COMPLETED
+
+Normal assignment progression:
+
+CALLED
+IN_SERVICE
+COMPLETED
+
+For START:
+
+- Require current staff authority.
+- Validate counter resource permission.
+- Validate assignment identity.
+- Validate current assignment state.
+- Validate linked ticket state.
+- Validate authoritative call deadline.
+- Record actual service start time.
+- Transition assignment and ticket atomically.
+- Persist required audit and command outcome.
+
+START must not succeed at or after
+the exclusive call deadline.
+
+Scheduler lag must not extend
+the valid START interval.
+
+Do not start an already missed,
+completed or otherwise invalid assignment.
+
+For COMPLETE:
+
+- Require current staff authority.
+- Validate assignment and counter scope.
+- Require valid IN_SERVICE state.
+- Record actual service completion time.
+- Transition assignment to COMPLETED.
+- Transition ticket to COMPLETED.
+- Fulfill the linked CLAIMED reservation
+  when applicable.
+- Release counter occupancy.
+- Persist required audit and outcome.
+
+Reservation fulfillment must occur
+exactly once.
+
+A completed reservation must not
+produce another normal service ticket.
+
+Do not release normal consumed reservation
+quota on successful service completion.
+
+Walk-in completion must not require
+a linked reservation.
+
+Do not automatically dispatch another
+customer as a side effect of COMPLETE.
+
+Duplicate requests must follow the
+existing durable idempotency contract.
+
+A new operation key must not bypass
+lifecycle constraints.
+
+Do not implement service interruption,
+supervisor correction, pause/resume
+workflows or abort handling assigned
+to later slices.
+
+## 14. Workstream B7:
+   Missed-call reconciliation
+
+Implement S01-D01 Option B.
+
+The approved two-minute call deadline
+is authoritative and exclusive.
+
+For an assignment called at time T:
+
+START is permitted before T + 2 minutes.
+
+START is rejected at or after
+T + 2 minutes.
+
+Implement the minimum approved
+repeat-safe missed-call reconciliation.
+
+When the authoritative deadline
+has been reached and the assignment
+remains CALLED:
+
+- Acquire establishment coordination.
+- Re-read current assignment and ticket.
+- Revalidate the original deadline.
+- Transition assignment to MISSED.
+- Transition ticket to SKIPPED.
+- Release counter occupancy.
+- Preserve ticket identity.
+- Preserve assignment history.
+- Preserve the linked reservation
+  as CLAIMED.
+- Persist required audit evidence.
+- Persist the applicable durable
+  command or reconciliation outcome.
+
+Do not mark a missed customer COMPLETED.
+
+Do not mark the reservation FULFILLED.
+
+Do not convert the reservation into
+an unclaimed EXPIRED booking.
+
+Do not create a replacement reservation.
+
+Do not release normal consumed
+reservation quota.
+
+Do not create a new display token.
+
+The SKIPPED ticket must remain
+ineligible for ordinary dispatch.
+
+Return verification and missed-turn
+recovery belong to S03.
+
+Implement the approved scheduler or
+reconciliation mechanism.
+
+Use bounded, repeat-safe processing.
+
+Revalidate state and deadline inside
+the coordinated transaction.
+
+Multiple scheduler instances must not
+create duplicate missed transitions
+or duplicate required audit records.
+
+START versus MISS must be serialized
+under the same coordination protocol.
+
+If START commits validly before the
+deadline, MISS must not subsequently
+mark the in-service assignment missed.
+
+If the deadline has been reached,
+START must not succeed merely because
+MISS has not executed yet.
+
+Do not automatically mark an IN_SERVICE
+assignment missed.
+
+Do not extend deadlines on application
+restart.
+
+Restart must preserve CALLED and
+IN_SERVICE assignment state.
+
+Expired CALLED assignments must be
+reconciled according to the approved
+S01 behavior.
+
+Do not implement manual-outage
+reconciliation or advanced recovery
+policies in this package.
+
+## 15. Transaction and idempotency requirements
+
+Reuse the verified 14A infrastructure.
+
+Follow the approved lock order:
+
+1. Establishment coordination.
+2. Idempotency operation.
+3. Session and inventory.
+4. Reservation and visit chain.
+5. Ticket and counter.
+6. Assignment, fairness and recovery.
+7. Accounting, audit and outcome writes.
+
+Acquire only relevant locks.
+
+Use stable resource ordering where
+multiple records require locking.
+
+Read authoritative time after acquiring
+the establishment coordination lock.
+
+Revalidate current authorization,
+resource state and deadline inside
+the coordinated transaction.
+
+Apply durable idempotency to important
+mutating operations, including:
+
+- Reservation claim.
+- Walk-in admission.
+- Call Next.
+- START.
+- COMPLETE.
+- Applicable explicit MISS commands.
+
+Use the approved repeat-safe mechanism
+for automated reconciliation.
+
+Preserve:
+
+- Actor and establishment scoping.
+- Operation-type scoping.
+- Canonical request fingerprint.
+- Same-key same-request replay.
+- Changed-request conflict.
+- Authorization before replay.
+- Lost-response recovery.
+- Atomic audit and business outcome.
+- Durable lifecycle constraints.
+
+Do not blindly replay an operation
+after authority has been revoked.
+
+Do not introduce a second idempotency
+framework.
+
+Use approved classified transient retries
+with fresh transactions.
+
+Do not retry permanent authorization,
+validation or lifecycle conflicts.
+
+Do not perform physical service,
+printing or external network I/O
+inside business transactions.
+
+## 16. Authorization requirements
+
+Use the finalized repository
+authorization matrix.
+
+Do not infer permissions from role names.
+
+Preserve the accepted 14A authorization
+behavior:
+
+Ordinary assisted booking requires
+current receptionist authority.
+
+Supervisor-only ordinary assisted
+booking remains denied.
+
+A supervisor with a current receptionist
+role may perform that operation.
+
+Do not expand this policy.
+
+For new 14B operations, inspect and
+apply the actual approved role matrix
+for:
+
+- Verified arrival.
+- Walk-in admission.
+- Call Next.
+- START.
+- COMPLETE.
+- Explicit missed-call handling,
+  where applicable.
+
+Verify counter-specific permissions.
+
+Do not grant START or COMPLETE to
+receptionists merely because they
+can admit customers or call tickets.
+
+Administrators do not automatically
+receive operational permissions.
+
+Revalidate current account status,
+roles and resource permissions on
+every protected operation.
+
+Revalidate authorization before
+idempotent replay.
+
+Preserve establishment isolation.
+
+A customer must not be able to:
+
+- Self-authorize physical check-in.
+- Create an operational ticket directly.
+- Select a counter.
+- Invoke Call Next.
+- Start service.
+- Complete service.
+- Mark another customer missed.
+
+Customer status authority remains
+read-only and resource-scoped.
+
+Use the approved customer status
+representation for linked tickets.
+
+Do not expose other customers'
+private information.
+
+## 17. Persistence and migration requirements
+
+Inspect V1, V2 and V3.
+
+Do not modify previously applied
+Flyway migrations.
+
+Introduce additive migration changes
+using the next approved migration
+version and naming convention.
+
+Implement necessary persistence for:
+
+- Ticket identity.
+- Reservation-to-ticket relationship.
+- Durable display-token allocation.
+- Stable queue sequencing.
+- Eligibility ordering.
+- Counter occupancy.
+- Assignment lifecycle.
+- Authoritative call deadlines.
+- Service start/completion timestamps.
+- Decision reasons.
+- Required audit and command outcomes.
+
+Reuse existing configuration,
+authority, quota and reservation tables.
+
+Use appropriate:
+
+- Foreign keys.
+- Unique constraints.
+- Check constraints.
+- Generated active-assignment identifiers.
+- Supporting indexes.
+- Binary UUID persistence.
+- UTC timestamp handling.
+
+Enforce one valid live ticket per
+applicable reservation or visit.
+
+Enforce one active assignment per
+counter and per ticket.
+
+Preserve historical assignment attempts.
+
+Terminal assignment transitions must
+release active occupancy constraints
+without deleting history.
+
+Preserve existing populated V1-V3 data.
+
+The populated upgrade must include
+representative existing 14A records:
+
+- Confirmed reservations.
+- Cancelled or expired reservations.
+- Quota accounting.
+- Anonymous authority.
+- Credential hashes.
+- Encrypted delivery.
+- Durable command outcomes.
+- Audit history.
+
+Do not expose raw secrets in fixtures
+or migration output.
+
+Flyway remains the sole schema authority.
+
+Keep Hibernate schema validation enabled.
+
+Do not introduce ddl-auto update.
+
+Do not substitute H2 for MySQL tests.
+
+Respect existing JPA/JDBC write ownership.
+
+Verify the shared transaction boundary.
+
+## 18. API and error contracts
+
+Implement the minimum approved API
+surfaces required for 14B.
+
+Inspect existing API contracts
+before choosing routes and DTOs.
+
+Do not invent a competing API style.
+
+Apply:
+
+- Explicit request DTOs.
+- Safe response DTOs.
+- Bean Validation.
+- Resource authorization.
+- Current-authority replay checks.
+- Centralized ProblemDetail handling.
+- Stable error codes.
+- Safe correlation identifiers.
+- CSRF protection for browser mutations.
+- No-store for sensitive responses.
+
+Follow the approved status-code contract.
+
+Distinguish:
+
+400: Invalid request.
+401: Authentication required.
+403: Forbidden.
+404: Missing or inaccessible resource.
+409: Lifecycle or idempotency conflict.
+429: Rate limited, where applicable.
+500: Unexpected internal failure.
+503: Temporarily unavailable.
+
+Use actual approved operation-specific
+success and failure responses.
+
+Do not expose internal persistence
+entities directly.
+
+Do not expose SQL, stack traces,
+private credentials or sensitive
+authorization diagnostics.
+
+Implement minimal interfaces necessary
+to exercise and verify 14B.
+
+Full UI integration belongs to 14C.
+
+## 19. Audit and explanation requirements
+
+Reuse the approved audit infrastructure.
+
+Persist required audit atomically
+with every applicable mutation.
+
+Record relevant:
+
+- Actor identity and role.
+- Establishment.
+- Operation identity.
+- Correlation identifier.
+- Action.
+- Target.
+- Relevant before/after state.
+- Authoritative UTC timestamp.
+- Counter and assignment identifiers.
+- Approved structured reason.
+- Scheduling decision reason.
+
+Record automated reconciliation
+using the approved system actor
+representation.
+
+Do not fabricate a staff actor.
+
+Do not store raw request bodies,
+private credentials or clinical data.
+
+If required audit persistence fails,
+roll back the associated business
+mutation and command outcome.
+
+Do not use independent REQUIRES_NEW
+transactions for required business audit.
+
+Preserve append-only application
+audit semantics.
+
+Do not rewrite historical decisions.
+
+Customer-visible explanations must
+be safe and limited to their own
+authorized status.
+
+Do not expose other customers'
+identities or private booking details.
+
+## 20. Mandatory verification:
+   Pure domain tests
+
+Use deterministic tests for the
+FIFO engine and applicable lifecycle rules.
+
+Verify:
+
+- Empty eligible queue.
+- One eligible candidate.
+- Multiple eligible candidates.
+- Stable FIFO ordering.
+- Deterministic tie-breaking.
+- Incompatible service excluded.
+- Non-WAITING tickets excluded.
+- Ineligible or absent candidates excluded
+  according to the approved model.
+- Unclaimed reservations do not block.
+- Already assigned ticket excluded.
+- Input order does not change the result.
+- Correct FIFO_ORDER explanation.
+- Correct NO_ELIGIBLE_CUSTOMER outcome.
+
+Verify the engine remains independent
+of Spring, persistence and system time.
+
+Do not implement or test advanced
+fairness as though S02 were complete.
+
+## 21. Mandatory verification:
+   Real MySQL integration
+
+Use real MySQL Testcontainers.
+
+Reuse existing shared test infrastructure.
+
+Keep Ryuk enabled.
+
+Use separate transactions and connections
+for contested database operations.
+
+Use deterministic synchronization
+instead of timing-sensitive sleeps
+where practical.
+
+At minimum, verify applicable scenarios:
+
+### Migrations and persistence
+
+- Clean migration through the new version.
+- Populated V3 upgrade.
+- Existing 14A data preserved.
+- Hibernate schema validation.
+- Binary UUID round trip.
+- Shared JPA/JDBC rollback.
+- Durable unique assignment constraints.
+- Durable display-token constraints.
+
+### Reservation claim
+
+- Valid staff-verified claim.
+- Approved early-arrival boundary.
+- Valid on-time claim.
+- Exact exclusive expiry boundary.
+- Too-early claim rejected where applicable.
+- Expired reservation cannot be claimed.
+- Cancelled reservation cannot be claimed.
+- Duplicate claim cannot create two tickets.
+- Normal claim does not consume more quota.
+- Claim versus cancellation race.
+- Claim versus expiry race.
+- Audit failure rolls back claim.
+- Unauthorized claim rejected.
+
+### Walk-in admission
+
+- Valid staff-assisted admission.
+- Phone-free admission.
+- Invalid service rejected.
+- Invalid session rejected.
+- Admission cutoff enforced.
+- No reservation quota consumption.
+- Concurrent token allocation.
+- Same-key replay creates one ticket.
+- Changed-request conflict.
+- Required audit rollback.
+
+### Call Next
+
+- Compatible FIFO candidate selected.
+- Incompatible older ticket excluded.
+- No eligible customer outcome.
+- Occupied counter rejected.
+- Unavailable counter rejected.
+- Unauthorized counter rejected.
+- Concurrent calls on one counter.
+- Concurrent calls on different counters.
+- No duplicate active ticket assignment.
+- Direct database constraint enforcement.
+- Durable idempotent replay.
+- Audit failure rolls back assignment.
+
+### START and COMPLETE
+
+- Valid START.
+- START before deadline.
+- START at deadline rejected.
+- START after deadline rejected.
+- Invalid assignment state rejected.
+- Unauthorized START rejected.
+- Valid COMPLETE.
+- COMPLETE before START rejected.
+- Reservation fulfilled exactly once.
+- Walk-in completion succeeds.
+- Counter occupancy released.
+- Repeated COMPLETE does not duplicate effects.
+- Audit failure rolls back transition.
+- Current authority required before replay.
+
+### Missed-call reconciliation
+
+- Before deadline does not mark missed.
+- Exact deadline permits reconciliation.
+- After deadline reconciles correctly.
+- Assignment becomes MISSED.
+- Ticket becomes SKIPPED.
+- Counter occupancy released.
+- Linked reservation remains CLAIMED.
+- Ticket identity preserved.
+- Reservation quota unchanged.
+- SKIPPED ticket excluded from FIFO.
+- Repeated reconciliation is safe.
+- Concurrent reconciliation is safe.
+- START versus MISS race.
+- In-service assignment not marked missed.
+- Required audit rollback.
+- Restart does not extend call deadline.
+
+These are coverage areas, not a
+prescribed final test count.
+
+Map each test to actual approved
+requirements and acceptance criteria.
+
+If a scenario belongs to a later
+package, document the exact deferral.
+
+Do not mark unimplemented scenarios
+as passed.
+
+## 22. Mandatory verification:
+   Security and regression
+
+Verify the actual role matrix for
+every new protected operation.
+
+Cover:
+
+- Authorized receptionist.
+- Authorized counter operator.
+- Authorized supervisor.
+- Administrator-only restrictions.
+- Counter resource restrictions.
+- Cross-establishment rejection.
+- Disabled staff rejection.
+- Revoked authority rejection.
+- Unauthorized replay rejection.
+- Customer attempts to invoke staff commands.
+- CSRF enforcement.
+- Private customer status isolation.
+- Public display token grants no private access.
+- Booking reference grants no private access.
+- No private credential exposure.
+
+Preserve all accepted 14A behavior.
+
+Run all existing S00 and 14A tests.
+
+Do not weaken previous assertions.
+
+Do not remove tests merely because
+new functionality changes implementation
+structure.
+
+Any legitimate test adaptation must
+preserve its original business invariant
+and be documented.
+
+Review newly introduced logs and audit
+records for sensitive information.
+
+## 23. Mandatory verification:
+   Docker environment
+
+The previous 14A Docker Desktop failure
+returned HTTP 500 on /_ping and /version.
+
+The owner restored Docker Desktop.
+
+The underlying cause remains unresolved.
+
+Before Docker-intensive verification:
+
+- Inspect actual Docker context.
+- Verify intended socket configuration.
+- Verify client and server connectivity.
+- Check /_ping and /version.
+- Inspect available memory and disk.
+- Account for existing resources.
+
+Previously verified configuration:
+
+DOCKER_HOST="unix://${HOME}/.docker/desktop/docker.sock"
+
+TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
+
+Use these only if still appropriate.
+
+Use bounded timeouts.
+
+Run Maven verification and Compose
+builds sequentially.
+
+Do not run unnecessary concurrent
+Docker-intensive workloads.
+
+Do not repeatedly restart Docker Desktop.
+
+If the daemon returns HTTP 500 or
+becomes unresponsive, stop the affected
+verification and report the blocker.
+
+Preserve all existing images, volumes
+and unrelated containers.
+
+Do not prune or factory-reset Docker.
+
+## 24. Mandatory full Maven verification
+
+Use the verified Java 21 runtime.
+
+Previously observed:
+
+Java: 21.0.12.1
+Maven: 3.9.14
+Maven Wrapper: 3.3.4
+
+Inspect actual versions.
+
+Identify and unset the three external
+database overrides used by the existing
+verification configuration.
+
+Do not invent environment variable names.
+
+Run focused tests during implementation.
+
+Then execute:
+
+TZ=UTC ./mvnw -B -ntp clean verify
+
+Inspect actual Surefire, Failsafe and
+JaCoCo reports.
+
+Record:
+
+- Unit test count.
+- Integration test count.
+- Total test count.
+- Failures.
+- Errors.
+- Skipped tests.
+- Test execution duration.
+- Maven execution duration.
+- Covered/missed/total lines.
+- Covered/missed/total branches.
+- Coverage percentages.
+- Build conclusion.
+
+Report coverage for the scheduling
+domain separately where available.
+
+Do not claim the overall coverage
+percentage proves scheduling correctness.
+
+Do not skip mandatory integration tests.
+
+Do not reuse historical 14A results.
+
+## 25. Final artifact and Compose verification
+
+After Maven verification succeeds,
+build the final candidate Compose image.
+
+Use isolated task-owned resources.
+
+Use fresh temporary verification
+credentials and encryption keys.
+
+Do not log or commit secrets.
+
+Record:
+
+- Maven JAR SHA-256.
+- Resolved Connector/J version.
+- Packaged JDBC driver identity.
+- Application image ID.
+- Image size.
+- Runtime UID:GID.
+- Build duration.
+- MySQL image ID and digest.
+- Actual MySQL SQL version.
+- Actual server/client package provenance.
+
+Verify Connector/J 26.10.0 remains
+the sole packaged MySQL JDBC driver.
+
+Preserve SEC-01 remediation.
+
+Do not infer patched MySQL RPM identity
+from SQL version alone.
+
+Verify the application JAR inside
+the image using an in-container checksum.
+
+Compare it with the actual build input.
+
+Avoid the previously stalled docker cp
+verification path.
+
+Do not claim checksum equivalence
+unless established.
+
+Preserve all existing images and volumes.
+
+## 26. Mandatory runtime smoke verification
+
+Exercise the final 14B candidate
+through the minimum approved API surfaces.
+
+### Reservation service journey
+
+1. Establish anonymous customer authority.
+2. Confirm a valid reservation.
+3. Verify physical arrival through staff.
+4. Create one linked WAITING ticket.
+5. Call Next on a compatible counter.
+6. Transition to CALLED.
+7. START within the valid deadline.
+8. Transition to IN_SERVICE.
+9. COMPLETE successfully.
+10. Verify ticket COMPLETED.
+11. Verify assignment COMPLETED.
+12. Verify reservation FULFILLED.
+13. Verify counter IDLE.
+14. Verify authorized customer status.
+
+### Walk-in service journey
+
+1. Admit a phone-free walk-in.
+2. Allocate a unique display token.
+3. Verify WAITING state.
+4. Call Next on a compatible counter.
+5. START.
+6. COMPLETE.
+7. Verify terminal state and released
+   counter occupancy.
+
+### Missed-call journey
+
+1. Admit an eligible customer.
+2. Call Next.
+3. Allow the original authoritative
+   deadline to be reached.
+4. Reconcile the missed assignment.
+5. Verify assignment MISSED.
+6. Verify ticket SKIPPED.
+7. Verify counter occupancy released.
+8. Verify linked reservation remains
+   CLAIMED, when applicable.
+9. Verify the skipped ticket cannot
+   be dispatched normally.
+
+Do not shorten production deadlines
+or weaken business rules to obtain
+a successful smoke result.
+
+Use approved deterministic clock
+controls for automated boundary tests.
+
+### Idempotency and authorization
+
+Verify representative authorized
+replays and unauthorized commands.
+
+Verify no duplicate tickets,
+assignments or fulfillment effects.
+
+Verify required audit evidence.
+
+### Health
+
+Verify:
+
+- Readiness 200/UP.
+- Liveness 200/UP.
+- Existing staff login.
+- Existing 14A booking functionality.
+
+Do not claim full S01 interface
+acceptance from API smoke tests.
+
+## 27. Restart and database outage verification
+
+Verify applicable durable state survives
+application restart:
+
+- Confirmed and claimed reservations.
+- Waiting tickets.
+- Daily token allocation.
+- Queue sequence.
+- Active CALLED assignment.
+- Active IN_SERVICE assignment.
+- Original call deadline.
+- Completed assignments.
+- Durable command outcomes.
+- Required audit records.
+
+Verify restart does not:
+
+- Reuse display tokens.
+- Create duplicate assignments.
+- Automatically complete service.
+- Extend a call deadline.
+- Resurrect a missed assignment.
+- Lose committed reservation fulfillment.
+
+Reconcile expired CALLED assignments
+according to approved S01 rules.
+
+Preserve IN_SERVICE assignments.
+
+Use the same approved encryption key
+configuration for customer authority.
+
+Simulate database outage only against
+the isolated verification database.
+
+Verify:
+
+- Readiness 503/DOWN.
+- Liveness remains 200/UP.
+- Operational mutation cannot report
+  false success.
+- Failure follows approved error contract.
+- No unintended partial business effects.
+
+Restore the same verification database.
+
+Verify health recovery and preservation
+of previously committed state.
+
+Do not implement advanced manual-outage
+reconciliation in this package.
+
+## 28. Security review
+
+Inspect the final candidate for:
+
+- Broken access control.
+- Insecure direct object references.
+- Unauthorized operation replay.
+- Cross-establishment access.
+- Duplicate reservation claims.
+- Duplicate active assignments.
+- Unsafe counter occupancy transitions.
+- Race conditions.
+- Deadline bypass.
+- Incorrect reservation fulfillment.
+- Incorrect quota release.
+- Audit transaction violations.
+- SQL injection.
+- CSRF regressions.
+- Sensitive logging.
+- Private credential exposure.
+
+Review any newly introduced dependency
+or runtime changes.
+
+Preserve previously accepted security
+and deployment limitations.
+
+Do not claim comprehensive security
+certification.
+
+If a material security blocker requires
+a baseline change, stop and request
+separate approval.
+
+## 29. Explicitly excluded scope
+
+Do not implement Package 14C:
+
+- Full customer interface integration.
+- Full receptionist dashboard.
+- Full counter-operator dashboard.
+- Final S01 integrated acceptance.
+- Complete UI polling integration.
+
+Do not implement S02:
+
+- Verified-priority scheduling.
+- Reservation preference scheduling.
+- Ordinary bypass accounting.
+- Fairness protection.
+- Advanced mixed-mode ordering.
+- Coordinated multi-counter dispatch.
+
+Do not implement S03:
+
+- Sequence-based booking.
+- Opportunistic very-early service.
+- Early reservation conversion.
+- Late-arrival recovery.
+- Missed-turn return.
+- Recovery progress and shared gate.
+- Replacement-chain workflows.
+
+Do not implement S04:
+
+- Advanced counter disruption handling.
+- Service interruption resolution.
+- Supervisor corrections.
+- Full session finalization.
+- Offline reconciliation.
+- Backup restoration workflow.
+
+Do not implement S05:
+
+- Policy replay and simulation.
+- Comparative metrics.
+- Synthetic scenario reports.
+
+Do not implement S06:
+
+- Public deployment.
+- Release tagging.
+- Production infrastructure changes.
+
+Do not introduce P1 or P2 features.
+
+Do not introduce clinical triage,
+medical records or payment information.
+
+## 30. Documentation and Codex evidence
+
+Record Official Codex Prompt 14B verbatim.
+
+Update existing Stage 3 evidence:
+
+CODEX_PROMPTS.md
+CODEX_USAGE.md
+DECISION_LOG.md
+STAGE_SUMMARY.md
+
+Update the existing readiness and
+progress documentation where appropriate.
+
+Record:
+
+- Owner authorization.
+- Verified 14A starting baseline.
+- Pending path preservation.
+- B1-B8 implementation traceability.
+- Schema changes.
+- Lifecycle transitions.
+- Scheduling decisions.
+- Authorization behavior.
+- Transaction and idempotency behavior.
+- Actual tests executed.
+- Actual verification results.
+- Runtime and restart results.
+- Security findings.
+- Corrective work.
+- Deferred scope.
+- Measurable effort.
+- Revised remaining estimates.
+
+Preserve historical planning and
+verification evidence.
+
+Append progress updates rather than
+rewriting historical results.
+
+Record actual Codex model, reasoning
+effort and capabilities only where
+observable.
+
+Do not invent usage details.
+
+Update applicable technical and
+local operating documentation.
+
+Keep all changes unstaged and
+uncommitted.
+
+## 31. Package completion criteria
+
+14B is complete only when:
+
+- Verified 14A behavior is preserved.
+- Physical arrival and normal claim work.
+- Walk-in admission works.
+- Ticket identities are durable and unique.
+- FIFO selection is deterministic.
+- Service compatibility is enforced.
+- Counter assignment is atomic.
+- Active assignment constraints hold.
+- START and COMPLETE work.
+- Reservation fulfillment is once-only.
+- S01-D01 missed-call reconciliation works.
+- S01-D03 FIFO fixture remains isolated.
+- Current authorization is enforced.
+- Durable idempotency is verified.
+- Required audit rollback is verified.
+- Applicable concurrency tests pass.
+- Full regression passes.
+- Required runtime checks pass.
+- Restart and outage checks pass.
+- No unresolved material security blocker.
+- Requirements and test traceability exist.
+- Evidence documentation is accurate.
+
+Do not claim the entire S01 slice
+is complete.
+
+Do not claim release readiness.
+
+## 32. Post-package re-estimation
+
+Compare actual progress against
+the approved 13-hour working allocation.
+
+Record measured durations and
+remaining uncertainty.
+
+Re-estimate:
+
+- Remaining 14B work, if any.
+- 14C optimistic effort.
+- 14C likely effort.
+- 14C pessimistic effort.
+- Remaining S01 allocation.
+- Impact on overall delivery forecast.
+
+Identify actual reusable components
+created by 14B.
+
+Do not double-count earlier savings.
+
+Do not assume unmeasured effort is zero.
+
+Do not automatically change the approved
+53-hour S01 allocation or the 163-hour
+overall working forecast.
+
+Recommend changes for owner review.
+
+## 33. Final repository safeguards
+
+Verify:
+
+- Current branch remains
+  feature/s01-booking-service-lifecycle.
+- HEAD remains at the approved starting SHA.
+- Local main remains unchanged.
+- Remote main remains unchanged.
+- Original S00 feature refs remain unchanged.
+- Verified 14A behavior is preserved.
+- Historical planning content is preserved.
+- Git index remains empty.
+- All changes remain unstaged.
+- No unauthorized dependency changes.
+- No real credentials or generated
+  build outputs intended for publication.
+- No unrelated files modified.
+- git diff --check passes.
+
+Verify research PDF SHA-256:
+
+d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98
+
+Remove temporary verification credentials.
+
+Clean up only verified task-owned
+containers and networks where safe.
+
+Preserve all existing volumes and images.
+
+Report any incomplete cleanup.
+
+## 34. Required final verdict
+
+Return exactly one primary verdict:
+
+S01_14B_IMPLEMENTED_AND_VERIFIED
+
+S01_14B_IMPLEMENTATION_INCOMPLETE
+
+S01_14B_VERIFICATION_BLOCKED
+
+S01_14B_REQUIRES_OWNER_DECISION
+
+Base the verdict on actual results.
+
+## 35. Required execution report
+
+A. Executive summary and verdict.
+
+B. Repository baseline and preservation.
+
+C. Requirements and acceptance traceability.
+
+D. Implemented workstreams B1-B8.
+
+E. Schema and migration changes.
+
+F. Physical arrival and walk-in behavior.
+
+G. Ticket identity and queue ordering.
+
+H. FIFO engine and compatibility behavior.
+
+I. Counter assignment and lifecycle.
+
+J. Missed-call reconciliation.
+
+K. Authorization and API contracts.
+
+L. Transaction, idempotency and audit.
+
+M. Unit and integration verification.
+
+N. Concurrency and rollback verification.
+
+O. Artifact and runtime verification.
+
+P. Restart and outage verification.
+
+Q. Security review and findings.
+
+R. Exact changed-file summary.
+
+S. Documentation and Codex evidence.
+
+T. Actual effort and revised estimates.
+
+U. Final repository state.
+
+V. Remaining limitations and deferred scope.
+
+W. Recommended next owner authorization.
+
+Include exact commands, test counts,
+coverage counters and artifact identities
+where available.
+
+Distinguish implemented, verified,
+deferred and blocked work.
+
+## 36. Mandatory stop condition
+
+Do not stage.
+Do not commit.
+Do not push.
+Do not merge.
+Do not rebase.
+Do not force-push.
+Do not create or switch branches.
+Do not modify main.
+Do not deploy.
+Do not begin Package 14C.
+Do not implement S02-S06.
+
+Stop after completing the authorized
+implementation, verification, documentation
+and execution report.
+````
+
+## Official Prompt 14C · Integrated customer and staff interfaces
+
+````text
+# OFFICIAL CODEX PROMPT 14C
+
+Project: QueueNexus
+Tagline: Less Waiting. Fairer Queues. Smarter Service.
+Challenge: GeeksforGeeks × OpenAI Codex
+Stage: 03 — Build
+Slice: S01 — Booking and Service Lifecycle
+Package: C — Integrated Customer and Staff Interfaces
+Mode: Authorized implementation, testing and documentation
+Working allocation: 15 productive hours
+
+## 1. Objective
+
+Complete the first usable QueueNexus vertical slice
+by integrating the verified Package 14A and 14B
+backend capabilities into secure browser interfaces.
+
+Implement functional customer booking and status
+pages, receptionist workflows, counter operator
+workflows and the minimum authorized supervisor
+and administrative integration assigned to S01.
+
+Use Thymeleaf, Bootstrap 5 and minimal vanilla
+JavaScript.
+
+Prioritize functional correctness, accessibility,
+security and understandable operational workflows
+over elaborate visual design.
+
+Verify the complete S01 browser-facing journey,
+including authorization, idempotency, concurrency,
+runtime behavior, restart and database outage.
+
+This is an implementation task.
+
+Do not perform another planning-only exercise.
+
+Do not begin Prompt 15 or S02-S06.
+
+## 2. Explicit owner authorization
+
+The owner states:
+
+"I accept the final Package 14B verification report.
+I authorize Official Codex Prompt 14C — Integrated
+Customer and Staff Interfaces, with the approved
+15-hour working allocation.
+
+Continue on feature/s01-booking-service-lifecycle.
+Preserve the verified 14A and 14B implementation
+and all historical evidence.
+
+Implement the approved 14C scope using Thymeleaf,
+Bootstrap and minimal vanilla JavaScript, with
+mandatory security, browser-facing integration,
+regression, runtime and durability verification.
+
+Preserve all approved P0 requirements.
+Track actual effort and re-estimate remaining work.
+
+Do not commit, push, merge, begin Prompt 15 or
+implement S02-S06 without separate approval."
+
+Do not expand this authorization.
+
+## 3. Source-of-truth inspection
+
+Inspect the actual repository documents before
+implementation:
+
+- AGENTS.md.
+- README.md.
+- Product requirements.
+- User stories.
+- MVP scope.
+- Acceptance criteria.
+- Architecture and engineering design.
+- API contracts.
+- Authorization matrix.
+- Customer authority and credential design.
+- Scheduling policy design.
+- Lifecycle and state-transition specifications.
+- Transaction and concurrency design.
+- Testing strategy.
+- Implementation backlog.
+- S01 readiness plan.
+- Existing customer and staff templates.
+- Existing application services and API adapters.
+- Prompt 14A and 14A.1 evidence.
+- Prompt 14B evidence.
+
+Locate the actual paths.
+
+Reconcile applicable decisions:
+
+D01-D06.
+P01-P09.
+C01-C02.
+ED01-ED15.
+S01-D01-D04.
+
+Construct a concise C1-C8 implementation checklist
+using actual approved requirement, business-rule,
+acceptance-criterion and test identifiers.
+
+Do not invent identifiers.
+
+The finalized repository documents remain the
+source of truth.
+
+The interface concepts described in this prompt
+are implementation guidance, not authorization
+to change approved product behavior.
+
+If material contradictions are discovered, stop
+the affected work and report the contradiction.
+
+Do not request owner approval for routine
+template naming, CSS organization or equivalent
+implementation details.
+
+## 4. Repository baseline and preservation
+
+Repository:
+
+/home/stpl/Desktop/gfgXcodex/queuenexus
+
+Expected current branch:
+
+feature/s01-booking-service-lifecycle
+
+Expected HEAD, local main and remote main:
+
+e098b3c7367500b9e9a5fed20fecf8ceb19d6f67
+
+Approved committed S00 tree:
+
+68ab18fa446f0bc84eb1b04863c2853234b37b47
+
+Original local S00 feature commit:
+
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Last verified remote S00 feature commit:
+
+d7d3e353ce02088796e445c0b7995d0ea38603be
+
+The verified 14A and 14B implementations exist
+as uncommitted working-tree changes.
+
+Do not assume HEAD contains those implementations.
+
+Inspect and verify:
+
+- Current branch.
+- HEAD.
+- Local main.
+- Remote main.
+- Both S00 feature references.
+- Empty Git index.
+- All pending implementation paths.
+- All pending planning and evidence paths.
+- Absence of unexpected unrelated changes.
+
+Recover the exact final 14B changed-file list
+from existing execution evidence.
+
+Record pending file paths, Git status and
+SHA-256 hashes before making changes.
+
+Preserve the previously verified business
+behavior and historical evidence.
+
+Where existing components require extension,
+document the reason and regression coverage.
+
+Do not create or switch branches.
+
+Do not stash, reset, clean or discard existing
+working-tree changes.
+
+## 5. Accepted 14B verification baseline
+
+Historical final 14B results:
+
+Unit tests: 7.
+Integration tests: 34.
+Total tests: 41.
+Failures: 0.
+Errors: 0.
+Skipped: 0.
+
+Line coverage:
+
+1128 covered.
+161 missed.
+1289 total.
+87.51 percent.
+
+Branch coverage:
+
+370 covered.
+124 missed.
+494 total.
+74.90 percent.
+
+Pure FIFO package:
+
+10/10 lines.
+12/12 branches.
+
+Maven verification duration:
+
+1 minute 7 seconds.
+
+Compose build duration:
+
+120.89 seconds.
+
+Runtime UID:GID:
+
+10001:10001.
+
+Connector/J:
+
+26.10.0.
+
+MySQL SQL version:
+
+8.4.13.
+
+Verified patched server/client RPM:
+
+8.4.13.1.
+
+Flyway migrations:
+
+V1 through V4.
+
+Recover the exact final 14B JAR checksum,
+application image ID, image size and available
+MySQL provenance from recorded evidence.
+
+Do not invent missing artifact identities.
+
+The accepted 14B report established:
+
+- Valid physical reservation check-in.
+- Phone-free walk-in admission.
+- Durable ticket and queue identities.
+- Explicitly selected isolated FIFO fixture.
+- Compatible counter assignment.
+- START and COMPLETE.
+- Once-only reservation fulfillment.
+- Exclusive two-minute missed-call deadline.
+- Repeat-safe system MISS reconciliation.
+- Restart durability.
+- Database outage HTTP 503 behavior.
+
+Preserve the corrected staff session filter
+that resolved the authenticated HTTP 500
+during database outage.
+
+These are historical baseline results.
+
+Do not present them as newly executed 14C tests.
+
+## 6. Delivery allocation and effort tracking
+
+Approved S01 allocation:
+
+14A: 25 productive hours.
+14B: 13 productive hours.
+14C: 15 productive hours.
+
+Total: 53 productive hours.
+
+Approved overall risk-bearing forecast:
+
+163 productive hours.
+
+Previously identified maximum capacity:
+
+144.8 productive hours.
+
+Previously identified allocation shortfall:
+
+18.2 productive hours.
+
+Current 14C estimate:
+
+Optimistic: 10 productive hours.
+Likely: 13 productive hours.
+Pessimistic: 25 productive hours.
+
+Record measurable:
+
+- Human active effort, when supplied.
+- Codex execution duration, when observable.
+- Build and test durations.
+- Environment recovery delays.
+- Review and approval waiting time.
+- Completed and remaining work.
+
+Do not invent human active effort.
+
+Do not equate unattended Codex execution
+with human productive hours.
+
+Do not reduce mandatory scope or verification
+to meet the working allocation.
+
+Prefer reuse and consolidated functional pages.
+
+Re-estimate remaining work after 14C.
+
+Do not automatically change the approved
+53-hour S01 allocation or 163-hour forecast.
+
+## 7. Preserve the technical baseline
+
+Retain:
+
+- Java 21.
+- Spring Boot 3.5.16.
+- Maven wrapper.
+- MySQL/InnoDB.
+- Connector/J 26.10.0.
+- Flyway.
+- Binary UUID persistence.
+- Existing datasource and transaction manager.
+- READ COMMITTED transaction baseline.
+- Existing Spring Security sessions.
+- Existing anonymous customer authority.
+- Thymeleaf.
+- Bootstrap 5.
+- Minimal vanilla JavaScript.
+- Docker Compose.
+- Real MySQL Testcontainers.
+- Existing GitHub Actions workflow.
+
+Reuse existing local frontend assets where
+available.
+
+Avoid introducing external CDN dependencies,
+especially where they conflict with the
+approved content security policy.
+
+Do not introduce:
+
+- React.
+- Angular.
+- Vue.
+- A separate frontend build pipeline.
+- Redis.
+- Kafka.
+- Kubernetes.
+- Microservices.
+- JWT authentication.
+- Unnecessary dependencies.
+
+Do not introduce another business service
+layer that duplicates 14A or 14B behavior.
+
+MVC and REST adapters must share the same
+approved application services.
+
+## 8. Interface organization
+
+Implement the minimum functional pages
+required by the approved S01 scope.
+
+Suggested organization:
+
+Public/customer:
+- Landing and service selection.
+- Booking availability and confirmation.
+- Secure private credential handoff.
+- Private status access.
+- Authorized booking management.
+
+Staff:
+- Existing staff login.
+- Role-aware landing page.
+- Receptionist workspace.
+- Counter operator workspace.
+- Applicable supervisor read views.
+- Existing authorized administration controls.
+
+Use the actual approved route conventions.
+
+Do not introduce competing routes merely
+to match this suggested organization.
+
+Reuse common Thymeleaf fragments for:
+
+- Page layout.
+- Navigation.
+- Form validation.
+- Error messages.
+- Status presentation.
+- Session and authorization handling.
+
+Use QueueNexus branding consistently.
+
+Use a simple responsive layout with clear
+labels, readable typography and accessible
+contrast.
+
+Do not spend substantial effort on decorative
+animations, elaborate charts or marketing pages.
+
+All visible functionality must be backed by
+actual implemented application behavior.
+
+Do not create misleading active controls for
+future features.
+
+## 9. Workstream C1:
+   Customer booking interface
+
+Implement the approved anonymous customer
+booking journey.
+
+Allow the customer to:
+
+- Select an available service.
+- Select an eligible business date.
+- View applicable operating sessions.
+- View available time windows.
+- Review the selected booking.
+- Confirm the reservation.
+- Receive the authorized private credentials.
+- Access the resulting private booking status.
+
+Use actual backend service and inventory data.
+
+Do not hard-code demonstration availability
+into production templates or JavaScript.
+
+Apply the approved seven-day booking horizon,
+booking cutoff and capacity rules through
+the existing backend services.
+
+Display availability as advisory.
+
+Selecting a window must not reserve capacity.
+
+Confirmation must revalidate capacity,
+authority and authoritative time.
+
+Handle the case where another customer
+consumes the last available unit.
+
+Show a clear conflict message and allow the
+customer to refresh availability.
+
+Do not silently confirm a different window.
+
+Do not automatically rebook after a conflict.
+
+Do not require:
+
+- Customer account.
+- Phone number.
+- Email address.
+- OTP.
+- Payment.
+- Clinical information.
+
+Establish the approved secure anonymous
+browser context before confirmation.
+
+Reuse the existing durable booking command.
+
+Preserve the same idempotency operation key
+when retrying the same booking intent.
+
+A network timeout must not automatically
+generate a new booking intent.
+
+Generate a new operation identity only
+for an intentional new business action.
+
+Show confirmed booking details only after
+the backend establishes successful commitment.
+
+Do not treat a submitted form as proof
+that a reservation was created.
+
+## 10. Workstream C1:
+    Private credential delivery
+
+Reuse the verified 14A credential model.
+
+Preserve separate VIEW and MANAGE authority.
+
+Use the approved secure POST exchange.
+
+Do not place private credentials in:
+
+- Query parameters.
+- URL paths.
+- Browser localStorage.
+- Browser sessionStorage.
+- Analytics events.
+- Console output.
+- Application logs.
+- Audit payloads.
+- Error messages.
+
+Do not include raw private credentials
+in ordinary page navigation.
+
+Sensitive delivery pages must use the
+approved no-store response behavior.
+
+Preserve the exclusive 15-minute encrypted
+delivery window.
+
+Authorized same-key replay may recover the
+original delivery only when still permitted
+by the existing credential rules.
+
+Do not resurrect revoked credentials.
+
+Do not silently rotate credentials during
+ordinary booking replay.
+
+Where credential replacement is exposed,
+reuse the approved explicit authorized
+replacement operation.
+
+Preserve version checks and revocation.
+
+Do not grant MANAGE authority to a VIEW
+credential.
+
+Do not grant private authority through
+a public display token or booking reference.
+
+Provide concise instructions explaining
+the difference between public identifiers
+and private access credentials.
+
+Any printable private receipt must be
+deliberately requested or presented through
+the approved private handoff workflow.
+
+Do not expose private receipt content in
+shared queue views.
+
+Do not automatically send credentials to
+external services or printers.
+
+## 11. Workstream C2:
+    Private customer status
+
+Implement an authorized customer status
+interface using the existing VIEW and
+MANAGE authority infrastructure.
+
+Display applicable:
+
+- Service.
+- Business date.
+- Booked time window.
+- Public booking reference.
+- Reservation status.
+- Ticket display token, after allocation.
+- Ticket status.
+- Assigned counter, when permitted.
+- Safe customer-facing explanation.
+- Last successful refresh time.
+
+Display only information authorized for
+the current customer resource.
+
+Support implemented states, including:
+
+Reservation:
+CONFIRMED.
+CLAIMED.
+FULFILLED.
+CANCELLED.
+EXPIRED.
+
+Ticket:
+WAITING.
+CALLED.
+IN_SERVICE.
+COMPLETED.
+SKIPPED.
+
+Use the actual approved state representation.
+
+Do not invent transitions for unimplemented
+future states.
+
+Provide understandable customer-facing
+messages for the existing lifecycle.
+
+Examples:
+
+CONFIRMED:
+Booking confirmed. Arrive within the
+applicable admission window.
+
+WAITING:
+Checked in. Please remain available for
+your service call.
+
+CALLED:
+Please proceed to the assigned counter.
+
+IN_SERVICE:
+Service is in progress.
+
+COMPLETED:
+Service has been completed.
+
+SKIPPED:
+Your call was missed. Please contact staff.
+
+The SKIPPED message must not promise
+implemented missed-turn recovery.
+
+That workflow belongs to S03.
+
+For an expired reservation, explain that
+the original admission entitlement ended.
+
+Do not implement replacement or late-arrival
+recovery workflows in this package.
+
+Preserve their approved future P0 scope.
+
+Do not claim a guaranteed waiting time,
+exact queue position or ETA unless an
+approved implemented contract supports it.
+
+Do not expose other customers' identities,
+private bookings or detailed priority data.
+
+## 12. Workstream C2:
+    Authorized cancellation and management
+
+Expose the existing approved cancellation
+operation for eligible unclaimed reservations.
+
+Require current MANAGE authority.
+
+VIEW-only customers must not gain cancellation
+authority through the browser interface.
+
+Use a clear confirmation step for cancellation.
+
+Reuse the existing durable cancellation command.
+
+Preserve:
+
+- Same-key replay.
+- Changed-request conflict.
+- Current authorization before replay.
+- Release of unused quota at most once.
+- No reopening of a closed booking window.
+- Existing lifecycle restrictions.
+
+Do not implement cancellation of claimed
+or in-service tickets through this interface.
+
+Do not introduce an unsupported staff
+withdrawal workflow.
+
+Show the authoritative outcome returned
+by the backend.
+
+Refresh current status after success.
+
+If a reservation becomes claimed or expired
+while the page is open, handle the resulting
+conflict without presenting false success.
+
+Do not use a client-side status check as
+the final cancellation authorization.
+
+## 13. Workstream C3:
+    Receptionist workspace
+
+Implement a functional workspace for staff
+holding the approved reception authority.
+
+Support the implemented workflows:
+
+- Assisted reservation booking.
+- Authorized reservation lookup.
+- Staff-verified physical arrival.
+- Normal reservation claim.
+- Phone-free walk-in admission.
+- Private printable receipt or handoff.
+- Applicable authorized Call Next.
+- Relevant operational status views.
+
+Use actual approved authorization contracts.
+
+Preserve the accepted 14A behavior:
+
+Ordinary assisted booking requires current
+receptionist authority.
+
+Supervisor-only ordinary assisted booking
+remains denied.
+
+A supervisor with a current receptionist
+role may perform that operation.
+
+Preserve the accepted 14B behavior for
+check-in and walk-in admission.
+
+Do not infer additional permissions from
+a supervisor or administrator role name.
+
+Physical arrival must require the approved
+staff verification or attestation.
+
+Do not automatically claim a reservation
+when a receptionist merely searches for it.
+
+Display the minimum information required
+to verify and admit the customer.
+
+Do not expose unrestricted customer secrets
+through reservation lookup.
+
+Handle:
+
+- Valid check-in.
+- Too-early arrival.
+- Expired reservation.
+- Cancelled reservation.
+- Already claimed reservation.
+- Invalid service or session.
+- Admission cutoff.
+- Duplicate submission.
+- Authorization failure.
+- Database unavailability.
+
+Do not implement opportunistic very-early
+assignment or late-arrival recovery.
+
+Do not fabricate customer identity verification
+beyond the approved physical-arrival procedure.
+
+## 14. Workstream C3:
+    Phone-free walk-in journey
+
+Allow authorized reception staff to admit
+a walk-in without a reservation.
+
+Use the existing 14B admission service.
+
+Allow selection of the applicable service
+and operating session.
+
+Validate the actual admission cutoff.
+
+Do not require a phone, email, customer
+account or OTP.
+
+Do not consume reservation quota.
+
+On successful admission, display:
+
+- Allocated public display token.
+- Service.
+- Relevant business date/session.
+- Current WAITING status.
+- Approved private status-access instructions.
+
+Reuse the existing private customer authority
+and credential delivery implementation.
+
+Where private handoff is required, present
+it separately from ordinary public ticket
+information.
+
+Support a practical phone-free paper workflow.
+
+Do not require the customer to open a browser
+before being eligible for physical service.
+
+Do not duplicate token allocation logic
+in the controller or template.
+
+A repeated submission must not allocate
+another ticket for the same operation intent.
+
+Do not implement automatic dispatch.
+
+## 15. Workstream C4:
+    Counter operator workspace
+
+Implement a workspace for the currently
+authenticated staff member's authorized counters.
+
+Use the actual current counter grants.
+
+Do not trust a counter identifier merely
+because it was rendered in the page.
+
+Display applicable:
+
+- Counter identifier.
+- Compatible services.
+- Operational availability.
+- Current occupancy.
+- Current assignment.
+- Current public ticket token.
+- Service associated with the assignment.
+- Relevant call or service timestamps.
+- Permitted lifecycle actions.
+
+Keep operational state separate from
+assignment occupancy.
+
+Provide Call Next only where applicable.
+
+Call Next must use the existing application
+service and deterministic FIFO fixture.
+
+The browser must not choose the customer.
+
+Do not introduce arbitrary manual selection
+of a waiting customer.
+
+Handle the approved no-eligible-customer
+response as a successful no-selection outcome.
+
+Do not display it as an unexpected server error.
+
+Distinguish:
+
+- No eligible customer.
+- Counter occupied.
+- Counter unavailable.
+- Unauthorized counter.
+- Temporarily unavailable database.
+
+For CALLED assignments, expose the approved
+START operation to authorized staff.
+
+For IN_SERVICE assignments, expose the
+approved COMPLETE operation to authorized staff.
+
+Do not grant START or COMPLETE to a
+receptionist merely because that user
+can admit or call customers.
+
+Preserve the accepted scoped counter
+operator authorization.
+
+Do not automatically invoke COMPLETE
+or Call Next when a page refreshes.
+
+## 16. Workstream C4:
+    Call deadline presentation
+
+Use the authoritative call deadline
+returned by the backend.
+
+The approved call grace remains two minutes.
+
+If a countdown is implemented, treat it
+as an informational presentation.
+
+Do not calculate a new deadline when:
+
+- The browser reloads.
+- The staff member signs in again.
+- Polling resumes.
+- The network reconnects.
+- The application restarts.
+
+Do not use browser time as the authority
+for accepting START.
+
+START must be validated by the existing
+backend transaction.
+
+At or after the authoritative exclusive
+deadline, START must not succeed.
+
+MISS remains system-only as established
+by the accepted 14B implementation.
+
+Do not introduce a staff-accessible MISS
+button unless an approved source explicitly
+requires a separate authorized operation.
+
+Display the reconciled MISSED/SKIPPED
+outcome when returned by the backend.
+
+Do not automatically requeue the skipped
+customer.
+
+Do not implement missed-turn return.
+
+Do not mark a reservation fulfilled merely
+because the call expired.
+
+Preserve the claimed reservation and
+original ticket identity.
+
+## 17. Workstream C5:
+    Supervisor and administrative integration
+
+Inspect the exact approved S01 scope.
+
+Reuse the existing staff administration
+and authorization foundation.
+
+Provide only applicable authorized views
+and controls assigned to S01.
+
+Potential read views, where approved:
+
+- Establishment operational overview.
+- Counter availability and occupancy.
+- Relevant reservation and ticket status.
+- Existing operational audit information.
+
+Do not create unrestricted global access.
+
+Apply establishment and resource scoping.
+
+Keep administrative authority separate
+from operational authority.
+
+An administrator-only account must not
+gain queue mutation permissions.
+
+Do not introduce public staff registration.
+
+Do not expand the accepted receptionist
+or counter operator role contracts.
+
+Do not implement future supervisor workflows:
+
+- Priority granting.
+- Fairness correction.
+- Coordinated dispatch.
+- Remedial claim.
+- Interrupted service resolution.
+- Offline reconciliation.
+- Final session closure.
+
+Do not introduce a complete administration
+platform beyond the approved S01 allocation.
+
+If an approved P0 control belongs to a later
+slice, preserve it in traceability and record
+the exact deferral.
+
+Do not silently remove it from the MVP.
+
+## 18. Workstream C6:
+    Polling and state synchronization
+
+Implement approved polling behavior.
+
+Default customer refresh:
+
+10 seconds.
+
+Default staff refresh:
+
+5 seconds.
+
+Use configurable values where the approved
+technical design requires configuration.
+
+Polling must be read-only.
+
+Polling must not:
+
+- Claim reservations.
+- Create tickets.
+- Allocate tokens.
+- Advance lifecycle state.
+- Mark assignments missed.
+- Complete service.
+- Trigger automatic dispatch.
+- Consume reservation quota.
+
+The existing backend reconciliation
+mechanisms remain authoritative.
+
+Avoid overlapping polling requests.
+
+Pause or reduce polling when the page
+is hidden, according to the approved design.
+
+Resume with a fresh authorized status read.
+
+Implement bounded failure backoff.
+
+Display stale-data information when the
+last refresh failed.
+
+Do not present stale data as live status.
+
+Provide a manual refresh mechanism.
+
+Stop automatic customer polling when
+the relevant status is terminal.
+
+Do not stop polling prematurely for
+recoverable or unresolved states.
+
+Handle session expiration and revoked
+customer authority safely.
+
+Do not retry authorization failures
+indefinitely.
+
+Do not let an older asynchronous response
+overwrite newer confirmed state.
+
+Do not expose private data through shared
+browser caches.
+
+Do not implement SSE or WebSockets.
+
+Those remain outside the approved P0
+interface approach.
+
+## 19. Workstream C6:
+    Form submission and durable idempotency
+
+Reuse the existing durable command
+infrastructure for all applicable mutations.
+
+Generate an approved high-entropy operation
+identity for each intentional business action.
+
+Preserve that identity during:
+
+- Double-click protection.
+- Network timeout.
+- Uncertain response.
+- Retry of the same request.
+
+A disabled submit button is a usability
+control, not a concurrency guarantee.
+
+The backend must remain authoritative.
+
+Do not generate a fresh operation key
+for every automatic retry.
+
+Do not reuse an operation identity for
+a changed business request.
+
+If a request outcome is uncertain,
+present an appropriate message.
+
+Allow safe retry of the same intent
+where the existing contract permits it.
+
+Do not automatically repeat a mutation
+with a different operation key.
+
+Do not store private customer credentials
+in browser persistence to implement retries.
+
+Use the approved server-side or ephemeral
+browser operation context.
+
+Apply safe post-redirect-get behavior
+where appropriate.
+
+Sensitive credential delivery must retain
+the approved no-store and private handoff
+properties.
+
+Do not redirect raw credentials through URLs.
+
+## 20. Workstream C6:
+    Security requirements
+
+Reuse the existing Spring Security
+configuration and current-authority checks.
+
+Preserve:
+
+- Staff server-side sessions.
+- Session fixation protection.
+- Approved idle and absolute expiration.
+- HttpOnly cookies.
+- Secure cookies in deployed HTTPS mode.
+- SameSite policy.
+- CSRF protection.
+- Current account and role checks.
+- Current counter/resource authorization.
+- Separate customer authority scopes.
+- Logout behavior.
+
+All applicable browser mutations must
+require valid CSRF protection.
+
+For JavaScript requests, use the approved
+CSRF token mechanism.
+
+Do not disable CSRF to simplify frontend
+integration.
+
+Do not introduce broad CORS rules.
+
+Do not weaken the existing content
+security policy to accommodate inline
+scripts or external assets.
+
+Prefer external local JavaScript files.
+
+Use safe Thymeleaf escaping.
+
+Avoid unescaped rendering of user-controlled
+or operational text.
+
+Do not insert untrusted response data
+using unsafe HTML APIs.
+
+Do not expose internal UUIDs unnecessarily.
+
+Do not expose raw stack traces, SQL,
+credentials or sensitive authorization
+diagnostics.
+
+Role-aware navigation is not authorization.
+
+Every protected route and application
+operation must independently enforce
+the approved authority.
+
+A hidden button must not be the only
+security control.
+
+Customer and staff contexts must remain
+separate.
+
+Do not accidentally grant staff powers
+through customer authority.
+
+Do not accidentally grant access to
+private customer resources through
+ordinary staff navigation.
+
+## 21. Workstream C6:
+    Errors, usability and accessibility
+
+Use the existing ProblemDetail contracts.
+
+Provide understandable messages for:
+
+400: Invalid request.
+401: Authentication required.
+403: Forbidden.
+404: Missing or inaccessible resource.
+409: Lifecycle or idempotency conflict.
+429: Rate limited.
+500: Unexpected internal failure.
+503: Temporarily unavailable.
+
+Follow actual approved operation-specific
+contracts.
+
+Do not display raw ProblemDetail diagnostics
+without appropriate safe presentation.
+
+Preserve correlation identifiers where
+useful for support.
+
+Show validation errors near relevant fields.
+
+Preserve non-sensitive form inputs where
+appropriate.
+
+Do not redisplay submitted private
+credentials in ordinary error pages.
+
+Provide clear labels and instructions.
+
+Ensure keyboard-accessible navigation
+and form controls.
+
+Use semantic headings and appropriate
+form elements.
+
+Do not communicate important status
+through color alone.
+
+Use readable text and accessible contrast.
+
+Provide responsive layouts for ordinary
+desktop and mobile browser widths.
+
+Do not require advanced animations.
+
+Use accessible status announcements for
+important asynchronous updates where
+appropriate.
+
+Distinguish loading, success, conflict,
+stale state and unavailable state.
+
+Do not claim success before the backend
+has confirmed the committed result.
+
+## 22. Scheduling fixture isolation
+
+Preserve S01-D03.
+
+The accepted 14B FIFO engine requires
+explicit isolated fixture selection.
+
+The existing ARRIVAL_AWARE_FAIR
+configuration must remain preserved.
+
+Do not silently change the production
+policy to FIFO.
+
+Inspect the actual approved fixture
+activation mechanism.
+
+Document how to start and exercise the
+S01 demonstration using the isolated
+FIFO fixture.
+
+Where appropriate, identify the current
+demonstration policy in authorized staff
+views or local operating documentation.
+
+Do not label the current FIFO behavior
+as implemented arrival-aware fairness.
+
+Do not implement:
+
+- Verified-priority selection.
+- Reservation preference.
+- Ordinary bypass accounting.
+- Fairness protection.
+- Advanced recovery.
+- Coordinated batch dispatch.
+
+Do not introduce simulated fairness
+metrics or fabricated scheduling results.
+
+## 23. Persistence and application boundaries
+
+Reuse the verified V1-V4 schema.
+
+Prefer no additional migration unless
+an actual approved 14C requirement
+requires durable persistence changes.
+
+Do not modify existing Flyway migrations.
+
+If a new migration is necessary:
+
+- Document the approved requirement.
+- Explain why existing persistence
+  is insufficient.
+- Use the next additive migration.
+- Preserve populated V1-V4 data.
+- Verify clean and populated upgrades.
+- Preserve Hibernate schema validation.
+- Verify existing constraints.
+
+Do not introduce a separate frontend
+database or browser-authoritative store.
+
+Do not duplicate business rules in MVC
+controllers or template expressions.
+
+Keep controllers focused on:
+
+- Request validation.
+- Authorization integration.
+- Application service invocation.
+- Safe response mapping.
+- View model construction.
+
+Keep business mutation transactions
+inside the existing application layer.
+
+Preserve the establishment coordination
+lock and approved lock ordering.
+
+Preserve current-authority revalidation
+before idempotent replay.
+
+Preserve atomic required audit and
+business outcomes.
+
+Do not perform network I/O, printing
+or physical service inside transactions.
+
+## 24. Mandatory verification:
+    MVC and browser-facing integration
+
+Use the existing test stack.
+
+Add appropriate:
+
+- Spring MVC tests.
+- MockMvc tests.
+- Spring Security tests.
+- Template rendering tests.
+- Real MySQL integration tests.
+
+Exercise actual application services
+where integrated behavior is required.
+
+Do not rely exclusively on mocked
+controller success responses.
+
+Verify applicable customer scenarios:
+
+- Public booking page renders.
+- Actual service data is displayed.
+- Availability is obtained from backend.
+- Valid booking confirmation succeeds.
+- Invalid request is handled.
+- Capacity conflict is handled.
+- Same-intent retry creates one booking.
+- Private credential delivery is scoped.
+- Sensitive responses use no-store.
+- Secure POST credential exchange works.
+- VIEW cannot perform cancellation.
+- MANAGE can cancel an eligible booking.
+- Private status shows only authorized data.
+- Public identifiers grant no private access.
+- Expired or revoked authority is rejected.
+- Claimed reservation cannot be cancelled
+  through the unclaimed cancellation path.
+
+Verify applicable receptionist scenarios:
+
+- Authorized workspace renders.
+- Unauthorized workspace access is denied.
+- Assisted booking works.
+- Private receipt handoff works.
+- Reservation lookup does not claim.
+- Physical verification and claim work.
+- Duplicate claim does not create two tickets.
+- Phone-free walk-in works.
+- Repeated admission does not create
+  duplicate tickets.
+- Invalid service/session/cutoff handled.
+- Receptionist cannot gain unauthorized
+  START or COMPLETE permissions.
+
+Verify applicable operator scenarios:
+
+- Authorized counters are displayed.
+- Unauthorized counters are inaccessible.
+- Call Next selects compatible FIFO ticket.
+- No-eligible outcome is presented correctly.
+- Occupied counter conflict is handled.
+- START succeeds within valid deadline.
+- START at exclusive deadline is rejected.
+- COMPLETE fulfills reservation once.
+- Counter occupancy is released.
+- Missed-call outcome is presented.
+- SKIPPED ticket is not dispatched normally.
+- Browser refresh does not repeat mutations.
+
+Verify applicable supervisor and administrator
+scope using the actual authorization matrix.
+
+Do not mark deferred functionality as passed.
+
+## 25. Mandatory verification:
+    Security and browser behavior
+
+Verify:
+
+- CSRF rejection for missing/invalid tokens.
+- Direct unauthorized route access.
+- Direct unauthorized API access.
+- Cross-establishment isolation.
+- Counter-specific authorization.
+- Disabled staff.
+- Revoked roles and counter grants.
+- Authorization before idempotent replay.
+- Staff session expiration.
+- Customer authority separation.
+- VIEW versus MANAGE scope.
+- Private receipt authorization.
+- No credentials in URLs.
+- No credentials in ordinary logs.
+- No credentials in audit payloads.
+- No-store for sensitive responses.
+- Safe output escaping.
+- Existing CSP and security headers.
+- Logout behavior.
+
+Inspect generated HTML for accidental
+private data exposure.
+
+Test browser-facing error responses.
+
+Verify the corrected authenticated
+database-outage behavior remains intact.
+
+Verify polling endpoints do not mutate
+business state.
+
+Verify terminal customer polling stops
+where applicable.
+
+Verify stale-data and network failure
+handling.
+
+Verify retry behavior preserves the
+operation identity for the same intent.
+
+Verify changed intent does not reuse
+an incompatible operation identity.
+
+Use actual browser execution if a
+supported browser environment is available.
+
+Do not introduce Playwright or another
+browser automation dependency merely
+to satisfy an invented tooling requirement.
+
+The approved P0 browser-facing verification
+may combine MockMvc, rendered HTML,
+HTTP integration and actual browser checks.
+
+Clearly distinguish:
+
+- Automated MVC/HTTP verification.
+- JavaScript execution verification.
+- Actual browser interaction.
+- Visual/manual review.
+
+Do not claim JavaScript or browser
+interaction was executed if only HTTP
+responses were inspected.
+
+If required browser-only verification
+cannot be performed, report the exact
+remaining gate and required owner action.
+
+Do not silently waive a mandatory gate.
+
+## 26. Mandatory verification:
+    Business invariants and regression
+
+Preserve all existing S00, 14A and 14B
+tests and business invariants.
+
+Do not remove tests to obtain a passing
+build.
+
+Any legitimate test adaptation must
+preserve the original assertion intent.
+
+Verify browser adapters cannot bypass:
+
+- Booking cutoff.
+- Capacity validation.
+- Current authorization.
+- Reservation claim constraints.
+- Daily token uniqueness.
+- Queue ordering.
+- Service compatibility.
+- Active assignment uniqueness.
+- START deadline.
+- Once-only completion.
+- Required audit.
+- Durable idempotency.
+
+Reuse real MySQL Testcontainers.
+
+Keep Ryuk enabled.
+
+Retain separate transactions and
+connections for contested operations.
+
+Verify applicable integrated races:
+
+- Booking versus final quota unit.
+- Claim versus cancellation.
+- Claim versus expiry.
+- Duplicate walk-in submission.
+- Concurrent Call Next.
+- START versus MISS.
+- Duplicate COMPLETE.
+
+The interface must present the authoritative
+winning outcome or approved conflict.
+
+Do not add browser-specific business
+mutation paths that avoid the existing
+coordination protocol.
+
+## 27. Mandatory Docker environment checks
+
+The earlier Docker Desktop failure
+returned HTTP 500 on /_ping and /version.
+
+Docker was restored, but the root cause
+remains unresolved.
+
+Before Docker-intensive verification:
+
+- Inspect actual Docker context.
+- Verify intended socket.
+- Verify client/server connectivity.
+- Verify /_ping and /version.
+- Inspect available memory and disk.
+- Account for existing resources.
+
+Previously verified configuration:
+
+DOCKER_HOST="unix://${HOME}/.docker/desktop/docker.sock"
+
+TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
+
+Use these only if still appropriate.
+
+Run Maven verification and Compose
+builds sequentially.
+
+Use bounded timeouts.
+
+Avoid unnecessary concurrent
+Docker-intensive workloads.
+
+If Docker becomes unresponsive, stop
+the affected verification and report
+the blocker.
+
+Do not repeatedly restart Docker Desktop.
+
+Do not prune Docker resources.
+
+Do not factory-reset Docker.
+
+Preserve all existing images, volumes
+and unrelated containers.
+
+## 28. Mandatory full Maven verification
+
+Use the verified Java 21 runtime.
+
+Previously observed:
+
+Java: 21.0.12.1.
+Maven: 3.9.14.
+Maven Wrapper: 3.3.4.
+
+Inspect actual versions.
+
+Identify and unset the three external
+database overrides used by the existing
+verification configuration.
+
+Do not invent environment variable names.
+
+Run focused tests during implementation.
+
+Then execute:
+
+TZ=UTC ./mvnw -B -ntp clean verify
+
+Inspect actual Surefire, Failsafe and
+JaCoCo reports.
+
+Record:
+
+- Unit test count.
+- Integration test count.
+- Total test count.
+- Failures.
+- Errors.
+- Skipped tests.
+- Test execution duration.
+- Maven execution duration.
+- Covered/missed/total lines.
+- Covered/missed/total branches.
+- Coverage percentages.
+- Scheduling package coverage.
+- Build conclusion.
+
+Do not reuse historical 14A or 14B
+verification results.
+
+Do not skip mandatory integration tests.
+
+Do not claim coverage proves correctness.
+
+If source code changes after final
+verification, rerun the affected tests
+and final mandatory verification for
+the actual final candidate.
+
+## 29. Mandatory artifact verification
+
+After successful Maven verification,
+build the final candidate Compose image.
+
+Use isolated task-owned resources.
+
+Use fresh temporary verification
+credentials and encryption keys.
+
+Do not log or commit secrets.
+
+Record:
+
+- Maven JAR SHA-256.
+- Resolved Connector/J version.
+- Packaged JDBC driver identity.
+- Application image ID.
+- Image size.
+- Runtime UID:GID.
+- Compose build duration.
+- MySQL image ID and digest.
+- Actual MySQL SQL version.
+- Actual server/client package provenance.
+
+Verify Connector/J 26.10.0 remains the
+sole packaged MySQL JDBC driver.
+
+Preserve SEC-01 remediation.
+
+Do not infer patched RPM identity from
+the SQL version alone.
+
+Verify the JAR checksum inside the
+final image.
+
+Compare it with the actual Maven
+build artifact used as image input.
+
+Avoid the previously stalled docker cp
+verification path.
+
+Verify packaged templates, JavaScript
+and CSS resources are present and served
+as intended.
+
+Verify no development secrets or
+temporary verification credentials
+were packaged.
+
+Preserve all existing images and volumes.
+
+## 30. Mandatory integrated runtime journeys
+
+Exercise the final 14C candidate
+through its browser-facing interfaces.
+
+Use actual approved route names.
+
+### Journey A: Anonymous reservation
+
+1. Open the customer booking page.
+2. Establish approved anonymous context.
+3. Select a service and available window.
+4. Confirm the reservation.
+5. Verify private credential delivery.
+6. Access authorized private status.
+7. Verify reservation CONFIRMED.
+8. Verify safe replay of the same intent.
+
+### Journey B: Reservation service
+
+1. Sign in as authorized reception staff.
+2. Locate the confirmed reservation.
+3. Verify physical arrival.
+4. Claim the reservation.
+5. Verify one linked WAITING ticket.
+6. Observe the customer status update.
+7. Sign in as an authorized counter operator.
+8. Select an authorized compatible counter.
+9. Invoke Call Next.
+10. Verify CALLED status.
+11. START within the authoritative deadline.
+12. Verify IN_SERVICE status.
+13. COMPLETE service.
+14. Verify ticket COMPLETED.
+15. Verify assignment COMPLETED.
+16. Verify reservation FULFILLED.
+17. Verify counter occupancy released.
+18. Verify customer terminal status.
+
+### Journey C: Phone-free walk-in
+
+1. Sign in as authorized reception staff.
+2. Admit a walk-in without phone or account.
+3. Verify unique public display token.
+4. Verify approved private handoff.
+5. Verify WAITING status.
+6. Call the customer on a compatible counter.
+7. START.
+8. COMPLETE.
+9. Verify terminal status and released counter.
+
+### Journey D: Authorized cancellation
+
+1. Confirm an eligible reservation.
+2. Access with VIEW authority.
+3. Verify cancellation is not authorized.
+4. Access with MANAGE authority.
+5. Cancel the eligible reservation.
+6. Verify CANCELLED status.
+7. Verify unused quota released once.
+8. Verify same-key replay.
+9. Verify no invalid reopening after cutoff.
+
+### Journey E: Missed call
+
+1. Admit an eligible customer.
+2. Invoke Call Next.
+3. Preserve the original call deadline.
+4. Allow the authoritative deadline to pass.
+5. Verify START is rejected.
+6. Verify system reconciliation.
+7. Verify assignment MISSED.
+8. Verify ticket SKIPPED.
+9. Verify counter released.
+10. Verify linked reservation remains CLAIMED
+    where applicable.
+11. Verify the interface does not offer
+    unimplemented recovery behavior.
+
+Do not shorten the approved two-minute
+deadline for runtime verification.
+
+Use approved deterministic clock control
+for automated boundary tests.
+
+### Journey F: Authorization and conflicts
+
+Exercise representative:
+
+- Unauthorized staff route.
+- Unauthorized counter.
+- Customer attempting staff operation.
+- Invalid CSRF.
+- Revoked authority.
+- Capacity conflict.
+- Duplicate submission.
+- Occupied counter.
+- No eligible customer.
+
+Verify the browser-facing presentation
+matches the authoritative result.
+
+Do not claim a complete journey was
+verified if a required step was omitted.
+
+## 31. Mandatory restart and outage verification
+
+Verify the final candidate preserves
+committed state across application restart.
+
+Include representative:
+
+- Confirmed reservation.
+- Claimed reservation.
+- Waiting ticket.
+- CALLED assignment.
+- IN_SERVICE assignment.
+- Completed assignment.
+- Daily token allocation.
+- Durable command outcomes.
+- Required audit.
+- Customer authority and revocation.
+
+Verify original deadlines remain unchanged.
+
+Staff may need to authenticate again
+under the approved session model.
+
+Do not claim in-memory staff sessions
+must survive application restart.
+
+Verify authorized customer status
+can be re-established using the
+approved durable authority mechanism.
+
+Verify expired CALLED assignments are
+reconciled according to existing rules.
+
+Verify IN_SERVICE assignments remain
+in service.
+
+Do not automatically complete or
+reassign physical service.
+
+Simulate database outage only against
+the isolated verification database.
+
+Verify:
+
+- Readiness 503/DOWN.
+- Liveness 200/UP.
+- Authenticated mutation returns the
+  approved unavailable response.
+- No false success.
+- No unintended partial business effect.
+- Customer/staff status presentation
+  indicates unavailable or stale data.
+
+Restore the same verification database.
+
+Verify health recovery.
+
+Verify committed state is preserved.
+
+Verify a representative uncertain or
+failed operation can be safely retried
+using its original operation identity.
+
+Verify successful replay does not
+duplicate effects.
+
+Do not implement advanced manual-outage
+reconciliation.
+
+That remains S04.
+
+## 32. Mandatory security and quality review
+
+Review the final candidate for:
+
+- Broken access control.
+- Insecure direct object references.
+- CSRF regressions.
+- Cross-site scripting.
+- Unsafe HTML rendering.
+- Credential exposure.
+- Insecure browser storage.
+- Sensitive caching.
+- Unauthorized operation replay.
+- Cross-establishment access.
+- Duplicate submissions.
+- Client-side lifecycle bypass.
+- Deadline bypass.
+- Incorrect quota accounting.
+- Duplicate assignment.
+- Incorrect fulfillment.
+- Unsafe error disclosure.
+- Audit transaction violations.
+- SQL injection.
+- Polling side effects.
+- Unbounded polling retries.
+
+Inspect new or changed dependencies
+and runtime configuration.
+
+Preserve previously accepted security
+remediations.
+
+Do not claim comprehensive penetration
+testing or security certification.
+
+If a material security issue requires
+an unauthorized baseline change,
+stop and request owner approval.
+
+Fix in-scope defects and rerun the
+applicable mandatory verification.
+
+## 33. Explicitly excluded scope
+
+Do not begin Prompt 15.
+
+Do not implement S02:
+
+- Verified-priority scheduling.
+- Reservation preference scheduling.
+- Ordinary bypass accounting.
+- Fairness protection.
+- Advanced mixed-mode ordering.
+- Coordinated multi-counter dispatch.
+
+Do not implement S03:
+
+- Sequence-based booking.
+- Opportunistic very-early service.
+- Early voluntary conversion.
+- Late-arrival recovery.
+- Missed-turn return.
+- Recovery progress and shared gate.
+- Replacement-chain workflows.
+
+Do not implement S04:
+
+- Advanced counter disruption handling.
+- Service interruption resolution.
+- Supervisor corrections.
+- Full session finalization.
+- Offline reconciliation.
+- Backup restoration workflow.
+
+Do not implement S05:
+
+- Policy replay and simulation.
+- Comparative scheduling metrics.
+- Synthetic scenario reports.
+
+Do not implement S06:
+
+- Public deployment.
+- Production hosting changes.
+- Release tagging.
+- Final production TLS setup.
+
+Do not introduce P1 or P2 features:
+
+- Redis caching.
+- SSE.
+- ETA prediction.
+- QR check-in.
+- Public queue display.
+- Payment integration.
+- SMS or WhatsApp.
+- Interactive simulation.
+- Multi-tenancy expansion.
+
+Do not introduce clinical triage,
+medical records or real patient data.
+
+Preserve all approved future P0
+requirements and traceability.
+
+## 34. Documentation and Codex evidence
+
+Record Official Codex Prompt 14C verbatim.
+
+Update existing Stage 3 evidence:
+
+CODEX_PROMPTS.md
+CODEX_USAGE.md
+DECISION_LOG.md
+STAGE_SUMMARY.md
+
+Update the existing S01 readiness plan
+and progress documentation.
+
+Record:
+
+- Owner authorization.
+- Verified 14B baseline.
+- Pending path preservation.
+- C1-C8 traceability.
+- Implemented routes and interfaces.
+- Reused backend services.
+- Authorization behavior.
+- Customer authority behavior.
+- Polling implementation.
+- Idempotency handling.
+- Actual tests executed.
+- Actual browser verification.
+- Runtime verification.
+- Restart and outage results.
+- Security findings.
+- Corrective work.
+- Deferred scope.
+- Measurable effort.
+- Revised remaining estimates.
+
+Preserve historical evidence.
+
+Append progress updates rather than
+rewriting historical results.
+
+Record actual Codex model, reasoning
+effort and capabilities only where
+observable.
+
+Do not invent usage information.
+
+Update README and applicable local
+operating documentation with:
+
+- Actual prerequisites.
+- Actual startup commands.
+- Required configuration variable names.
+- Secure secret-generation instructions.
+- Explicit FIFO fixture activation.
+- Actual browser entry points.
+- Staff bootstrap procedure.
+- Customer booking demonstration.
+- Receptionist demonstration.
+- Counter operator demonstration.
+- Missed-call behavior.
+- Known limitations.
+- Safe shutdown instructions.
+
+Do not publish actual passwords,
+private credentials or encryption keys.
+
+If screenshots are captured, use
+synthetic data and redact secrets.
+
+Do not fabricate screenshots.
+
+Do not represent conceptual wireframes
+as implemented interface evidence.
+
+Keep all changes unstaged and uncommitted.
+
+## 35. Package completion criteria
+
+14C is complete only when:
+
+- Verified 14A behavior is preserved.
+- Verified 14B behavior is preserved.
+- Customer booking interface works.
+- Private credential delivery works.
+- Authorized customer status works.
+- Eligible cancellation works.
+- Receptionist workflows work.
+- Phone-free admission works.
+- Counter operator workflows work.
+- Applicable supervisor/admin scope works.
+- Current authorization is enforced.
+- CSRF protection is verified.
+- Sensitive data handling is verified.
+- Polling is read-only and appropriate.
+- Durable idempotency is preserved.
+- Browser-facing errors are handled.
+- Required integrated journeys pass.
+- Mandatory concurrency gates pass.
+- Full regression passes.
+- Final artifact verification passes.
+- Required runtime checks pass.
+- Restart and outage checks pass.
+- No unresolved material security blocker.
+- Requirements and test traceability exist.
+- Documentation and evidence are accurate.
+
+Do not claim S01 has received final
+engineering acceptance.
+
+Prompt 15 remains a separate review
+and owner authorization checkpoint.
+
+Do not claim production release readiness.
+
+## 36. Post-package delivery re-estimation
+
+Compare actual progress against the
+approved 15-hour working allocation.
+
+Record measured durations and
+remaining uncertainty.
+
+Reconcile completed S01 packages:
+
+14A.
+14B.
+14C.
+
+Identify actual reusable components
+available for subsequent slices.
+
+Do not double-count previously assumed
+reuse or savings.
+
+Re-estimate:
+
+- Remaining 14C work, if any.
+- Prompt 15 review and closeout effort.
+- S02 implementation and verification.
+- S03 implementation and verification.
+- S04 implementation and verification.
+- S05 implementation and verification.
+- S06 release and verification.
+- Any remaining S00 closeout obligations.
+
+Separate original approved allocations
+from newly estimated remaining effort.
+
+Do not automatically deduct planned
+hours as if they were measured actuals.
+
+Do not assume unmeasured effort is zero.
+
+Calculate remaining delivery capacity
+only from confirmed current availability
+and explicitly stated assumptions.
+
+Do not invent the owner's remaining
+working schedule.
+
+Preserve the submission deadline
+of December 31, 2026, with the exact
+cutoff time/timezone still unverified
+unless new evidence establishes it.
+
+Report optimistic, likely and
+pessimistic remaining effort.
+
+Identify remaining capacity shortfall
+or contingency.
+
+Do not silently remove P0 requirements
+or mandatory release gates.
+
+Recommend changes for owner review.
+
+Do not implement future slices while
+performing this re-estimation.
+
+## 37. Final repository safeguards
+
+Verify:
+
+- Current branch remains
+  feature/s01-booking-service-lifecycle.
+- HEAD remains at the approved SHA.
+- Local main remains unchanged.
+- Remote main remains unchanged.
+- Both original S00 feature references
+  remain preserved.
+- Verified 14A and 14B behavior is preserved.
+- Historical planning content is preserved.
+- Git index remains empty.
+- All changes remain unstaged.
+- No unauthorized dependency changes.
+- No unrelated files modified.
+- No real credentials intended for publication.
+- No generated build outputs intended
+  for publication.
+- git diff --check passes.
+
+Verify research PDF SHA-256:
+
+d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98
+
+Remove temporary verification credentials.
+
+Clean up only verified task-owned
+containers and networks where safe.
+
+Preserve all existing volumes and images.
+
+Preserve unrelated Expense Tracker
+resources.
+
+Report incomplete cleanup if any.
+
+## 38. Required final verdict
+
+Return exactly one primary verdict:
+
+S01_14C_IMPLEMENTED_AND_VERIFIED
+
+S01_14C_IMPLEMENTATION_INCOMPLETE
+
+S01_14C_VERIFICATION_BLOCKED
+
+S01_14C_REQUIRES_OWNER_DECISION
+
+Base the verdict on actual results.
+
+Do not select the successful verdict
+while mandatory verification remains
+incomplete.
+
+## 39. Required execution report
+
+A. Executive summary and verdict.
+
+B. Repository baseline and preservation.
+
+C. Requirements and acceptance traceability.
+
+D. Implemented workstreams C1-C8.
+
+E. Actual page and route inventory.
+
+F. Customer booking and credential delivery.
+
+G. Private status and cancellation.
+
+H. Receptionist and phone-free workflows.
+
+I. Counter operator and deadline presentation.
+
+J. Supervisor and administrative scope.
+
+K. Polling and idempotent form behavior.
+
+L. Authorization and interface security.
+
+M. MVC and integration verification.
+
+N. Actual browser and JavaScript verification.
+
+O. Concurrency and regression verification.
+
+P. Artifact and Compose verification.
+
+Q. Integrated runtime journeys.
+
+R. Restart and database outage verification.
+
+S. Security review and corrective findings.
+
+T. Exact changed-file summary.
+
+U. Documentation and Codex evidence.
+
+V. Actual effort and revised delivery estimates.
+
+W. Final repository state.
+
+X. Remaining limitations and deferred scope.
+
+Y. Recommended next owner authorization.
+
+Include actual commands, test counts,
+coverage counters, artifact identities
+and verification durations.
+
+Distinguish implemented, verified,
+deferred and blocked work.
+
+Identify any required owner-side
+browser verification explicitly.
+
+## 40. Mandatory stop condition
+
+Do not stage.
+Do not commit.
+Do not push.
+Do not merge.
+Do not rebase.
+Do not force-push.
+Do not create or switch branches.
+Do not modify main.
+Do not deploy.
+Do not begin Prompt 15.
+Do not implement S02-S06.
+
+Stop after completing the authorized
+implementation, verification,
+documentation and execution report.
+````
+
+## Official Prompt 15 · Final engineering acceptance and publication review
+
+```text
+# OFFICIAL CODEX PROMPT 15
+
+Project: QueueNexus
+Tagline: Less Waiting. Fairer Queues. Smarter Service.
+Challenge: GeeksforGeeks × OpenAI Codex
+Stage: 03 — Build
+Slice: S01 — Booking and Service Lifecycle
+Task: Final Engineering Acceptance and Publication Review
+Mode: Engineering review, authorized defect remediation,
+      verification and documentation
+Working allocation: 4 productive hours
+
+## 1. Objective
+
+Perform the consolidated final engineering review
+of the complete S01 implementation delivered
+through Packages 14A, 14A.1, 14B and 14C.
+
+Establish whether the exact current candidate is:
+
+- Correct against approved S01 requirements.
+- Secure against identified application threats.
+- Transactionally consistent.
+- Concurrency-safe.
+- Repeat-safe.
+- Auditable.
+- Maintainable.
+- Reproducible.
+- Browser-operable.
+- Ready for controlled Git publication.
+
+Inspect actual source code, configuration,
+migrations, tests, templates, JavaScript,
+documentation and recorded verification artifacts.
+
+Do not merely summarize earlier execution reports.
+
+Resolve confirmed in-scope defects.
+
+Rerun applicable mandatory verification.
+
+Prepare publication readiness evidence without
+actually staging, committing or publishing.
+
+Do not implement S02-S06.
+
+## 2. Explicit owner authorization
+
+The owner states:
+
+"I accept the final Package 14C verification report.
+I authorize Official Codex Prompt 15 — S01 Final
+Engineering Acceptance and Publication Review,
+with the proposed 4-hour working allocation.
+
+Review the complete 14A–14C implementation and
+all 55 pending paths on
+feature/s01-booking-service-lifecycle.
+
+Verify requirements traceability, architecture,
+security, concurrency, idempotency, audit,
+browser behavior, test evidence, artifact
+integrity and publication readiness.
+
+Resolve confirmed in-scope defects and rerun
+applicable mandatory verification.
+
+Preserve all approved P0 requirements and
+historical evidence.
+
+Review the proposed 80/110/161-hour remaining
+forecast without automatically changing approved
+allocations.
+
+Do not stage, commit, push, merge, deploy or
+begin S02-S06 without separate approval."
+
+Do not expand this authorization.
+
+## 3. Review operating principles
+
+This is a review-first task.
+
+Use a risk-based engineering approach.
+
+Prioritize:
+
+1. Security and private data protection.
+2. Business invariant correctness.
+3. Transactional consistency.
+4. Concurrency and idempotency.
+5. Lifecycle and deadline correctness.
+6. Regression and runtime durability.
+7. Publication safety.
+8. Maintainability and documentation.
+
+Inspect the entire pending candidate.
+
+Do not limit review to changed lines alone
+where surrounding code affects correctness.
+
+Do not introduce speculative refactoring.
+
+Do not rewrite working components merely
+to improve personal coding preferences.
+
+Do not introduce new dependencies without
+a demonstrated approved requirement.
+
+Do not chase arbitrary coverage percentages.
+
+Do not manufacture findings to demonstrate
+review activity.
+
+Distinguish confirmed defects from possible
+risks, recommendations and deferred scope.
+
+Do not reduce mandatory verification to
+fit the four-hour allocation.
+
+If additional effort is required, report it.
+
+## 4. Repository baseline
+
+Repository:
+
+/home/stpl/Desktop/gfgXcodex/queuenexus
+
+Expected active branch:
+
+feature/s01-booking-service-lifecycle
+
+Expected HEAD, local main and remote main:
+
+e098b3c7367500b9e9a5fed20fecf8ceb19d6f67
+
+Approved committed S00 tree:
+
+68ab18fa446f0bc84eb1b04863c2853234b37b47
+
+Original local S00 feature commit:
+
+8dcd22ac81fca232488b026f3acc7374cca1b931
+
+Last verified remote S00 feature commit:
+
+d7d3e353ce02088796e445c0b7995d0ea38603be
+
+Expected pending paths:
+
+55.
+
+Expected staged changes:
+
+0.
+
+The complete S01 implementation is currently
+present in the working tree.
+
+HEAD alone does not identify the S01 candidate.
+
+Inspect:
+
+- Current branch.
+- HEAD.
+- Local main.
+- Remote main.
+- Both S00 feature references.
+- Git index.
+- Tracked modifications.
+- Untracked files.
+- Deleted files, if any.
+- Pending path inventory.
+- Git diff whitespace validation.
+
+Use read-only remote verification where
+appropriate.
+
+Do not fetch, pull or alter refs unnecessarily.
+
+If remote verification is unavailable,
+report the exact limitation.
+
+If unexpected repository changes are found,
+stop affected work and request clarification.
+
+Do not discard any existing changes.
+
+## 5. Candidate fingerprint and preservation
+
+Before reviewing or modifying files:
+
+Recover the exact final 14C changed-file
+inventory from recorded evidence.
+
+Compare it with the actual working tree.
+
+Record each pending path and its status.
+
+Calculate SHA-256 hashes for applicable
+tracked and untracked candidate files.
+
+Create a deterministic candidate manifest
+using sorted repository-relative paths,
+file status and content hashes.
+
+Include relevant file modes and deletions
+where applicable.
+
+Distinguish:
+
+- Product source candidate.
+- Build and runtime configuration.
+- Tests and verification scripts.
+- Documentation and historical evidence.
+
+Do not rely only on git diff because
+untracked files may contain implementation.
+
+Do not write sensitive file contents
+into the manifest.
+
+Avoid self-referential evidence hashes.
+
+Keep temporary manifests outside the
+publishable working tree where appropriate.
+
+Record the final product candidate
+fingerprint after authorized remediation.
+
+Verify research PDF SHA-256:
+
+d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98
+
+Preserve the five existing planning
+and evidence histories.
+
+Do not rewrite historical execution results.
+
+## 6. Source-of-truth inspection
+
+Read actual repository documents:
+
+- AGENTS.md.
+- README.md.
+- Product vision.
+- Problem statement.
+- Requirements.
+- User stories.
+- MVP scope.
+- Acceptance criteria.
+- Architecture.
+- Engineering design.
+- API contracts.
+- Authorization matrix.
+- State-transition specifications.
+- Transaction and concurrency design.
+- Customer credential design.
+- Testing strategy.
+- Implementation backlog.
+- S01 readiness plan.
+- Stage 3 decision log.
+- Stage 3 prompt history.
+- Stage 3 usage evidence.
+- Stage 3 summary.
+
+Locate actual paths.
+
+Reconcile applicable approved decisions:
+
+D01-D06.
+P01-P09.
+C01-C02.
+ED01-ED15.
+S01-D01-D04.
+
+Inspect the recorded reports for:
+
+Prompt 14A.
+Prompt 14A.1.
+Prompt 14B.
+Prompt 14C.
+
+Do not invent requirements or identifiers.
+
+Do not silently resolve contradictions
+by changing approved policy.
+
+Preserve accepted owner decisions,
+including the explicitly accepted 14A
+authorization behavior.
+
+If a material unresolved contradiction
+remains, report exact source locations,
+implemented behavior and required decision.
+
+## 7. Accepted historical verification baseline
+
+Package 14A:
+
+4 unit tests.
+26 integration tests.
+30 total tests.
+Zero failures, errors or skips.
+85.35 percent line coverage.
+70.39 percent branch coverage.
+
+Package 14B:
+
+7 unit tests.
+34 integration tests.
+41 total tests.
+Zero failures, errors or skips.
+87.51 percent line coverage.
+74.90 percent branch coverage.
+
+Package 14C:
+
+7 unit tests.
+36 integration tests.
+43 total tests.
+Zero failures, errors or skips.
+
+Final line coverage:
+
+1270 covered.
+166 missed.
+1436 total.
+88.44 percent.
+
+Final branch coverage:
+
+400 covered.
+143 missed.
+543 total.
+73.66 percent.
+
+Pure FIFO package:
+
+10/10 lines.
+12/12 branches.
+
+Final Maven verification:
+
+1 minute 4 seconds.
+
+Actual Chrome version:
+
+151.
+
+Chrome and isolated Compose verification:
+
+229.10 seconds.
+
+Compose build:
+
+57.64 seconds.
+
+Packaged JDBC driver:
+
+Connector/J 26.10.0.
+
+MySQL SQL version:
+
+8.4.13.
+
+Verified patched server/client package:
+
+8.4.13.1.
+
+Recover exact final artifact identities
+from actual evidence.
+
+These are historical results.
+
+Do not represent them as newly executed
+Prompt 15 verification.
+
+## 8. R1 — Repository and evidence integrity
+
+Review all 55 pending paths.
+
+Classify each path:
+
+- Production Java source.
+- Persistence migration.
+- Security configuration.
+- MVC controller.
+- REST adapter.
+- Thymeleaf template.
+- JavaScript or CSS.
+- Automated test.
+- Browser verification script.
+- Build/runtime configuration.
+- Product documentation.
+- Planning or challenge evidence.
+- Other.
+
+Inspect actual file content.
+
+For every path, record:
+
+- Purpose.
+- Applicable package.
+- Relevant review outcome.
+- Confirmed finding, if any.
+- Publication disposition.
+
+Do not mark a path reviewed merely
+because its filename was listed.
+
+Check that the actual implementation
+matches the reported 14A-14C scope.
+
+Identify unexpected generated files,
+temporary credentials or local artifacts.
+
+Preserve original evidence and research.
+
+## 9. R2 — Requirements traceability
+
+Construct or reconcile the final
+S01 traceability matrix.
+
+For each applicable approved requirement:
+
+- Actual requirement identifier.
+- Applicable acceptance criterion.
+- Approved decision or business rule.
+- Implementing component.
+- Verification test or runtime evidence.
+- Current status.
+- Remaining limitation.
+
+Use statuses:
+
+IMPLEMENTED_AND_VERIFIED.
+IMPLEMENTED_WITH_LIMITATION.
+IMPLEMENTED_VERIFICATION_MISSING.
+DEFERRED_APPROVED.
+NOT_APPLICABLE_TO_S01.
+DEFECT_CONFIRMED.
+OWNER_DECISION_REQUIRED.
+
+Review A1-A7, B1-B8 and C1-C8
+against actual implementation.
+
+Verify the S01 vertical slice includes:
+
+- Anonymous time-window booking.
+- Advisory availability.
+- Atomic confirmation.
+- Durable quota accounting.
+- Secure customer authority.
+- Private credential delivery.
+- Authorized cancellation.
+- Staff-assisted booking.
+- Verified physical arrival.
+- Phone-free walk-in admission.
+- Durable ticket identity.
+- Compatible FIFO counter selection.
+- Atomic assignment.
+- START and COMPLETE.
+- Reservation fulfillment.
+- System MISS reconciliation.
+- Customer and staff browser interfaces.
+
+Do not mark future P0 requirements
+as implemented.
+
+Ensure all deferred P0 requirements
+remain visible in the backlog.
+
+## 10. R3 — Architecture and maintainability
+
+Review actual package boundaries.
+
+Inspect:
+
+- Domain model.
+- Application services.
+- Persistence repositories.
+- Transaction boundaries.
+- Security integration.
+- REST adapters.
+- MVC controllers.
+- View models.
+- Templates and JavaScript.
+- Configuration.
+- Scheduling implementation.
+
+Verify:
+
+- Modular monolith architecture retained.
+- Shared application services.
+- No duplicate business logic in controllers.
+- No browser-authoritative lifecycle decisions.
+- No scheduling rules duplicated in JavaScript.
+- Clear repository ownership.
+- Parameterized SQL.
+- Appropriate DTO boundaries.
+- Consistent exception mapping.
+- No inappropriate entity exposure.
+- Existing datasource and transaction manager.
+- No accidental external I/O inside transactions.
+
+Inspect excessive complexity and duplication
+where they create actual correctness or
+maintenance risks.
+
+Record recommendations without performing
+unnecessary broad refactoring.
+
+## 11. R3 — Persistence and migration review
+
+Inspect actual Flyway V1-V4 migrations.
+
+Verify previously approved migrations
+were not silently modified.
+
+Review:
+
+- Foreign keys.
+- Unique constraints.
+- Nullability.
+- Binary UUID storage.
+- Durable command outcome constraints.
+- Reservation quota accounting.
+- Daily token uniqueness.
+- Queue and eligibility sequencing.
+- Claim history.
+- Active assignment uniqueness.
+- Customer authority persistence.
+- Encrypted delivery persistence.
+- Required audit records.
+
+Inspect generated-column constraints
+where used for active assignments.
+
+Verify database constraints complement
+application-level validation.
+
+Inspect JPA/JDBC transaction integration.
+
+Check for stale persistence context
+risks and conflicting aggregate ownership.
+
+Inspect schema validation configuration.
+
+Verify Flyway remains the migration
+authority.
+
+Do not introduce destructive migrations.
+
+If a confirmed defect requires a schema
+change, use an additive migration only
+when authorized by existing requirements.
+
+Verify clean and populated upgrades
+for any such change.
+
+## 12. R3 — Scheduling isolation
+
+Inspect S01-D03 implementation.
+
+Verify:
+
+- FIFO requires explicit fixture activation.
+- ARRIVAL_AWARE_FAIR configuration preserved.
+- FIFO is not silently activated in production.
+- Compatible counter selection is deterministic.
+- Eligibility ordering is stable.
+- Numeric sequence tie-breaking is correct.
+- Absent or ineligible tickets are excluded.
+- SKIPPED tickets are not normally dispatched.
+- Browser does not select arbitrary customers.
+
+Inspect the pure FIFO implementation.
+
+Confirm that its reported 100 percent
+coverage applies to the actual FIFO package.
+
+Do not describe this as complete coverage
+of the future scheduling engine.
+
+Identify reusable domain boundaries
+for S02 without implementing S02.
+
+Do not add priority, reservation preference,
+fairness protection or coordinated dispatch.
+
+## 13. R4 — Authorization review
+
+Inspect actual Spring Security configuration,
+filters, application services and resource
+authorization checks.
+
+Review the effective authorization matrix
+for:
+
+- Anonymous customer.
+- VIEW authority.
+- MANAGE authority.
+- Receptionist.
+- Counter operator.
+- Supervisor.
+- Administrator.
+- System-only operations.
+
+Preserve accepted 14A behavior:
+
+Ordinary assisted booking requires
+current receptionist authority.
+
+Supervisor-only ordinary assisted booking
+remains denied.
+
+A supervisor with current receptionist
+authority may perform the operation.
+
+Preserve accepted 14B and 14C authorization.
+
+Verify:
+
+- Current staff account status.
+- Current roles.
+- Current establishment membership.
+- Current counter grants.
+- Authorization before idempotent replay.
+- Cross-establishment isolation.
+- Resource-specific access.
+- Customer/staff context separation.
+- Administrator-only operational denial.
+- Supervisor/admin read-view scoping.
+- System-only MISS.
+
+Do not infer authority from role names.
+
+Do not treat role-aware navigation as
+sufficient access control.
+
+Inspect direct API access independently
+from browser page visibility.
+
+If approved documents remain inconsistent
+with accepted behavior, identify the
+contradiction rather than silently
+expanding permissions.
+
+## 14. R4 — Customer credential security
+
+Inspect the actual credential implementation.
+
+Verify:
+
+- SecureRandom generation.
+- Approved entropy.
+- Opaque booking reference.
+- Separate internal UUID and numeric sequence.
+- Separate VIEW and MANAGE scopes.
+- Appropriate hashing.
+- Durable anonymous context.
+- Current authority checks.
+- Revocation and replacement.
+- Expected version validation.
+- Exclusive delivery expiry.
+- Authorized original delivery replay.
+
+Inspect AES-GCM implementation:
+
+- Approved key size.
+- Nonce generation.
+- Authentication tag.
+- Associated authenticated data.
+- Key configuration.
+- Version binding.
+- Tamper rejection.
+- Fail-closed behavior.
+
+Verify expired or revoked credentials
+cannot be resurrected through replay.
+
+Verify public references do not grant
+private customer authority.
+
+Inspect potential credential leakage in:
+
+- URLs.
+- HTML.
+- JavaScript.
+- Browser storage.
+- Logs.
+- Audit.
+- Exceptions.
+- Test output.
+- Documentation.
+- Temporary files.
+- Container configuration.
+
+Distinguish legitimate authorized delivery
+from unintended credential disclosure.
+
+Do not reproduce real credential values
+in review evidence.
+
+## 15. R4 — Browser security
+
+Inspect final 14C browser implementation.
+
+Review:
+
+- CSRF protection.
+- Session fixation.
+- Idle and absolute expiration.
+- Logout.
+- Cookie attributes.
+- HTTPS-dependent Secure behavior.
+- Content Security Policy.
+- Safe Thymeleaf escaping.
+- Safe JavaScript DOM updates.
+- No-store responses.
+- Sensitive form handling.
+- Private receipt authorization.
+- Error response sanitization.
+
+Review the 14C CSP correction:
+
+connect-src 'self'
+
+Verify it enables necessary same-origin
+requests without introducing unnecessary
+external connections.
+
+Confirm script restrictions and CSRF
+controls remain effective.
+
+Inspect inline scripts, event handlers,
+unsafe HTML insertion and external assets.
+
+Do not weaken CSP to simplify review.
+
+Verify local development security
+exceptions are not silently enabled
+in production configuration.
+
+Do not claim production TLS has been
+verified when it remains an S06 task.
+
+## 16. R4 — Abuse controls
+
+Inspect applicable implemented P05 controls.
+
+Review:
+
+- Anonymous booking limits.
+- Same-service/business-date constraints.
+- Booking horizon.
+- Rate limits.
+- Staff login throttling.
+- Credential recovery throttling.
+- Current authorization.
+- Authorized staff exceptions, if implemented.
+
+Verify durable business limits do not
+depend solely on in-memory throttling.
+
+Identify explicitly accepted single-instance
+limitations.
+
+Do not claim anonymous browser context
+identifies a unique human being.
+
+Do not introduce Redis or distributed
+rate limiting.
+
+Do not implement future replacement-chain
+or recovery rules in this review.
+
+## 17. R4 — Transaction and concurrency review
+
+Inspect every applicable S01 mutation.
+
+Verify the approved establishment
+coordination protocol is used.
+
+Inspect:
+
+- Lock acquisition order.
+- READ COMMITTED configuration.
+- Authoritative time after coordination lock.
+- Resource revalidation after locking.
+- Transaction boundaries.
+- Deadlock and timeout handling.
+- Fresh transaction retry behavior.
+- Rollback semantics.
+- Audit participation.
+- Durable command outcome persistence.
+
+Review representative contested operations:
+
+- Final quota confirmation.
+- Duplicate booking.
+- Cancellation versus claim.
+- Claim versus expiry.
+- Duplicate check-in.
+- Duplicate walk-in admission.
+- Concurrent Call Next.
+- Active counter assignment.
+- Active ticket assignment.
+- START versus MISS.
+- Duplicate COMPLETE.
+
+Verify the application does not rely
+on JVM synchronization alone for
+database business invariants.
+
+Verify no transaction remains open
+during physical service.
+
+Inspect whether new browser adapters
+bypass the approved command protocol.
+
+Review actual integration test assertions
+and transaction separation.
+
+Do not assume a concurrent test proves
+a race was exercised merely because
+multiple threads were created.
+
+## 18. R4 — Idempotency review
+
+Inspect durable operation handling.
+
+Verify:
+
+- Approved operation identity.
+- Establishment and actor scope.
+- Operation-type scope.
+- Canonical request fingerprint.
+- Same-key same-intent replay.
+- Changed-request conflict.
+- Authorization before replay.
+- Atomic business mutation and outcome.
+- Safe retry after rollback.
+- Safe retry after uncertain response.
+- Durable constraints beyond replay retention.
+
+Review browser operation identity handling.
+
+Verify same-intent retry retains the
+original operation identity.
+
+Verify changed business intent does
+not silently reuse an incompatible key.
+
+Verify a lost response cannot cause
+automatic duplicate booking, ticket
+allocation, quota release or fulfillment.
+
+Inspect successful credential replay
+and replacement independently.
+
+Do not claim unlimited exactly-once
+execution.
+
+Record actual retention limitations.
+
+## 19. R4 — Lifecycle and deadline review
+
+Review actual state transitions.
+
+Reservation:
+
+CONFIRMED.
+CLAIMED.
+FULFILLED.
+CANCELLED.
+EXPIRED.
+
+Ticket:
+
+WAITING.
+CALLED.
+IN_SERVICE.
+COMPLETED.
+SKIPPED.
+
+Assignment:
+
+CALLED.
+IN_SERVICE.
+COMPLETED.
+MISSED.
+
+Use the actual implemented state model.
+
+Verify:
+
+- Valid confirmation consumes quota once.
+- Normal check-in preserves consumed quota.
+- Eligible cancellation releases unused
+  quota at most once.
+- Expiry does not reopen closed inventory.
+- Walk-in admission does not consume
+  reservation quota.
+- Claim creates at most one valid live ticket.
+- Call Next creates at most one active
+  assignment per counter and ticket.
+- START requires current authorization.
+- START before the exclusive deadline
+  is valid subject to other invariants.
+- START at or after the deadline is rejected.
+- MISS is repeat-safe.
+- MISS releases counter occupancy.
+- MISS preserves the claimed reservation.
+- MISS preserves original ticket identity.
+- COMPLETE fulfills the reservation once.
+- COMPLETE releases counter occupancy.
+
+Inspect scheduler reconciliation.
+
+Verify scheduler lag does not extend
+the authoritative deadline.
+
+Verify restart does not reset deadlines.
+
+Verify in-service work is not automatically
+completed or reassigned.
+
+Do not implement missed-turn return,
+late recovery or supervisor correction.
+
+## 20. R4 — Audit and observability
+
+Inspect required audit persistence.
+
+Verify applicable records include:
+
+- Actor.
+- Role.
+- Establishment.
+- Action.
+- Target.
+- Relevant state change.
+- Authoritative timestamp.
+- Reason where required.
+- Correlation identifier.
+- Operation identity.
+
+Verify required audit writes participate
+in the same transaction as the mutation.
+
+Inspect audit failure rollback tests.
+
+Verify replay does not duplicate
+business audit effects.
+
+Inspect application logs for:
+
+- Raw passwords.
+- Raw customer credentials.
+- Session cookies.
+- Authorization headers.
+- Encryption keys.
+- Sensitive request payloads.
+- Unnecessary private identifiers.
+
+Verify denied actions and failures
+are represented safely.
+
+Review actuator exposure.
+
+Verify readiness and liveness remain
+distinct during database failure.
+
+Do not claim tamper-proof auditing
+or regulatory compliance.
+
+## 21. R5 — Test quality review
+
+Inspect actual test source and assertions.
+
+Review the historical 43-test baseline.
+
+Verify previous S00, 14A and 14B tests
+were not removed or weakened.
+
+Check:
+
+- Meaningful assertions.
+- Negative authorization cases.
+- Actual database behavior.
+- Transaction separation.
+- Race synchronization.
+- Deterministic clock usage.
+- Deadline boundaries.
+- Audit rollback.
+- Encryption failure rollback.
+- Credential revocation.
+- Idempotency conflict.
+- Restart persistence.
+- Database outage handling.
+
+Inspect test isolation.
+
+Verify real MySQL Testcontainers
+remain in use.
+
+Verify Ryuk is enabled.
+
+Identify disabled tests, ignored tests,
+conditional skips or weakened assertions.
+
+Inspect browser verification scripts.
+
+Verify they exercise actual pages,
+JavaScript and backend behavior rather
+than mocked success responses.
+
+Do not treat test count alone as
+evidence of complete coverage.
+
+## 22. R5 — Coverage gap analysis
+
+Review actual JaCoCo reports.
+
+Historical 14B:
+
+87.51 percent line coverage.
+74.90 percent branch coverage.
+
+Historical 14C:
+
+88.44 percent line coverage.
+73.66 percent branch coverage.
+
+Branch coverage declined by 1.24
+percentage points.
+
+Inspect uncovered branches by class
+and relevant method.
+
+Prioritize uncovered paths involving:
+
+- Authorization denial.
+- Customer credential scope.
+- Revocation.
+- Deadline boundaries.
+- Quota accounting.
+- Transaction rollback.
+- Idempotency conflicts.
+- Database failure.
+- Unsafe error disclosure.
+- Invalid lifecycle transitions.
+
+Distinguish:
+
+- Critical unverified behavior.
+- Existing verification outside JaCoCo.
+- Defensive branches.
+- Framework/generated behavior.
+- Low-risk presentation logic.
+- Approved deferred behavior.
+
+Add focused tests for confirmed
+material verification gaps.
+
+Do not add meaningless tests solely
+to increase a percentage.
+
+Record justified remaining gaps.
+
+Do not confuse FIFO coverage with
+future arrival-aware engine coverage.
+
+## 23. R6 — Integrated browser review
+
+Inspect actual implemented page inventory.
+
+Review:
+
+- Public landing and booking.
+- Availability.
+- Confirmation.
+- Private credential delivery.
+- Private status.
+- Authorized cancellation.
+- Staff login.
+- Receptionist workspace.
+- Assisted booking.
+- Verified arrival.
+- Phone-free walk-in.
+- Private handoff.
+- Counter operator workspace.
+- Applicable supervisor/admin views.
+
+Verify visible actions correspond to
+implemented and authorized behavior.
+
+Inspect:
+
+- Form labels.
+- Validation messages.
+- Keyboard accessibility.
+- Responsive layouts.
+- Status clarity.
+- Safe error presentation.
+- Stale-data indication.
+- Loading behavior.
+- Duplicate submission protection.
+- Session expiry handling.
+
+Verify polling is read-only.
+
+Verify applicable customer polling:
+
+10 seconds by default.
+
+Verify applicable staff polling:
+
+5 seconds by default.
+
+Inspect hidden-page handling, bounded
+backoff, overlapping requests and
+out-of-order response handling.
+
+Verify terminal customer polling stops
+where appropriate.
+
+Verify browser refresh does not repeat
+a business mutation.
+
+Verify no unsupported ETA or guaranteed
+waiting-time claims.
+
+Verify SKIPPED status does not advertise
+unimplemented missed-turn recovery.
+
+Do not introduce major visual redesign.
+
+## 24. R6 — Manual and visual limitations
+
+The accepted 14C report established:
+
+- Actual Chrome 151 execution.
+- Desktop and mobile viewport verification.
+- Real JavaScript execution.
+- Integrated browser journeys.
+
+It did not establish:
+
+- Physical printing.
+- Owner-performed manual visual review.
+
+Inspect printable receipt rendering,
+print-specific styles and authorized
+handoff behavior.
+
+If supported, inspect actual rendered
+pages or sanitized screenshots.
+
+Do not claim a physical printer was used.
+
+Do not claim owner manual review occurred.
+
+Determine whether any remaining manual
+check is an approved mandatory S01 gate.
+
+If mandatory, report the exact owner
+action required before final acceptance.
+
+Otherwise record it as a non-blocking
+limitation with justification.
+
+Do not silently waive mandatory checks.
+
+## 25. Finding classification
+
+Assign a stable review finding ID.
+
+For each confirmed finding, record:
+
+- Finding ID.
+- Severity.
+- Affected requirement.
+- File and line location.
+- Observed behavior.
+- Expected behavior.
+- Reproduction or supporting evidence.
+- Impact.
+- Recommended remediation.
+- Resolution status.
+- Verification evidence.
+
+Severity:
+
+CRITICAL:
+Credential compromise, unauthorized
+privileged access, severe data integrity
+failure or equivalent release-blocking issue.
+
+HIGH:
+Material business invariant, security,
+concurrency, durability or lifecycle failure.
+
+MEDIUM:
+Meaningful correctness, reliability,
+maintainability or usability issue.
+
+LOW:
+Minor non-blocking quality issue.
+
+INFORMATIONAL:
+Observation, recommendation or limitation.
+
+Do not assign severity solely from
+a static scanner label.
+
+Separate confirmed findings from
+unverified hypotheses.
+
+Do not suppress findings because
+the existing test suite passed.
+
+## 26. Authorized remediation rules
+
+The owner authorizes confirmed
+in-scope S01 defect remediation.
+
+Before modifying code:
+
+- Establish the defect.
+- Identify the applicable approved rule.
+- Identify affected components.
+- Define focused regression verification.
+
+Prefer minimal, maintainable fixes.
+
+Preserve accepted authorization policy.
+
+Preserve existing architecture.
+
+Preserve all approved P0 requirements.
+
+Do not add unrelated features.
+
+Do not introduce speculative optimizations.
+
+Do not expand the implementation into
+future slices.
+
+For material policy ambiguity or
+unauthorized architectural changes:
+
+Stop affected work.
+
+Present the exact issue and options.
+
+Request owner approval.
+
+Record before/after evidence for
+each corrected finding.
+
+Do not conceal defects discovered
+during review.
+
+## 27. Verification environment safeguards
+
+Inspect actual Java, Maven and Docker
+configuration before execution.
+
+Previously verified environment:
+
+Java 21.0.12.1.
+Maven 3.9.14.
+Maven Wrapper 3.3.4.
+Docker Desktop context desktop-linux.
+
+Previously verified socket:
+
+unix://${HOME}/.docker/desktop/docker.sock
+
+Previously used:
+
+DOCKER_HOST="unix://${HOME}/.docker/desktop/docker.sock"
+
+TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
+
+Use only if still appropriate.
+
+Verify:
+
+- Docker client/server connectivity.
+- Intended Docker socket.
+- /_ping.
+- /version.
+- Available memory.
+- Available disk.
+- Existing containers and volumes.
+
+Docker Desktop's previous HTTP 500
+root cause remains unresolved.
+
+Run Docker-intensive workloads
+sequentially.
+
+Use bounded execution timeouts.
+
+Do not restart Docker Desktop repeatedly.
+
+Do not prune.
+
+Do not factory-reset.
+
+Do not delete unrelated resources.
+
+If the environment becomes unavailable,
+report the exact blocked verification.
+
+## 28. Mandatory final Maven verification
+
+Inspect the actual final candidate.
+
+Identify and unset the three external
+database overrides used by the existing
+verification configuration.
+
+Do not invent variable names.
+
+Use the verified Java 21 runtime.
+
+Run focused tests for corrected findings.
+
+Then execute:
+
+TZ=UTC ./mvnw -B -ntp clean verify
+
+Use real MySQL Testcontainers.
+
+Keep Ryuk enabled.
+
+Inspect actual Surefire, Failsafe and
+JaCoCo reports.
+
+Record:
+
+- Unit tests.
+- Integration tests.
+- Total tests.
+- Failures.
+- Errors.
+- Skipped tests.
+- Maven duration.
+- Covered/missed/total lines.
+- Covered/missed/total branches.
+- Coverage percentages.
+- FIFO package coverage.
+- Build conclusion.
+
+Do not reuse historical counts as
+new verification results.
+
+Do not skip mandatory tests.
+
+If final product source changes after
+verification, rerun applicable tests
+and final mandatory verification.
+
+Documentation-only evidence updates
+must be distinguished from product
+candidate changes.
+
+## 29. Mandatory final artifact verification
+
+Recover final 14C artifact identities
+from recorded evidence.
+
+Establish the exact Prompt 15 candidate
+artifact provenance.
+
+After successful Maven verification,
+build the final Compose candidate.
+
+Record:
+
+- Host Maven JAR SHA-256.
+- In-container JAR SHA-256.
+- Application image ID.
+- Application image size.
+- Runtime UID:GID.
+- Compose build duration.
+- Packaged Connector/J identity.
+- MySQL image ID and digest.
+- MySQL SQL version.
+- Actual installed server/client
+  package provenance.
+
+Verify the host and container JAR
+checksums match.
+
+Verify Connector/J 26.10.0 remains
+the sole packaged MySQL JDBC driver.
+
+Preserve SEC-01 remediation.
+
+Verify patched MySQL package identity.
+
+Do not infer RPM patch identity
+from SQL version alone.
+
+Inspect packaged frontend assets.
+
+Verify no temporary credentials or
+development secrets were packaged.
+
+Avoid the previously stalled docker cp
+verification approach.
+
+Do not claim byte-for-byte reproducible
+builds unless independently demonstrated.
+
+## 30. Mandatory integrated runtime verification
+
+Reuse the actual 14C browser verification
+approach and existing scripts.
+
+Exercise the final reviewed candidate.
+
+Verify applicable journeys:
+
+A. Anonymous reservation and private
+   credential delivery.
+
+B. Verified reception check-in through
+   Call Next, START and COMPLETE.
+
+C. Phone-free walk-in and service completion.
+
+D. VIEW versus MANAGE cancellation authority.
+
+E. Missed-call reconciliation at the
+   original exclusive two-minute deadline.
+
+F. Authorization failures and conflicts.
+
+G. Same-intent retry after lost response.
+
+H. Application restart durability.
+
+I. Database outage and recovery.
+
+Use actual Chrome execution where
+the previously verified environment
+remains available.
+
+Do not replace actual browser execution
+with mocked HTTP success responses.
+
+Reuse consolidated runtime verification
+rather than duplicating equivalent runs.
+
+Record actual steps and assertions.
+
+Verify the isolated FIFO fixture remains
+explicitly selected.
+
+Verify the full two-minute runtime
+deadline is preserved.
+
+Do not shorten the business deadline
+to accelerate verification.
+
+## 31. Restart and outage verification
+
+Review historical 14A-14C durability
+evidence and execute the final applicable
+runtime checks.
+
+Verify restart preserves:
+
+- Confirmed reservations.
+- Claimed reservations.
+- Waiting tickets.
+- Active assignments.
+- Original call deadlines.
+- In-service work.
+- Durable operation outcomes.
+- Customer authority and revocation.
+- Quota accounting.
+- Required audit.
+
+Verify expired CALLED assignments
+reconcile correctly.
+
+Verify one miss is recorded.
+
+Verify no automatic service completion.
+
+During isolated database outage verify:
+
+Readiness: 503/DOWN.
+Liveness: 200/UP.
+
+Verify authenticated mutation failure
+uses the approved unavailable response.
+
+Preserve the 14B staff session filter
+correction.
+
+Verify no false success or partial
+business effect.
+
+Restore the same verification database.
+
+Verify health recovery.
+
+Verify committed state remains intact.
+
+Verify original operation identity
+can be safely retried.
+
+Do not implement S04 manual-outage
+reconciliation.
+
+## 32. R7 — Publication safety review
+
+Inspect the complete proposed
+publication inventory.
+
+Include tracked and untracked files.
+
+Review:
+
+- Source files.
+- Tests.
+- Migrations.
+- Templates.
+- JavaScript.
+- Configuration.
+- README.
+- AGENTS.md.
+- Planning documents.
+- Challenge evidence.
+- Research files.
+- Verification scripts.
+
+Check for:
+
+- Real passwords.
+- Private credentials.
+- Encryption keys.
+- API tokens.
+- Session values.
+- Personal access tokens.
+- Environment files.
+- Database dumps.
+- Real customer information.
+- Employer confidential information.
+- Machine-specific sensitive data.
+- Generated build outputs.
+- Temporary browser profiles.
+- Unredacted screenshots.
+- Sensitive test logs.
+
+Use appropriate available secret
+inspection methods.
+
+Do not print discovered secret values.
+
+Do not claim a comprehensive security
+scan unless actually executed.
+
+Review .gitignore behavior.
+
+Identify paths that must not be published.
+
+Do not delete unexpected files without
+establishing their ownership and purpose.
+
+If a secret may already exist in
+published history, report it and
+recommend appropriate rotation and
+owner-approved remediation.
+
+Do not rewrite Git history.
+
+## 33. R7 — Documentation review
+
+Review README and applicable
+operating documentation.
+
+Verify instructions match actual code.
+
+Check:
+
+- Java prerequisites.
+- Maven wrapper usage.
+- Docker requirements.
+- Environment variable names.
+- Secure secret generation.
+- Staff bootstrap.
+- Explicit FIFO fixture activation.
+- Actual application entry points.
+- Customer booking workflow.
+- Receptionist workflow.
+- Counter operator workflow.
+- Private credential handling.
+- Missed-call behavior.
+- Safe shutdown.
+- Known limitations.
+
+Verify examples do not contain
+real secrets.
+
+Verify commands do not unnecessarily
+delete persistent volumes.
+
+Verify local startup is reproducible
+from the documented configuration.
+
+Do not claim production deployment.
+
+Do not claim advanced scheduling
+is implemented.
+
+Preserve the synthetic diagnostic
+centre demonstration framing.
+
+Do not claim medical triage capability.
+
+## 34. R7 — Proposed Git publication plan
+
+Prepare a publication plan only.
+
+Do not execute it.
+
+Recommend a coherent commit structure.
+
+Consider whether a single integrated
+S01 commit or multiple independently
+reviewable commits is safer.
+
+For each proposed commit provide:
+
+- Purpose.
+- Proposed commit message.
+- Exact file inventory.
+- Dependency ordering.
+- Verification implications.
+
+Do not fabricate intermediate
+historical commits.
+
+Do not imply each earlier package
+was independently committed.
+
+If splitting commits would create
+non-buildable intermediate states,
+recommend a single coherent commit.
+
+Identify proposed branch push target.
+
+Recommend exact-SHA remote CI
+verification after publication.
+
+Keep merge authorization separate.
+
+Account for the earlier S00
+merge/revert complications.
+
+Do not stage, commit or push.
+
+Do not create a pull request.
+
+Do not merge.
+
+## 35. R8 — Delivery forecast review
+
+Approved S01 allocation:
+
+14A: 25 productive hours.
+14B: 13 productive hours.
+14C: 15 productive hours.
+
+Total: 53 productive hours.
+
+Approved overall risk-bearing forecast:
+
+163 productive hours.
+
+Newly approved Prompt 15 working
+allocation:
+
+4 productive hours.
+
+Do not automatically add or subtract
+this allocation from the approved
+overall forecast.
+
+Reconcile its actual treatment in
+the remaining-work estimate.
+
+Proposed remaining estimate before
+Prompt 15:
+
+Optimistic: 80 productive hours.
+Likely: 110 productive hours.
+Pessimistic: 161 productive hours.
+
+Including Prompt 15:
+
+Optimistic: 2 hours.
+Likely: 4 hours.
+Pessimistic: 7 hours.
+
+Inspect the actual estimate breakdown
+recorded by Prompt 14C.
+
+Do not invent missing per-slice estimates.
+
+Review remaining work for:
+
+- Prompt 15.
+- S01 publication and remote CI.
+- S02.
+- S03.
+- S04.
+- S05.
+- S06.
+- Remaining S00 closeout obligations.
+- Formal challenge-stage closeouts,
+  where not already included.
+
+Identify omissions and double counting.
+
+Do not count planned allocation as
+measured effort.
+
+Do not assume unmeasured human effort
+was zero.
+
+Record observable Codex execution,
+build and test durations separately.
+
+Identify reusable components only
+where actual source supports reuse.
+
+Do not double-count previous savings.
+
+Return revised remaining estimates
+after Prompt 15.
+
+Keep approved allocations unchanged
+unless the owner separately approves
+a revision.
+
+## 36. R8 — Capacity and delivery risks
+
+Submission deadline:
+
+December 31, 2026.
+
+Exact cutoff time and timezone
+remain unconfirmed.
+
+Current owner availability remains
+unconfirmed.
+
+Earlier availability assumptions:
+
+7 gross hours per weekday.
+6 gross hours per weekend day.
+80 percent productive efficiency.
+
+Treat these as historical assumptions,
+not newly confirmed availability.
+
+If calculating remaining capacity:
+
+- Use the actual current date.
+- Count remaining weekdays/weekends.
+- State whether today is included.
+- State whether December 31 is included.
+- Account for unconfirmed cutoff.
+- Separate gross and productive hours.
+- Present assumptions explicitly.
+
+Do not assume the full submission
+day is available.
+
+Do not silently remove approved P0
+requirements to fit capacity.
+
+Identify remaining risks:
+
+- Scheduling engine complexity.
+- Recovery policy complexity.
+- Operational correction complexity.
+- Replay and metric validity.
+- Deployment and TLS.
+- Backup restoration.
+- Remote CI artifact accessibility.
+- Docker Desktop reliability.
+- Unmeasured owner effort.
+
+Recommend contingency actions.
+
+Preserve all mandatory correctness,
+security, audit and release gates.
+
+## 37. S02 readiness assessment
+
+Assess readiness only.
+
+Do not implement S02.
+
+Inspect whether the verified S01
+foundation provides reusable:
+
+- Establishment coordination.
+- Durable operation outcomes.
+- Stable queue identity.
+- Eligibility ordering.
+- Compatible counter model.
+- Active assignment constraints.
+- Audit integration.
+- Pure scheduling boundary.
+- Real MySQL test infrastructure.
+- Browser workspaces.
+
+Identify any confirmed S01 defect
+that would block S02.
+
+Identify future design questions
+requiring owner decisions.
+
+Preserve approved S02 requirements:
+
+- Verified administrative priority.
+- Reservation preference.
+- Protected ordinary precedence.
+- Bounded preferred bypass accounting.
+- Stable eligibility age.
+- Compatibility-aware selection.
+- Coordinated dispatch.
+- Explainable selection reasons.
+- Deterministic shared domain logic.
+
+Do not introduce these capabilities
+during Prompt 15.
+
+Do not create S02 branches or files
+beyond necessary readiness documentation.
+
+## 38. Evidence and historical preservation
+
+Record Official Codex Prompt 15 verbatim.
+
+Update existing Stage 3 evidence:
+
+CODEX_PROMPTS.md
+CODEX_USAGE.md
+DECISION_LOG.md
+STAGE_SUMMARY.md
+
+Update the existing S01 readiness plan.
+
+Record:
+
+- Owner authorization.
+- Initial candidate fingerprint.
+- All 55 original pending paths.
+- R1-R8 review results.
+- Actual source references.
+- Requirements traceability.
+- Confirmed findings.
+- Finding severity.
+- Corrective changes.
+- Actual tests executed.
+- Coverage analysis.
+- Browser verification.
+- Artifact provenance.
+- Restart/outage results.
+- Publication readiness.
+- Remaining limitations.
+- Delivery re-estimation.
+- Final candidate fingerprint.
+- Proposed publication plan.
+
+Preserve historical evidence.
+
+Append new findings and corrections
+rather than rewriting old results.
+
+Record actual Codex model and
+reasoning effort only if observable.
+
+Do not invent usage statistics.
+
+Do not fabricate screenshots.
+
+Do not include private credentials
+in evidence.
+
+## 39. Final acceptance gates
+
+S01 may be declared ready for
+publication authorization only when:
+
+- Repository baseline is verified.
+- Original pending paths are accounted for.
+- Applicable approved requirements
+  are implemented and verified.
+- Approved deferred scope is preserved.
+- No unresolved material policy conflict.
+- No unresolved critical/high finding.
+- No other finding blocks a mandatory
+  acceptance criterion.
+- Security review is complete.
+- Concurrency invariants are verified.
+- Durable idempotency is verified.
+- Required audit is verified.
+- Full final Maven verification passes.
+- Final artifact verification passes.
+- Applicable browser/runtime checks pass.
+- Restart and outage checks pass.
+- Publication inventory is safe.
+- Documentation is accurate.
+- Candidate fingerprint is recorded.
+- Remaining limitations are explicit.
+- Proposed publication plan is complete.
+
+Do not equate a passing build with
+engineering acceptance.
+
+Do not waive mandatory verification.
+
+Do not declare production release
+readiness.
+
+## 40. Final repository safeguards
+
+Verify:
+
+- Active branch remains
+  feature/s01-booking-service-lifecycle.
+- HEAD remains at the approved SHA.
+- Local main remains unchanged.
+- Remote main remains unchanged,
+  subject to actual read-only verification.
+- Both S00 feature refs remain preserved.
+- Original 55 pending paths are accounted for.
+- Any added or modified paths are authorized.
+- Historical evidence is preserved.
+- Research PDF checksum is unchanged.
+- Git index remains empty.
+- All changes remain unstaged.
+- git diff --check passes.
+- No unrelated files modified.
+- No real secrets intended for publication.
+
+Remove temporary verification credentials.
+
+Remove only verified task-owned
+containers and networks where safe.
+
+Preserve existing images and volumes.
+
+Preserve unrelated Expense Tracker
+resources.
+
+Report incomplete cleanup.
+
+Do not use destructive cleanup commands.
+
+## 41. Required primary verdict
+
+Return exactly one primary verdict:
+
+S01_ENGINEERING_ACCEPTED_READY_FOR_PUBLICATION_AUTHORIZATION
+
+S01_ENGINEERING_REVIEW_INCOMPLETE
+
+S01_ENGINEERING_VERIFICATION_BLOCKED
+
+S01_ENGINEERING_REQUIRES_OWNER_DECISION
+
+Use the successful verdict only when
+all mandatory S01 acceptance gates
+are satisfied.
+
+A recommendation to publish is not
+authorization to publish.
+
+If mandatory owner-side verification
+remains, do not select the successful
+verdict prematurely.
+
+## 42. Required final execution report
+
+A. Executive summary and primary verdict.
+
+B. Initial repository baseline.
+
+C. Original 55-path review inventory.
+
+D. Initial and final candidate fingerprints.
+
+E. Requirements and acceptance traceability.
+
+F. Architecture and maintainability review.
+
+G. Persistence and migration review.
+
+H. Authorization and credential security.
+
+I. Browser security and usability review.
+
+J. Concurrency and transaction review.
+
+K. Idempotency and lifecycle review.
+
+L. Audit and observability review.
+
+M. Confirmed findings by severity.
+
+N. Corrective changes and regression evidence.
+
+O. Coverage gap analysis.
+
+P. Final Maven verification.
+
+Q. Final artifact provenance.
+
+R. Actual browser and runtime verification.
+
+S. Restart and database outage verification.
+
+T. Publication safety review.
+
+U. Proposed commit and publication plan.
+
+V. Documentation and challenge evidence.
+
+W. Measured effort and revised estimates.
+
+X. S02 readiness assessment.
+
+Y. Final repository state.
+
+Z. Remaining limitations and recommended
+   next owner authorization.
+
+Include actual file paths and line
+references for material findings.
+
+Include actual commands, test counts,
+coverage counters, artifact identities
+and measured execution durations.
+
+Distinguish:
+
+- Historical verification.
+- Newly executed verification.
+- Confirmed findings.
+- Resolved findings.
+- Open limitations.
+- Approved deferred requirements.
+
+Do not claim independent verification
+of evidence that could not be inspected.
+
+## 43. Mandatory stop condition
+
+Do not stage.
+Do not commit.
+Do not push.
+Do not merge.
+Do not rebase.
+Do not force-push.
+Do not create a pull request.
+Do not create or switch branches.
+Do not modify main.
+Do not deploy.
+Do not implement S02-S06.
+Do not begin another official prompt.
+
+Stop after completing the authorized
+engineering review, in-scope defect
+remediation, mandatory verification,
+documentation and execution report.
+
+Await separate owner authorization
+for actual Git publication.
+```
+
+## Official Prompt 16A · Controlled S01 publication and CI verification
+
+````text
+# Official Codex Prompt 16A — Controlled S01 Publication and CI Verification
+
+## 1. Objective and owner authorization
+
+Publish the complete, engineering-accepted S01 implementation as one coherent Git commit, verify its remote identity, and inspect mandatory GitHub Actions CI evidence against the exact published commit SHA.
+
+Owner authorization:
+
+"I accept the Prompt 15 final S01 engineering acceptance report and the proposed single-commit publication plan. I authorize Official Codex Prompt 16A — Controlled S01 Publication and CI Verification, with the approved one-hour productive working allocation. Verify the final reviewed candidate fingerprint and exact 55-path publication inventory on feature/s01-booking-service-lifecycle. Stage only the approved candidate, create one commit with message 'feat: implement verified S01 booking and service lifecycle', push only to origin/feature/s01-booking-service-lifecycle, and verify remote identity and mandatory CI against the exact commit SHA. Preserve main, both S00 references, all approved P0 requirements, historical evidence and the approved delivery plan. Record actual effort and report any CI evidence limitations without automatically waiving them. Do not modify reviewed product source, create a pull request, merge, rebase, force-push, deploy or begin S02-S06 without separate approval."
+
+## 2. Source of truth
+
+Before taking any mutating Git action, inspect:
+
+- AGENTS.md and applicable repository instructions.
+- Approved Stage 1 and Stage 2 specifications.
+- S01 implementation and readiness planning documents.
+- Package 14A, 14A.1, 14B, 14C and Prompt 15 execution evidence.
+- Final Prompt 15 candidate fingerprints and exact 55-path publication inventory.
+- Stage 03 evidence documents under evidence/03-build/.
+- Existing GitHub Actions workflow definitions.
+- Historical S00 publication, CI accessibility and reconciliation evidence.
+
+Use the actual repository documents as the authoritative source. Do not reconstruct missing fingerprints or inventory entries from assumptions.
+
+If required source evidence is missing, inconsistent or insufficient to establish candidate identity, stop before staging and report the discrepancy.
+
+## 3. Approved delivery baseline
+
+Preserve the following owner-approved planning decisions:
+
+- Six gross hours available daily.
+- 80% assumed productive efficiency.
+- 115.2 productive hours available from December 6 through December 29, 2026.
+- Provisional remaining forecast: 80 / 109 / 160 productive hours, optimistic / likely / pessimistic.
+- Likely implementation contingency: 6.2 hours.
+- December 30–31 reserved for submission and contingency.
+- Prompt 16A working allocation: one productive hour.
+- Approved S01 implementation allocation: 53 hours, unchanged.
+- Approved overall forecast: 163 hours, unchanged.
+- All approved P0 requirements and mandatory verification gates preserved.
+- P1 and P2 implementation remains deferred.
+- Adopt shorter source-referenced prompts and smaller verified Git checkpoints for subsequent implementation.
+
+Track actual human productive effort, Codex execution duration and infrastructure waiting time separately. If human effort cannot be measured, report it as unmeasured.
+
+Do not automatically change approved allocations or remove requirements.
+
+## 4. Repository preflight
+
+Expected repository:
+
+- Repository: QueueNexus
+- Remote: https://github.com/shailesh3007/queuenexus
+- Active branch: feature/s01-booking-service-lifecycle
+- HEAD: e098b3c7367500b9e9a5fed20fecf8ceb19d6f67
+- Local main: e098b3c7367500b9e9a5fed20fecf8ceb19d6f67
+- Remote main: e098b3c7367500b9e9a5fed20fecf8ceb19d6f67
+- Pending reviewed paths: 55
+- Git index: empty
+
+Preserve both historical S00 feature references:
+
+- Local S00 feature SHA: 8dcd22ac81fca232488b026f3acc7374cca1b931
+- Remote S00 feature SHA: d7d3e353ce02088796e445c0b7995d0ea38603be
+
+Verify the actual reference names from repository evidence.
+
+Preserve the historical research PDF and verify its recorded SHA-256:
+
+d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98
+
+Verify:
+
+- Current branch, HEAD and working-tree status.
+- Empty index.
+- Local and actual remote main identities.
+- Remote origin identity.
+- Local and remote S00 references.
+- Remote S01 branch existence and ancestry, if present.
+- Historical evidence preservation.
+- Exact pending-path inventory.
+- git diff --check.
+
+Use read-only remote inspection where practical.
+
+Do not expose credentials embedded in Git configuration or authentication output.
+
+If the remote S01 branch has unexpected history, stop before committing or pushing. Do not reconcile it through an unauthorized merge, rebase, reset or force-push.
+
+## 5. Verify the engineering-accepted candidate
+
+Recover the final Prompt 15 candidate manifest and compare all reviewed paths, including untracked files.
+
+The accepted baseline is:
+
+- 44 automated tests passed.
+- 7 unit tests and 37 real MySQL integration tests.
+- Zero failures, errors or skips.
+- JaCoCo lines: 1,295 / 1,443, 89.74%.
+- JaCoCo branches: 404 / 544, 74.26%.
+- Pure FIFO package: 10/10 lines and 12/12 branches.
+- Chrome 151 and isolated Compose verification passed.
+- Restart, missed-call deadline and database outage verification passed.
+- No unresolved critical or high findings.
+- P15-01 shared HTML/JSON status rate-limit correction included.
+
+Historical verified artifact identities:
+
+JAR SHA-256:
+
+4026c954a657ebc01460bfcdba1019a892272339154d3f2bdee9e367a837eee4
+
+Application image:
+
+sha256:0516f281a3dd1900bd070dbacddb78c76bafb81510c7fcd94df47a61e74a2b69
+
+Additional baseline:
+
+- Sole packaged MySQL Connector/J: 26.10.0.
+- MySQL SQL version: 8.4.13.
+- Patched server and client RPM: 8.4.13.1.
+- Runtime UID:GID: 10001:10001.
+
+These are historical local verification results, not evidence of a new CI execution.
+
+Inspect the exact candidate for:
+
+- Unexpected changes since Prompt 15.
+- Missing reviewed files.
+- Credentials, private delivery material, encryption keys, authentication tokens or sensitive logs.
+- Generated build artifacts, temporary browser files, local environment files and unrelated project resources.
+- Accidental confidential or employer-owned material.
+- Unapproved scope expansion.
+- Historical evidence modification or deletion.
+
+Do not modify reviewed product source.
+
+If candidate identity cannot be established or a confirmed publication-blocking defect is discovered, stop and request separate remediation authorization.
+
+Do not repeat expensive local verification merely to duplicate the accepted Prompt 15 evidence. If a specific integrity concern requires additional verification, explain the concern and perform only authorized, non-mutating checks. A material candidate change requires renewed engineering acceptance.
+
+## 6. Evidence handling and exact inventory
+
+Preserve the accepted 55-path publication inventory.
+
+Record this prompt and the owner authorization in the established Stage 03 evidence structure where doing so can be accomplished within the already reviewed evidence paths.
+
+Any pre-commit evidence-only additions must:
+
+- Be append-only with respect to historical evidence.
+- Be explicitly identified as Prompt 16A publication metadata.
+- Remain within the approved 55-path inventory.
+- Preserve the accepted product, test and configuration fingerprints.
+- Be separately inspected before staging.
+- Contain no invented commit SHA, remote result or CI outcome.
+
+Report the original Prompt 15 fingerprints and any authorized evidence-only fingerprint differences separately.
+
+If recording evidence would require an additional path or an unapproved modification, do not silently expand the inventory.
+
+Post-commit publication and CI results cannot be included retrospectively in the same immutable commit. Record them in the execution report and identify any pending evidence-only documentation for subsequent owner authorization.
+
+Do not amend the commit or create a second commit.
+
+## 7. Controlled staging and commit
+
+Only after successful preflight and candidate integrity verification:
+
+1. Stage the exact reviewed 55-path inventory explicitly.
+2. Do not use unrestricted git add commands.
+3. Verify the staged inventory, staged diff, staged fingerprints and git diff --cached --check.
+4. Confirm no unrelated or unexpected content is staged.
+5. Confirm no reviewed product, test or configuration content differs from the accepted candidate.
+6. Confirm the branch and parent SHA remain correct.
+7. Create exactly one commit with the following message:
+
+feat: implement verified S01 booking and service lifecycle
+
+Do not bypass Git hooks or signing requirements.
+
+Record:
+
+- Commit SHA.
+- Tree SHA.
+- Parent SHA.
+- Commit message.
+- Exact committed-path inventory.
+- Change statistics.
+- Post-commit working-tree and index state.
+
+Verify that the commit parent is the approved S00 main baseline and that the committed tree matches the approved candidate plus any explicitly permitted evidence-only additions.
+
+If commit creation fails, report the actual repository state. Do not discard changes or perform unauthorized cleanup.
+
+## 8. Controlled feature-branch publication
+
+Before pushing, recheck the actual remote main and S01 branch state.
+
+Push only the authorized branch using an explicit destination:
+
+git push -u origin feature/s01-booking-service-lifecycle:refs/heads/feature/s01-booking-service-lifecycle
+
+Never push main, other branches or tags.
+
+Do not force-push.
+
+After the push, independently verify:
+
+- Remote S01 branch points to the exact new commit SHA.
+- Local and remote main remain unchanged.
+- Both S00 feature references remain unchanged.
+- Local HEAD remains on the authorized S01 branch.
+- No unexpected pull request, merge or repository mutation was performed by this execution.
+
+If push authentication or network access fails, preserve the local commit and report the blocker. Do not expose credentials or attempt unauthorized authentication workarounds.
+
+## 9. Exact-SHA GitHub Actions verification
+
+Inspect the committed workflow configuration and identify:
+
+- Applicable workflow triggers.
+- Mandatory jobs and checks.
+- Required Maven verification commands.
+- Real MySQL integration-test configuration.
+- Artifact publication steps.
+- Any workflow conditions that could skip required verification.
+
+Locate the workflow run associated with the exact newly published commit SHA.
+
+Do not treat a previous S00 run, another branch, a different SHA or a historical local result as current S01 CI evidence.
+
+For each applicable mandatory workflow, record:
+
+- Workflow name.
+- Run ID and attempt.
+- Run URL.
+- Trigger event.
+- Head branch and exact head SHA.
+- Job names and conclusions.
+- Mandatory verification steps and conclusions.
+- Artifact names and IDs.
+- Available test counts, failures, errors and skips.
+- Available coverage and dependency evidence.
+- Any required evidence that cannot be inspected.
+
+Verify accessible logs and artifacts rather than relying exclusively on a green workflow conclusion.
+
+Where applicable, confirm the mandatory real MySQL Maven verification actually executed and was not skipped.
+
+Distinguish:
+
+- Locally verified Prompt 15 evidence.
+- Remote workflow and job metadata.
+- Independently inspected remote logs and artifacts.
+- Unavailable or unverified remote evidence.
+
+Do not assume CI artifacts are byte-identical to the historical local JAR or image.
+
+If CI requires a pull request to run, report that trigger constraint. Do not create a pull request.
+
+If logs or artifact downloads are inaccessible, record the exact failure and any independently verified metadata. Do not automatically apply the earlier S00 evidence exception.
+
+Use bounded CI polling. Record waiting time separately and report pending CI if it does not finish within a reasonable execution window.
+
+Do not modify workflows, rerun failed workflows or repair CI without separate authorization.
+
+## 10. Final safeguards
+
+Before concluding, verify and report:
+
+- Final active branch and HEAD.
+- Local main and actual remote main.
+- Local and remote S00 references.
+- Actual remote S01 feature SHA.
+- Commit count created by this execution.
+- Index and working-tree status.
+- Research PDF checksum.
+- Historical evidence preservation.
+- Approved P0 scope preservation.
+- No unauthorized source changes.
+- No unauthorized PR, merge, rebase, force-push, deployment or S02–S06 implementation.
+
+Preserve all existing Docker resources and unrelated Expense Tracker resources. This publication task does not authorize Docker cleanup or new runtime infrastructure.
+
+## 11. Effort and remaining forecast
+
+Report:
+
+- Approved allocation: one productive hour.
+- Actual human productive effort, if measurable.
+- Codex execution duration.
+- CI and infrastructure waiting time.
+- Remaining publication or integration obligations.
+- Any variance and its cause.
+
+Review the provisional 80 / 109 / 160-hour remaining forecast.
+
+Reconcile the estimate against actual remaining work, including:
+
+- S01 integration and post-integration verification.
+- Outstanding S00 closeout obligations, if any.
+- S02–S06.
+- Formal challenge-stage closeouts.
+- Release, deployment and submission requirements.
+
+Do not simply subtract one hour from all forecast scenarios without checking their underlying work breakdown.
+
+Preserve the approved 53-hour S01 allocation and 163-hour overall forecast.
+
+Any revised estimate is a proposal requiring owner approval.
+
+## 12. Required final report
+
+Return a concise, evidence-based report with these sections:
+
+A. Executive verdict.
+
+B. Preflight and accepted candidate integrity.
+
+C. Exact 55-path inventory and staged-content verification.
+
+D. Publication safety and evidence-only changes, if any.
+
+E. Commit SHA, tree SHA, parent SHA and commit statistics.
+
+F. Push result and independently verified remote identity.
+
+G. Exact-SHA CI workflow, job and artifact evidence.
+
+H. Historical local evidence versus newly verified remote evidence.
+
+I. Final repository safeguards and unchanged references.
+
+J. Actual effort, remaining obligations and proposed forecast.
+
+K. Blockers, limitations and required owner decisions.
+
+L. Recommended next authorization.
+
+Provide exact source references, commands, fingerprints, run URLs and artifact identifiers where available.
+
+Select exactly one final verdict:
+
+- S01_PUBLISHED_AND_CI_VERIFIED
+- S01_PUBLISHED_CI_EVIDENCE_LIMITED
+- S01_PUBLISHED_CI_FAILED
+- S01_PUBLISHED_CI_PENDING
+- S01_PUBLICATION_BLOCKED
+- S01_PUBLICATION_REQUIRES_OWNER_DECISION
+
+Use S01_PUBLISHED_AND_CI_VERIFIED only when publication, remote commit identity and all applicable mandatory CI evidence have been verified.
+
+A successful push alone is not sufficient.
+
+## 13. Stop condition
+
+Stop after the authorized publication and CI verification attempt.
+
+Do not:
+
+- Modify reviewed product source.
+- Create additional commits or amend the authorized commit.
+- Create a pull request.
+- Merge into main.
+- Rebase, reset or force-push.
+- Deploy or create a release.
+- Begin Prompt 16B.
+- Implement S02–S06.
+- Waive missing CI evidence.
+- Change approved allocations or P0 requirements.
+
+Request separate owner authorization for the next action.
+
+End of Official Codex Prompt 16A.
+````

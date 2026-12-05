@@ -49,3 +49,53 @@ Final review ran `git diff --check`, wrapper shell syntax validation, Compose co
 - Ran Maven `help:effective-pom`, `dependency:tree` and `TZ=UTC ./mvnw -B -ntp clean verify` with Java 21, Docker Desktop and all three external integration database overrides unset. Reviewed test and coverage reports and checked JAR hashes in the host build and the preserved app image. Checked MySQL image provenance and package ownership. The populated upgrade and operational results are retained from Prompt 12A.1.
 - Reviewed a 52-path pre-staging allowlist. The reviewed state contains S00 implementation, SEC-01, documentation and evidence. The index was empty at review. Commit, push and remote CI outcomes belong in the post-publication execution report.
 - The initial staged whitespace check flagged the Windows Maven Wrapper's CRLF endings. Verified the full staged diff with the ordinary whitespace rules for all other files and with `cr-at-eol` for `mvnw.cmd`. The Windows wrapper bytes were preserved.
+
+## Official Prompt 12C · December 5, 2026
+
+- The owner approved temporary S00 CI deferral and stacked planning, with mandatory CI before integration. Recorded the verbatim prompt from the session. Used read-only Git refs, GitHub REST PR, run, job and annotation endpoints, and local inspection of committed implementation, reports and design documents. The exact model identifier and productive effort were unavailable.
+- Verified PR #1, both failed pre-execution runs and their billing annotations. Preserved owner-reported billing/support details with attribution. Prepared the requirement-traceable schema, command, credentials, test and effort proposal in the planning tree.
+- Retained existing local S00 evidence on the exact commit. No application code, migration, test source, CI, dependency, approved scope or delivery baseline changed. No tests reran. The five planning/evidence paths remain unstaged and uncommitted for carry-forward upon separate S01 authorization.
+
+## Official Prompt 12D · December 5, 2026
+
+- Recorded Prompt 12D verbatim and reconciled the approved owner decisions into the uncommitted S01 plan. Used read-only Git and remote refs, local source and design inspection, and arithmetic checks of capacity, work packages and calendar. The exact model identifier and actual productive effort were unavailable.
+- Cross-checked S00 reuse against the transaction, clock, configuration, staff, template, Maven, Compose and real-MySQL test code. Estimated savings only in repeated presentation, fixture setup and evidence recopies. Left application, migrations, tests, dependency and hosting configuration untouched. No test or CI run was triggered.
+
+## Official Prompt 13R · S00 repository reconciliation
+
+- Recovered and recorded verbatim Prompts 12B.1, 12B.2 and 13R. Used local Git inspection and checksums, GitHub's read-only PR, commit, comparison, run-attempt, job and artifact metadata, and git ls-remote. The exact model identifier and reasoning effort were unavailable.
+- Confirmed the PR #1 merge, revert and restoration timeline, exact tree equivalence, five successful verify jobs and report uploads. Attempted artifact and job log access and recorded the HTTP limitations. No workflow was rerun and no local tests were repeated.
+- Fetched only the verified commit object with no ref mapping or FETCH_HEAD write. After checking that main was not checked out, validating the old-main and S00 ancestors, and reconfirming remote main, advanced local main by a compare-and-swap ref update. Verified all five pending file hashes before appending evidence. No branch switch, staging, commit, or push occurred.
+
+## Official Prompt 14A · booking and secure customer authority
+
+- Recovered the exact owner prompt from the available session message and checked the appended body. Inspected Git, local instructions, approved decisions and design contracts, S00 source, and operational evidence. Queried live GitHub refs read-only. The exact model identifier, reasoning effort and active human effort were unavailable.
+- Created the authorized S01 branch at restored main after checking tree equality and the five pending file hashes, then verified the hashes again. Implemented and reviewed additive SQL, Java and local setup documentation. No dependency, workflow, V1 or V2 migration changed.
+- Used Java 21, Maven Wrapper with Docker Desktop, real MySQL Testcontainers and Ryuk, Surefire, Failsafe and JaCoCo. Used isolated Compose resources, loopback HTTP, staff login, restart, database stop/start and archive inspection to verify the runnable artifact. A first integration run reached MySQL but could not create the audit failure trigger with the non-admin test user. Replaced that fixture with an isolated CHECK failure to exercise genuine database rollback. A later test compilation exposed ambiguous Java generic inference in a unit assertion. Assigned the result to a typed local variable and reran verification.
+- Retained verified source and test activities separately from wait time, including the Maven build duration and Docker verification elapsed time shown in the stage summary. No remote CI run was initiated for the uncommitted changes.
+
+## Official Prompt 14A.1 · Verification resumption
+
+- Checked the 26 pending paths, recorded their entry hashes, compared live Git refs, and recorded the prompt verbatim. Used the shell, Git, Java, Maven Wrapper, real MySQL Testcontainers with Ryuk, JaCoCo XML, JDBC archive inspection, and sequential Docker Compose with loopback HTTP and isolated database queries. Exact deployed model and active human effort were unavailable.
+- Independently confirmed the reported Docker recovery, then inspected labels and removed only the two stopped 14A containers and their empty network. Preserved all pre-existing images and volumes. The earlier HTTP 500 and root-cause limitation remain historical evidence.
+- Reconciled P-06, the lifecycle, API, security matrix and S01-D02. Production application, schema and authorization code were unchanged. Extended integration assertions for operator denial, establishment scope, multi-role replay, revoked role replay and lack of private access with the public booking reference.
+
+## Official Prompt 14B · Service lifecycle
+
+- Inspected the pending 14A worktree, product baseline, policy, role matrix, lifecycle, locking, storage, API and tests. Independently queried GitHub refs. Captured all 26 entry paths with Git status and SHA-256 before source edits. Appended the supplied prompt, including the ending supplied in the chat beyond the local transcript cutoff.
+- Used the shell, Git, Java 21, Maven Wrapper, Spring/JDBC, MySQL Testcontainers with Ryuk, Docker Desktop Compose, HTTP and SQL probes, artifact hashing and JaCoCo XML. Used deterministic domain input and integration clocks and actual runtime call grace. Exact deployed Codex model, reasoning effort and human active effort were unavailable.
+- Extended the existing booking suite to preserve prior assertions and exercise populated upgrade, concurrency, audit faults, scope, durable replay and restart. Applied V4 only, without modifying V1–V3. Ran focused FIFO tests, then full Maven runs before Compose.
+
+## Official Prompt 14C · Integrated browser interfaces
+
+- The owner accepted the final 14B report and authorized local 14C implementation and verification. Inspected the 38 pending paths, recorded the entry manifest and live refs, and read the approved interfaces, authorization, delivery and test contracts. Recorded the supplied 40-section prompt, including the tail provided beyond the local transcript cutoff.
+- Implemented Thymeleaf and local Bootstrap pages, a same-origin vanilla-JavaScript client, and scoped read projections over the verified booking and queue command services. Used the shell, Git, Java/Maven, real MySQL Testcontainers, reports, Docker Desktop and installed Chrome through its local DevTools protocol. No browser dependency was added. Exact model, reasoning setting and active human effort were unavailable.
+- Actual browser execution identified the absence of a CSP connection directive. Added only same-origin connection permission, retaining local-only scripts, frame denial and existing CSRF controls. Reran the required Maven gate before image verification.
+- The final Chrome run exercised real page actions, JavaScript, private receipts, same-key recovery after a lost response, a full call deadline, application restart, and isolated database outage and recovery. The browser harness needed a longer observation window for the original two-minute deadline. No timing rules changed. Removed temporary verification credentials and browser profiles after the run.
+
+## Official Prompt 15 · Final engineering acceptance and publication review
+
+- The owner authorized consolidated review and in-scope remediation on the existing S01 branch with four productive hours allocated. Reviewed source and contracts, captured the 55-path entry manifest and used read-only GitHub ref lookup. Recorded the supplied 43-section prompt. Exact model identifier, reasoning setting and active human effort were unavailable.
+- Inspected the web security filters, P-05 status request budget, private page and REST adapters, MySQL state and command boundary, test source and disposable browser harness. Found missing HTML enforcement of the shared request budget and added a role-neutral cross-surface regression with real MySQL.
+- Ran a focused Maven verification and then the clean full regression using Java 21, real MySQL Testcontainers and Ryuk. Used JaCoCo, archive comparison and local Docker and Chrome verification for the reviewed artifact.
+- The final real Chrome/Compose run passed booking, scope, service and same-key replay journeys, and added exact restart snapshots and network capture of repeat-safe recovery after database outage. Compared the local and running JAR hashes and checked MySQL package provenance. Removed the task-owned containers, network, browser profile and verification credentials with baseline resources preserved.

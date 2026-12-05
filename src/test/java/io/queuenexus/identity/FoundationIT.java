@@ -85,7 +85,12 @@ class FoundationIT {
                 where table_schema = database() and engine = 'InnoDB'
                 """, String.class)).containsExactlyInAnyOrder(
                 "establishment", "est_coordination", "service", "counter", "counter_service",
-                "staff_account", "staff_role", "staff_counter", "business_audit", "flyway_schema_history");
+                "staff_account", "staff_role", "staff_counter", "business_audit", "flyway_schema_history",
+                "operating_session", "staffed_interval", "session_service", "booking_inventory",
+                "anonymous_context", "replacement_chain", "sequence_cursor", "reservation", "quota_movement",
+                "customer_credential", "context_grant", "operation_outcome", "credential_nonce_cursor",
+                "credential_delivery", "credential_delivery_grant", "display_issue", "ticket",
+                "eligibility_episode", "claim_attempt", "dispatch_record", "assignment");
         assertThat(jdbc.queryForObject("select count(*) from establishment where code='DEMO'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from service where code='registration'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from counter where code='c1'", Integer.class)).isZero();

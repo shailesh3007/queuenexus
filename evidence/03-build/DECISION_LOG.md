@@ -77,3 +77,60 @@ For the November server rows below, Oracle lists the unpatched 8.4.0–8.4.13 bu
 ## Prompt 12B · Publication review
 
 The owner accepted SEC-01 local verification closure and approved one S00 implementation commit plus publication of the feature branch. Confirmed the Connector/J 26.10.0 runtime override and packaging, reviewed the cited advisory dispositions again on December 5, 2026, and checked the official MySQL registry manifest against the previously tested patched server and client. No new material publication blocker was found. The shallow health exposure and Flyway warning remain documented residual risks. Deployment image provenance, production TLS, backup restoration and broader package security review remain release gates. [Oracle July advisory](https://www.oracle.com/security-alerts/cpujul2026.html) · [MySQL November patch](https://dev.mysql.com/doc/relnotes/mysql/8.4/en/news-8-4-13-1.html) · [Spring Boot advisory](https://spring.io/security/cve-2026-59413/)
+
+## Prompt 12C · Deferral and stack
+
+| Decision | Disposition |
+| --- | --- |
+| Temporary CI deferral | The owner accepted S00 and SEC-01 locally and reports a support ticket. Both GitHub workflow jobs failed before any step with the billing-lock annotation. The automated push failure from Prompt 12B remains historical. The current exact remote feature SHA and open PR were independently verified. CI remains mandatory before integration. Require separate authorization for rerun and integration. |
+| Stacked development | Base a future S01 branch on the exact S00 SHA after explicit implementation approval. Preserve the published S00 branch and PR, and prefer ancestry-preserving eventual integration if repository policy permits. Inspect actual history after integration and obtain separate approval for any required reconciliation. |
+| Planning proposal | Keep P0, baseline and December 31 deadline. Seek owner confirmation of the minimum MISS boundary, assisted credential handoff, isolated FIFO fixture and a feasible allocation/calendar. [Readiness plan](../../docs/planning/S01_READINESS_PLAN.md) |
+
+## Prompt 12D · S01 decisions and effort optimization
+
+- **S01-D01 approved.** Include minimum audited and repeat-safe MISS in S01, with the two-minute exclusive start boundary. Atomically mark the assignment MISSED and ticket SKIPPED and release occupancy. Preserve the CLAIMED reservation, original identities, quota and authorization. Return and preferential recovery remain S03.
+- **S01-D02 approved.** Include verified private credential handoff for receptionist-assisted booking. Preserve separate status and management credentials, secure temporary delivery, current-authority replay, and phone-free access. Receipt presentation is proposed in the readiness plan. Customer accounts, mandatory OTP and mobile numbers remain outside this flow.
+- **S01-D03 approved.** Use an isolated FIFO fixture and reusable pure Java evaluation, while preserving eligibility, compatibility, atomicity, reasons, audit and the final advanced policy.
+- **S01-D04 optimization approach approved.** Keep the original work-hour assumptions and all mandatory gates. Optimize only duplicated work and separate implementation into gated 14A/14B/14C packages. The 53-hour S01 and 163-hour remaining allocations are proposals; the upper bound is 144.8 productive hours. Separate allocation and implementation approvals are still required. [Current plan](../../docs/planning/S01_READINESS_PLAN.md)
+
+## Prompt 13R · Restored baseline accepted for local reconciliation
+
+The authorized restored main revision has the exact approved S00 tree and retains S00 ancestry. Five remotely observed successful Maven verification steps satisfy the execution gate for this ref synchronization. Archive contents remain uninspected and remote test totals and coverage remain unreported. No new material security blocker was observed from the unchanged tree and available metadata. The locally checked-out S00 branch and pending plan were preserved. Use the restored main SHA, rather than the remote S00 feature tip with the reverted tree, for future S01 branch preparation after separate owner approval. Preserve SEC-01 residual risks, release verification, and the approved S01 decisions and pending allocation. [Exact reconciliation evidence](STAGE_SUMMARY.md#prompt-13r--s00-restored-and-local-main-reconciled)
+
+## Prompt 14A · S01-D04 allocation and booking boundary
+
+- The owner approved 25/13/15 productive hours for 14A/14B/14C, 53 total, and the 163-hour risk-bearing forecast. The December 31 deadline, prior 144.8-hour ceiling, 18.2-hour shortfall and all P0 IDs remain in the planning record. Re-estimate after each package. Authorization covers 14A and the verified-main branch transition.
+- BOOK requires an anonymous browser context or current scoped reception authority. The approved API and role matrix give supervisors operational viewing and verified recovery, with no implicit BOOK grant. A dual-role supervisor can use BOOK as a receptionist. The handoff uses the same booking command and quota. It is bound to the originating staff actor, operation key and verified recipient reference. Any paper print or screen handling belongs to the local operator.
+- Booking cutoff controls new sales. The approved unclaimed cancellation remains valid before the original claim deadline, and an after-cutoff release cannot reopen inventory. Expiry is logically effective at the original deadline and independently reconciled. Later recovery and booking-replacement workflows remain assigned to their approved slice.
+- Use whole-unit staffed capacity checks for the nested C1/C2 compatibility fixture, with the 60/30/10 planning shares intact. Keep ordered internal booking sequences and separately generated opaque booking references. This package leaves live policy and dispatch untouched.
+- Persist immutable outcomes and one-time quota movements with audit, and guard the separate nonce allocations across rollback. Keys and restored counter state require the operational controls in the security design. Keep the accepted SEC-01 disposition and remaining release gates. [Security design](../../docs/design/SECURITY_DESIGN.md) · [14A traceability](../../docs/planning/S01_READINESS_PLAN.md#prompt-14a--implementation-checkpoint)
+
+## Prompt 14A.1 · Assisted BOOK role boundary
+
+The prompt raised supervisor-only assisted booking and conditioned the expected result on P-06. P-06 assigns ordinary booking creation to receptionists and limits supervisors to approved booking exceptions in this area. The lifecycle, API and security matrix specify reception for ordinary BOOK and scoped operational viewing for a supervisor. S01-D02 supplies the receptionist's private handoff and does not define ordinary BOOK as a supervisor exception. A supervisor with an explicitly assigned receptionist role may book and replay while that authority is current. A supervisor-only grant for ordinary assisted BOOK requires a separate policy decision covering initial issuance and replay. [P-06](../../docs/planning/APPROVED_REMAINING_DECISIONS.md#p-06--roles-configuration-and-audit) · [API contract](../../docs/design/API_CONTRACT.md) · [Security matrix](../../docs/design/SECURITY_DESIGN.md#identity-and-authorization)
+
+## Prompt 14B · S01-D01 and S01-D03
+
+- The owner accepted 14A.1, including the ordinary assisted BOOK role boundary, and authorized implementation and verification of 14B on the existing S01 branch with 13 allocated productive hours.
+- Use the approved local FIFO policy only after explicit fixture selection. Retain ARRIVAL_AWARE_FAIR as configured by S00. An unsupported policy cannot silently fall back to FIFO. Dispatch stores the policy decision and reason for selections and no-selection outcomes.
+- Staff attest physical presence. Reception owns CLAIM and WALK, scoped reception/operators own CALL, and the assigned counter operator owns START/COMPLETE. Supervisor and administrator authority grant no normal operational role. Only the internal system job owns MISS in 14B.
+- Walk-ins receive an optional printable, no-store handoff carrying an exact VIEW credential through existing encrypted delivery. A claim uses the linked reservation authority. Neither ticket number nor reservation reference grants private access.
+- MISS preserves the claimed booking, consumed quota, and display, ticket and assignment identities. Counter closure already present in the current model prevents automatic miss classification. Recovery, disruption commands, and the integrated UI remain in their approved later packages. [B1–B8 checklist](../../docs/planning/S01_READINESS_PLAN.md#prompt-14b--implementation-checklist)
+- The first accepted-date runtime run exposed a 500 on an authenticated staff mutation during the isolated database outage. Normalize Spring transaction creation failure in StaffSessionFilter to the existing 503/no-store authorization response. Preserve the current staff session for recovery and stop the command before dispatch on failed verification.
+
+## Prompt 14C · S01 browser integration
+
+- The owner accepted 14B and authorized 14C on the existing branch at a 15-hour working allocation. Preserve approved P0 scope, the 53-hour S01 allocation and the 163-hour overall forecast. Prompt 15 and later slices remain separate.
+- Use local Thymeleaf, Bootstrap and a vanilla-JavaScript client. Mutations use the existing APIs and commands. Scoped query projections support exact private visit details, receptionist reference lookup, and authorized counter reads. Supervisors have counter oversight, and the administrator keeps the existing read-only configuration page. S04-04 remains responsible for expanded audit and administration.
+- Extend the credential exchange acknowledgment with the authorized visit identifier. Scope the HttpOnly customer cookie to the app root for private MVC checks and remove the prior API-path cookie on context renewal. VIEW and MANAGE still use the original authorization and cancellation commands.
+- Preserve the accepted FIFO fixture mechanism and the original two-minute deadline. Browser actions retain their UUIDv4 key for uncertain requests, while polling performs read-only requests. [C1–C8 checklist](../../docs/planning/S01_READINESS_PLAN.md#prompt-14c--browser-implementation-checklist)
+- Actual browser execution required an explicit same-origin connection directive under the existing CSP. The final Chrome run validated it with the existing local assets, CSRF protection and private status rules.
+- The local Package 14C verification checkpoint passed. Prompt 15 owns separate engineering acceptance and publication authorization. [Final verification](STAGE_SUMMARY.md#integrated-chrome-and-compose-verification)
+
+## Prompt 15 · Engineering review
+
+- Accepted authorization covers engineering review, in-scope remediation and final local verification only. No Git publication authority was granted.
+- P15-01, medium severity. Private HTML booking and ticket handlers read scoped status directly while REST charged the P-05 per-context status budget. Apply the same existing limiter to all four status routes. A test mixes page and REST traffic and verifies HTTP 429 after 30 requests and reopening at the exact fixed-window boundary.
+- Preserve receptionist-only ordinary assisted BOOK, scoped counter grants, read-only supervisor/admin views and system-only MISS. Preserve the explicit FIFO fixture and the ARRIVAL_AWARE_FAIR default. The production TLS, restore, remote CI and later behavior gates remain recorded.
+- Propose one atomic S01 commit after separate authorization. Revalidate its tree and exact changed-path allowlist against the reviewed candidate, verify its actual SHA in feature-push and pull-request CI, then seek separate merge authorization.
+- The corrected 55-path candidate passed engineering acceptance, including new clean MySQL verification, artifact equality, Chrome and outage recovery. Publication remains a separate owner decision. [Prompt 15 final gate](STAGE_SUMMARY.md#final-runtime-result-and-repository-state)

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Access a visit · QueueNexus', ~{::main})}">
+<main class="container py-4" data-page="access">
+  <h1>Access a visit</h1>
+  <form id="access-form" method="post" class="qn-panel">
+    <p>Use the private status credential to view a visit. Use the management credential to view and cancel an eligible booking.</p>
+    <label class="form-label" for="access-scope">Credential type</label>
+    <select id="access-scope" class="form-select mb-3"><option value="VIEW">Status credential</option><option value="MANAGE">Management credential</option></select>
+    <label class="form-label" for="access-secret">Private credential</label>
+    <input class="form-control mb-3" id="access-secret" type="password" required autocomplete="off" spellcheck="false" minlength="43" maxlength="43">
+    <button class="btn btn-primary">Open visit</button>
+    <p th:replace="~{journey-parts :: feedback}"></p>
+  </form>
+</main></html>
