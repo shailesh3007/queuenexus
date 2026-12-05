@@ -1,0 +1,16 @@
+body { background: #f3f6fa; color: #17263a; }
+header { background: #fff; }
+header a { color: #17436a; }
+main { max-width: 960px; }
+.qn-panel { background: #fff; border: 1px solid #c8d2de; border-radius: .6rem; padding: clamp(1rem, 3vw, 1.75rem); }
+.qn-message:empty { display: none; }
+.qn-message[data-error="true"] { color: #962b29; }
+.qn-details { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .35rem 1rem; }
+.qn-details dd, #receipt-credentials dd { overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #1669b0; outline-offset: 3px; }
+[hidden] { display: none !important; }
+@media (max-width: 400px) { .qn-details { display: block; } }
+@media print {
+  body:has(#receipt:not([hidden])) header, body:has(#receipt:not([hidden])) main > :not(#receipt),
+  .qn-no-print { display: none !important; }
+}

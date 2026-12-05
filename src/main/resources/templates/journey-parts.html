@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"><body>
+<div th:fragment="selection" class="row g-3">
+  <div class="col-md-6"><label class="form-label" for="service">Service</label>
+    <select required class="form-select" id="service" name="serviceCode"></select></div>
+  <div class="col-md-6"><label class="form-label" for="date">Business date</label>
+    <input required class="form-control" id="date" name="businessDate" type="date"><small id="zone"></small></div>
+  <div class="col-md-6"><label class="form-label" for="session">Operating session</label>
+    <select required class="form-select" id="session" name="sessionId"></select></div>
+  <div class="col-md-6" id="window-field"><label class="form-label" for="window">Time window</label>
+    <select class="form-select" id="window" name="inventoryId"></select></div>
+</div>
+<section th:fragment="receipt" id="receipt" class="qn-panel mt-4" hidden aria-labelledby="receipt-title">
+  <h2 id="receipt-title" class="h4">Private receipt</h2><p id="receipt-summary"></p>
+  <dl id="receipt-credentials"></dl>
+  <p id="receipt-help">Keep private credentials off shared screens. A reference or display number does not grant access.</p>
+  <div class="d-flex flex-wrap gap-2 qn-no-print">
+    <a class="btn btn-primary" id="receipt-status" hidden>Open private status</a>
+    <button type="button" class="btn btn-outline-secondary" id="receipt-print">Print private receipt</button>
+    <button type="button" class="btn btn-outline-secondary" id="receipt-close">Clear receipt</button>
+  </div>
+</section>
+<p th:fragment="feedback" id="feedback" class="qn-message my-3" aria-live="polite" role="status" tabindex="-1"></p>
+<ul th:fragment="counterLinks(counters)" class="list-unstyled d-grid gap-2 mt-3">
+  <li th:each="c : ${counters}"><a th:href="@{/staff/counters/{id}(id=${c.id})}" th:text="${c.code}"></a></li>
+</ul>
+</body></html>

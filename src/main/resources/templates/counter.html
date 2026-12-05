@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Counter workspace · QueueNexus', ~{::main})}">
+<main class="container py-4" data-page="counter" th:data-resource="${counter.id}">
+  <h1 th:text="|Counter ${counter.code}|">Counter</h1>
+  <section class="qn-panel" aria-label="Current counter status">
+    <dl id="counter-details" class="qn-details"></dl>
+    <p id="freshness" role="status">Loading counter status…</p>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary" id="call" hidden>Call Next</button>
+      <button type="button" class="btn btn-primary" id="start" hidden>Start service</button>
+      <button type="button" class="btn btn-primary" id="complete" hidden>Complete service</button>
+      <button type="button" class="btn btn-outline-secondary" id="refresh">Refresh counter</button>
+    </div>
+    <p th:replace="~{journey-parts :: feedback}"></p>
+  </section>
+</main></html>

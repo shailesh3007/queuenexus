@@ -33,16 +33,23 @@ public class SecurityConfiguration {
         }
         http.authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers("/", "/staff/login", "/webjars/bootstrap/**",
+                .requestMatchers("/", "/book", "/access", "/booking/*", "/ticket/*", "/assets/**", "/staff/login", "/webjars/bootstrap/**",
                         "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+                .requestMatchers("/api/v1/customer/context", "/api/v1/customer/credentials/exchange",
+                        "/api/v1/customer/credentials/*/replace", "/api/v1/catalog/**",
+                        "/api/v1/bookings", "/api/v1/bookings/*", "/api/v1/bookings/*/cancel", "/api/v1/tickets/*").permitAll()
                 .requestMatchers("/staff/admin").hasRole("ADMINISTRATOR")
+                .requestMatchers("/staff/reception").hasRole("RECEPTIONIST")
+                .requestMatchers("/staff/operations").hasRole("SUPERVISOR")
+                .requestMatchers("/staff/counters", "/staff/counters/*")
+                    .hasAnyRole("RECEPTIONIST", "COUNTER_OPERATOR", "SUPERVISOR")
                 .requestMatchers("/staff", "/staff/logout", "/api/**").authenticated()
                 .anyRequest().denyAll())
             .requestCache(cache -> cache.disable())
             .headers(headers -> headers
                 .frameOptions(frame -> frame.deny())
                 .contentSecurityPolicy(csp -> csp.policyDirectives(
-                    "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")))
+                    "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")))
             .sessionManagement(sessions -> sessions.sessionFixation(fixation -> fixation.changeSessionId()))
             .formLogin(form -> form
                 .loginPage("/staff/login").loginProcessingUrl("/staff/login")

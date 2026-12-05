@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Private visit status · QueueNexus', ~{::main})}">
+<main class="container py-4" data-page="tracking" th:data-resource="${resource}" th:data-kind="${kind}">
+  <h1>Private visit status</h1>
+  <section class="qn-panel" aria-label="Visit details">
+    <dl class="qn-details" id="visit-details"></dl>
+    <p id="visit-message"></p>
+    <p id="freshness" role="status">Loading visit status…</p>
+    <button type="button" class="btn btn-outline-secondary" id="refresh">Refresh status</button>
+    <form id="cancel-form" method="post" class="mt-3" hidden>
+      <label><input type="checkbox" id="confirm-cancel" required> I confirm that I want to cancel this unclaimed booking.</label>
+      <button class="btn btn-outline-danger d-block mt-2" id="cancel-submit">Cancel booking</button>
+    </form>
+    <p th:replace="~{journey-parts :: feedback}"></p>
+    <a th:href="@{/access}" id="restore-access" hidden>Use a private access credential</a>
+  </section>
+</main></html>

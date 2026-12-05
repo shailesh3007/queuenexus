@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Reception · QueueNexus', ~{::main})}">
+<main class="container py-4" data-page="reception">
+  <h1>Reception</h1>
+  <section class="qn-panel mb-4" aria-labelledby="arrival-title">
+    <h2 class="h4" id="arrival-title">Check in a reservation</h2>
+    <form id="lookup-form" method="post" class="d-flex gap-2 align-items-end flex-wrap">
+      <div><label for="booking-reference" class="form-label">Booking reference</label>
+      <input class="form-control" required id="booking-reference" maxlength="38" autocomplete="off"></div>
+      <button class="btn btn-outline-primary">Find reservation</button>
+    </form>
+    <p id="lookup-result" class="mt-3" aria-live="polite"></p>
+    <form id="claim-form" method="post" hidden>
+      <label><input type="checkbox" id="claim-verified" required> I verified that the customer is physically present.</label>
+      <button class="btn btn-primary d-block mt-2">Check in</button>
+    </form>
+    <p id="claim-feedback" role="status" aria-live="polite"></p>
+  </section>
+  <section class="qn-panel" aria-labelledby="admission-title">
+    <h2 class="h4" id="admission-title">Admit a walk-in or book a visit</h2>
+    <form id="selection" method="post">
+      <label class="form-label" for="intake-mode">Reception action</label>
+      <select class="form-select mb-3" id="intake-mode"><option value="walk">Admit a walk-in</option><option value="book">Book a window</option></select>
+      <div th:replace="~{journey-parts :: selection}"></div>
+      <p id="window-note" class="mt-3" aria-live="polite"></p>
+      <label><input type="checkbox" id="intake-verified" required> I verified that the customer is physically present.</label>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button class="btn btn-primary" id="book-submit" disabled>Admit walk-in</button>
+        <button class="btn btn-outline-secondary" type="button" id="availability-refresh">Refresh availability</button>
+      </div>
+    </form>
+    <p th:replace="~{journey-parts :: feedback}"></p>
+  </section>
+  <section th:replace="~{journey-parts :: receipt}"></section>
+  <section class="mt-4" aria-labelledby="reception-counters"><h2 id="reception-counters" class="h4">Authorized counters</h2>
+    <a th:href="@{/staff/counters}">Open counter list</a>
+  </section>
+</main></html>

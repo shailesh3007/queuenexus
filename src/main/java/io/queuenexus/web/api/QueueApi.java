@@ -1,0 +1,129 @@
+package io.queuenexus.web.api;
+
+import static io.queuenexus.web.api.BookingApi.CONTEXT;
+import static io.queuenexus.web.api.BookingApi.OPERATION_KEY;
+import static io.queuenexus.web.api.BookingApi.operationKey;
+import static io.queuenexus.web.api.BookingApi.privateResponse;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import io.queuenexus.booking.WindowInventory;
+import io.queuenexus.application.query.WorkspaceQueries;
+import io.queuenexus.identity.StaffPrincipal;
+import io.queuenexus.identity.customer.CredentialDelivery.Credentials;
+import io.queuenexus.queue.QueueService;
+import io.queuenexus.queue.QueueService.Admission;
+import io.queuenexus.queue.QueueService.AssignmentStatus;
+import io.queuenexus.queue.QueueService.CallResult;
+import io.queuenexus.queue.QueueService.ExpectedState;
+import io.queuenexus.queue.QueueService.TicketReceipt;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import java.time.LocalDate;
+import java.util.UUID;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.HtmlUtils;
+
+@RestController
+@RequestMapping("/api/v1")
+class QueueApi {
+    record AdmissionRequest(@NotNull UUID sessionId, @NotNull LocalDate businessDate,
+                            @NotNull @Pattern(regexp = "[A-Za-z0-9_-]{1,32}") String serviceCode,
+                            boolean verifiedPresent) implements BookingApi.StrictRequest {
+        Admission admission() {
+            return new Admission(sessionId, serviceCode, businessDate, verifiedPresent);
+        }
+    }
+
+    record EmptyCall() implements BookingApi.StrictRequest { }
+    record Transition(@NotNull ExpectedState expectedState) implements BookingApi.StrictRequest { }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record TicketResponse(UUID ticketId, long displayNumber, String status, Credentials delivery) { }
+
+    private final QueueService queue;
+    private final WindowInventory inventory;
+    private final BookingThrottle throttle;
+    private final WorkspaceQueries views;
+
+    QueueApi(QueueService queue, WindowInventory inventory, BookingThrottle throttle, WorkspaceQueries views) {
+        this.queue = queue;
+        this.inventory = inventory;
+        this.throttle = throttle;
+        this.views = views;
+    }
+
+    @PostMapping("/staff/bookings/{id}/check-in")
+    ResponseEntity<TicketResponse> claim(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid AdmissionRequest request) {
+        return privateResponse(201, response(queue.claim(establishment(), caller, id, request.admission(), operationKey(key))));
+    }
+
+    @PostMapping("/staff/walk-ins")
+    ResponseEntity<?> walk(@AuthenticationPrincipal StaffPrincipal caller, @RequestHeader(OPERATION_KEY) UUID key,
+            @RequestBody @Valid AdmissionRequest request, @RequestParam(defaultValue = "false") boolean printable) {
+        var receipt = queue.walk(establishment(), caller, request.admission(), operationKey(key));
+        return printable ? paper(receipt) : privateResponse(201, response(receipt));
+    }
+
+    record PrivateTicket(UUID ticketId, long displayNumber, String status, String service, LocalDate date, String counter) { }
+
+    @GetMapping("/tickets/{id}")
+    ResponseEntity<PrivateTicket> status(@PathVariable UUID id, @CookieValue(name = CONTEXT, required = false) String cookie) {
+        throttle.checkCustomerStatus(cookie);
+        var view = views.ticket(id, cookie);
+        return privateResponse(200, new PrivateTicket(id, view.displayNumber(), view.status(), view.service(),
+                view.date(), view.counter()));
+    }
+
+    @PostMapping("/staff/counters/{id}/call-next")
+    ResponseEntity<CallResult> call(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody(required = false) EmptyCall empty) {
+        return privateResponse(200, queue.callNext(establishment(), caller, id, operationKey(key)));
+    }
+
+    @PostMapping("/staff/assignments/{id}/start")
+    ResponseEntity<AssignmentStatus> start(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid Transition request) {
+        return privateResponse(200, queue.start(establishment(), caller, id, request.expectedState(), operationKey(key)));
+    }
+
+    @PostMapping("/staff/assignments/{id}/complete")
+    ResponseEntity<AssignmentStatus> complete(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid Transition request) {
+        return privateResponse(200, queue.complete(establishment(), caller, id, request.expectedState(), operationKey(key)));
+    }
+
+    private UUID establishment() { return inventory.establishment().id(); }
+
+    private static TicketResponse response(TicketReceipt receipt) {
+        var ticket = receipt.ticket();
+        return new TicketResponse(ticket.ticketId(), ticket.displayNumber(), ticket.status(), receipt.delivery());
+    }
+
+    private static ResponseEntity<String> paper(TicketReceipt receipt) {
+        var ticket = receipt.ticket();
+        String credential = receipt.delivery() == null ? "<p>Credential delivery is unavailable.</p>"
+                : "<p>Status credential <code>" + HtmlUtils.htmlEscape(receipt.delivery().grants().getFirst().secret())
+                        + "</code></p>";
+        String page = """
+                <!doctype html><html lang="en"><meta charset="utf-8"><title>Private walk-in receipt</title>
+                <main><h1>Private walk-in receipt</h1><p>Display number %d</p><p>Ticket ID %s</p>%s</main></html>
+                """.formatted(ticket.displayNumber(), ticket.ticketId(), credential);
+        return ResponseEntity.status(201).cacheControl(CacheControl.noStore().cachePrivate())
+                .contentType(new MediaType("text", "html", java.nio.charset.StandardCharsets.UTF_8))
+                .header("Referrer-Policy", "no-referrer").body(page);
+    }
+}

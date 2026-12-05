@@ -3,7 +3,11 @@
 <main class="container py-4">
 <h1>Staff workspace</h1>
 <p>Signed in as <strong th:text="${staffName}"></strong>.</p>
-<a class="btn btn-outline-primary" th:if="${administrator}" th:href="@{/staff/admin}">View counter configuration</a>
+<div class="d-flex flex-wrap gap-2">
+<a class="btn btn-primary" th:if="${reception}" th:href="@{/staff/reception}">Reception</a>
+<a class="btn btn-primary" th:if="${operator or reception}" th:href="@{/staff/counters}">My counters</a>
+<a class="btn btn-outline-primary" th:if="${supervisor}" th:href="@{/staff/operations}">Operations overview</a>
+<a class="btn btn-outline-primary" th:if="${administrator}" th:href="@{/staff/admin}">View counter configuration</a></div>
 <form class="mt-3" method="post" th:action="@{/staff/logout}"><button class="btn btn-outline-secondary" type="submit">Sign out</button></form>
 </main>
 </html>

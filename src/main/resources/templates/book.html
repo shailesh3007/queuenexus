@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Book a visit · QueueNexus', ~{::main})}">
+<main class="container py-4" data-page="book">
+  <h1>Book a visit</h1>
+  <p>Choose a service and available window. Capacity is checked when you confirm.</p>
+  <section class="qn-panel" aria-labelledby="booking-title">
+    <h2 id="booking-title" class="h4">Choose your arrival window</h2>
+    <form id="selection" method="post">
+      <div th:replace="~{journey-parts :: selection}"></div>
+      <p id="window-note" class="mt-3" aria-live="polite"></p>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-primary" id="book-submit" disabled>Confirm booking</button>
+        <button class="btn btn-outline-secondary" type="button" id="availability-refresh">Refresh availability</button>
+      </div>
+    </form>
+    <p th:replace="~{journey-parts :: feedback}"></p>
+  </section>
+  <section th:replace="~{journey-parts :: receipt}"></section>
+  <noscript>JavaScript is required to review availability and confirm a booking.</noscript>
+</main></html>

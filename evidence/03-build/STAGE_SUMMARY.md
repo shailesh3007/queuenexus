@@ -82,3 +82,607 @@ The final Maven rerun used `TZ=UTC` and retained the same test totals and covera
 - The owner accepted Prompt 12A.1 and authorized one S00 feature-branch commit and exact-SHA CI verification. Initial local branch was `feature/s00-engineering-foundation` at `36e47012f96f8db756f7e0272a409caeb63a2b25` with eight modified tracked files, 44 untracked files, and an empty index. Local and remote main matched that SHA. The successful remote query returned no S00 feature ref. Publication and remote CI were pending during this review.
 - Fresh Java 21.0.12.1 and Maven 3.9.14 verification used UTC, Docker Desktop, real MySQL Testcontainers with Ryuk, and no external integration database overrides. All 3 unit and 12 integration tests passed, including 10 security-related tests, with zero failures, errors or skips. JaCoCo reported 237/254 lines (93.31%) and 62/92 branches (67.39%).
 - The packaged JAR has only Connector/J 26.10.0. Its hash again matched the preserved app image JAR. The published MySQL tag still returned the verified amd64 manifest and the local image contained the 8.4.13.1 server and client RPM. No runtime source, migration, Compose or dependency change was made. The populated migration, Compose smoke, restart and outage evidence from Prompt 12A.1 remains applicable. The exact-SHA GitHub results are recorded separately after publication.
+
+## Prompt 12C · Controlled CI deferral
+
+**S00_LOCALLY_ACCEPTED_CI_DEFERRED.** The owner accepted S00 and SEC-01 local evidence and approved temporary CI deferral. Remote CI remains mandatory before an independently authorized integration into main. Public deployment remains outside this authorization.
+
+- Read-only Git queries confirmed local and remote S00 at `8dcd22ac81fca232488b026f3acc7374cca1b931` and its parent, local main and remote main at `36e47012f96f8db756f7e0272a409caeb63a2b25`. PR #1 is open and unmerged, with that exact S00 head and main base. The PR API separately reports synthetic merge SHA `dc100f208f590eaa57e3e60da061fae3679f9731`. The future S01 ref was absent locally and remotely. [PR #1](https://github.com/shailesh3007/queuenexus/pull/1)
+- Both `Java verification` runs report completed/failure and metadata head SHA `8dcd22ac81fca232488b026f3acc7374cca1b931`. The push run is `47418301690`, job `145339786437`. The pull-request run is `47418413763`, job `145343709808`. Both jobs had no steps. Both API annotations read: “The job was not started because your account is locked due to a billing issue.” This is an external execution restriction. Neither run executed application tests or established exact-SHA remote CI acceptance. [Push run](https://github.com/shailesh3007/queuenexus/actions/runs/47418301690) · [PR run](https://github.com/shailesh3007/queuenexus/actions/runs/47418413763)
+- The owner reports GitHub Free and Copilot Free, USD 0.07 metered and USD 0.07 included usage, no next payment due displayed, empty payment history, and submission of a GitHub Support ticket. Ticket ID, response, underlying cause and resolution date are unknown. This evidence does not establish a balance due or an unlocked account.
+- The exact committed implementation and local evidence were reviewed. Retained 3 unit and 12 real-MySQL integration tests with no failures, errors or skips, 237/254 line and 62/92 branch coverage, the patched MySQL package and SEC-01 driver, populated migration, operational smoke and restart/outage result. The suite was not rerun in this planning task. SEC-01 residual risks and release gates remain recorded above.
+- S01 is planned from the exact S00 SHA after separate implementation approval, using a stacked feature branch. The estimate proposal is 32/50/83 productive hours for S01, with 56 recommended for planning. The approved delivery baseline is unchanged. Owner decisions on scope boundaries and capacity remain open. [S01 readiness plan](../../docs/planning/S01_READINESS_PLAN.md)
+
+## Prompt 12D · S01 decisions and capacity shortfall
+
+The owner approved minimum missed-call reconciliation (S01-D01), verified private assisted credential delivery (S01-D02), an isolated FIFO fixture (S01-D03) and the optimization approach (S01-D04). Approval of the revised allocation and implementation is separate. Staff authorization, security, audit, atomicity, concurrency and mandatory verification remain in every relevant package.
+
+The proposal estimates S01 at **32/47/81 productive hours** and allocates **53 hours**, down from 56. The remaining proposal is **140/157/193 hours** with a **163-hour** planning allocation. December 5–31 provides at most **144.8 productive hours**, so the likely work exceeds even that ceiling by **12.2 hours**, and the planning allocation exceeds it by **18.2 hours**. Actual usable time and support waiting remain unknown. The original delivery baseline and December 31 deadline were preserved. [Detailed optimization and milestone proposal](../../docs/planning/S01_READINESS_PLAN.md)
+
+Local and remote S00 remain at `8dcd22ac81fca232488b026f3acc7374cca1b931`. Local and remote main remain at `36e47012f96f8db756f7e0272a409caeb63a2b25`. The proposed S01 ref remains absent. PR #1 was left untouched, and CI remains mandatory before integration. All five planning/evidence paths remain unstaged and uncommitted.
+
+## Prompt 13R · S00 restored and local main reconciled
+
+The owner intentionally merged PR #1, as confirmed in Prompt 12B.2. Prompt 12B.1 stopped when it discovered the merge during a pre-integration review. Prompt 12B.2 verified the historical merge and CI metadata, then stopped when it discovered the subsequent revert. Both interruptions left the repository evidence untouched. Their original prompts were recovered from the session and recorded verbatim in Prompt 13R.
+
+| PR | Observed outcome |
+| --- | --- |
+| [#1](https://github.com/shailesh3007/queuenexus/pull/1) | S00 merged into main at `e808589e46a25dc7f47c0818eda98fbcd74d0cd7`. |
+| [#2](https://github.com/shailesh3007/queuenexus/pull/2) | S00 reverted on main at `35a3ef7e6ca6369c78c28e71e34465cf09f1dd9f`. |
+| [#3](https://github.com/shailesh3007/queuenexus/pull/3) | Main merged into the revert branch at `fe8222dbd4c43bf9d78d6640d693772e31c4471c`, with zero changed files in the PR. |
+| [#4](https://github.com/shailesh3007/queuenexus/pull/4) | Reverted main merged into the remote S00 feature branch at `d7d3e353ce02088796e445c0b7995d0ea38603be`. That remote branch retains original S00 ancestry and has the Stage 2 tree. |
+| [#5](https://github.com/shailesh3007/queuenexus/pull/5) | Restoration head `c2580e80ff1c9d71314eb38698e5f6a3aac4ba5d` merged into main at `e098b3c7367500b9e9a5fed20fecf8ceb19d6f67`. |
+
+All five PRs were merged and closed. The restored main tree is exactly `68ab18fa446f0bc84eb1b04863c2853234b37b47`, the tree of `8dcd22ac81fca232488b026f3acc7374cca1b931`. The GitHub comparison showed zero differing paths from S00. Local ancestry checks confirmed that both the Stage 2 baseline and original S00 commit are ancestors of restored main.
+
+| Java verification event and run | Head SHA | Attempt, job and unexpired verification artifact |
+| --- | --- | --- |
+| [Original S00 push](https://github.com/shailesh3007/queuenexus/actions/runs/47418301690/attempts/2) | `8dcd22ac81fca232488b026f3acc7374cca1b931` | 2, job 145365259454, artifact 15892085398 (321214 bytes) |
+| [PR #1](https://github.com/shailesh3007/queuenexus/actions/runs/47418413763/attempts/3) | `8dcd22ac81fca232488b026f3acc7374cca1b931` | 3, job 145363979964, artifact 15890033362 (321210 bytes) |
+| [First main integration](https://github.com/shailesh3007/queuenexus/actions/runs/47426088978) | `e808589e46a25dc7f47c0818eda98fbcd74d0cd7` | 1, job 145366852193, artifact 15891880706 (321180 bytes) |
+| [PR #5](https://github.com/shailesh3007/queuenexus/actions/runs/47428908735) | `c2580e80ff1c9d71314eb38698e5f6a3aac4ba5d` | 1, job 145376688718, artifact 15892139855 (321243 bytes) |
+| [Restored main push](https://github.com/shailesh3007/queuenexus/actions/runs/47429197846) | `e098b3c7367500b9e9a5fed20fecf8ceb19d6f67` | 1, job 145377724241, artifact 15891267218 (321255 bytes) |
+
+Each workflow, verify job, mandatory MySQL Testcontainers Maven step and artifact upload concluded successfully. Artifact download attempts returned HTTP 401 and job log requests returned HTTP 403. Remote report contents, checkout lines, test totals, coverage and MySQL package provenance remain unverified. The accepted local SEC-01, patched MySQL and operational results remain applicable to the restored tree. Push attempt 1 and PR #1 attempts 1 and 2 had the historical billing-lock annotation and no application test steps.
+
+Fetched the exact restored commit object and fast-forwarded only local main from `36e47012f96f8db756f7e0272a409caeb63a2b25` to `e098b3c7367500b9e9a5fed20fecf8ceb19d6f67` after verifying ancestry and tree identity. The checked-out local feature branch remained at original S00. All five pending paths matched their initial hashes immediately after the ref change. Only these existing evidence files were subsequently extended. The remote-tracking refs were left untouched; authoritative remote checks used ls-remote.
+
+S01 awaits independent allocation and implementation authorization. The proposals remain 25/13/15 hours for 14A/14B/14C, 53 hours for S01, and 163 hours remaining against the prior 144.8-hour ceiling. No recovered capacity was assumed. After authorization, recheck remote main, tree and file hashes before creating S01 from verified local main. The two commits have the same tree, so a same-tree branch transition can carry the five pending paths if the refs, worktree and index are as expected.
+
+## Prompt 14A · Window booking and secure customer authority
+
+**Verdict — `S01_14A_VERIFICATION_BLOCKED`.** 14A code and evidence are local. Docker Desktop failed during final verification after the opaque booking reference change. The owner approved the package and the risk-bearing delivery allocation. The S01 branch starts at restored main `e098b3c7367500b9e9a5fed20fecf8ceb19d6f67`, tree `68ab18fa446f0bc84eb1b04863c2853234b37b47`, with original S00 commit `8dcd22ac81fca232488b026f3acc7374cca1b931` in its ancestry. The original local S00 branch still points at that commit. Live remote main matched local main, remote S00 remained `d7d3e353ce02088796e445c0b7995d0ea38603be`, and the remote S01 branch was absent. The five pending files matched their pre-switch hashes and all prior content was preserved. The research PDF retained SHA-256 `d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98`.
+
+- **Implementation.** Additive V3 adds operating sessions, staffing and service snapshots, window inventory, reservations and reference allocation, quota movements, durable command outcomes, customer contexts, grants and credentials, nonce allocation and encrypted delivery. BOOK coordinates and revalidates after the establishment lock, checks whole-unit capacity and compatibility, and commits quota, business state, audit, outcome and temporary delivery together. CANCEL and EXPIRE share repeat-safe release rules. Status uses the original deadline regardless of reconciliation lag. The authorized booking API provides separate VIEW and MANAGE credentials, secure POST exchange and version-safe replacement. The assisted path verifies current receptionist authority and the in-person attestation, then returns a private printable receipt when requested. [Requirements and verification checklist](../../docs/planning/S01_READINESS_PLAN.md#prompt-14a--implementation-checkpoint)
+- **Earlier full regression.** Before the final opaque reference change, `TZ=UTC ./mvnw -B -ntp clean verify` passed 4 unit and 26 real MySQL integration tests, including 12 S00 integration tests, with zero failures, errors or skips. This included clean V3 and populated V2-to-V3 migration, shared JPA/JDBC rollback, contention for quota and repeat commands, authoritative cutoff after a lock wait, audit rollback, scoped credential replacement, tampered AAD/ciphertext and restart. An earlier 29-test successful run reported 795 covered and 139 missed lines, and 247 covered and 107 missed branches. Its coverage is historical.
+- **Earlier Compose verification.** Project `queuenexus-14a-vgfip8f5` built image `sha256:31c53a9980a3881f09be27d1c07d16d5910f7af5ba4f0f24cb60e82476b197ee`. The host and image JAR both hashed to `43d84202ab4c996197a6ed7ef383ff98f2e3b7836c297b272525ea09fbb89b28`. The image ran as 10001:10001 on loopback. MySQL tagged `8.4.13`, local ID `sha256:33f341bb4280a492e81e481adfb539cfaf0f47e3874bdf8f28f3fcb8fc13fd9a`, index `sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5`, reported SQL 8.4.13 and the server and CLI RPM `mysql-community-server-minimal-8.4.13.1-1.el9.x86_64`. Customer context, CSRF, availability, booking, private status and same-key delivery passed. Application restart retrieved the original booking and original delivery. Database outage returned readiness 503/DOWN, liveness 200/UP and booking 503. Database recovery returned both probes to 200/UP, preserved the booking and delivery, and allowed a receptionist to complete an assisted booking and render a private receipt. Compose removed this project's services and network, retaining its image and volume.
+- **Final candidate.** Review identified that using the booking sequence as a reference could expose order. V3 now stores an independent opaque UUID reference alongside the numeric sequence. The final host JAR SHA-256 is `ff7957eb666fc6d8bf3d12979ab82c0e9247c4b1d98fba138dcf90b8873805a5`. The archive contains exactly one MySQL JDBC driver, 26.10.0. Maven Wrapper 3.3.4 selected Maven 3.9.14 under Java 21.0.12.1. The dependency tree resolved Spring Boot 3.5.16, Spring Framework 6.2.19, Spring Security 6.5.11, Flyway 11.7.2, Testcontainers 1.21.4 and Connector/J 26.10.0. The final Maven attempt spent 54.835 seconds and all four unit tests passed. Docker Desktop returned HTTP 500, so the 26 Failsafe entries were initialization errors before integration assertions. The mandatory suite, current JaCoCo coverage and final Compose operational checks remain outstanding.
+- **Docker incident.** The intermediate project `queuenexus-14a-yosgo7yw` built an image and reached service health. Its JAR copy stalled. The final project `queuenexus-14a-gbovftdx` paused during image build and took 134.12 seconds elapsed before exit. Docker Desktop returned HTTP 500 for ping, version and both project cleanup queries. The native endpoint could not connect. Stopped the two stalled task clients. The `queuenexus-14a-yosgo7yw` app, database and network may require project-scoped cleanup after recovery. No final project services were observed before its build stalled. Existing images and all volumes were preserved. The exact cause remains undiagnosed. Re-run full Maven with Ryuk and patched MySQL after Docker recovers, build Compose sequentially and compare the JAR hash from inside the running app.
+- **Boundaries and estimate.** The local synthetic topology, capacity, credential scopes and non-root runtime align with the approved S00 design. Flyway still warns that MySQL 8.4 is untested for this Flyway version. Existing security limitations, production TLS, deployment image provenance, full retention housekeeping and actual backup restoration remain open. No 14B or 14C work began. Remaining 14A active handling is provisionally 0.5/1/2 hours after Docker returns, excluding external recovery wait or any newly found defect. Retain 14B at 7/11/18 hours and 14C at 10/13/25 hours (optimistic/likely/pessimistic), with 28 allocated for those packages and a combined current remaining S01 estimate of 17.5/25/45 hours including 14A verification. Reuse the coordinator, outcomes, quota and customer authority for 14B. Human effort and recovered calendar capacity remain unmeasured. The approved 163-hour forecast stays in force pending a measured checkpoint.
+
+## Prompt 14A.1 · Final verification and authorization review
+
+The owner reported successful Docker ps, volume listing and hello-world after restoring Docker Desktop. Independent inspection returned HTTP 200 for both Docker ping and version. The active context was desktop-linux, Docker client/server 28.0.4, API 1.48, amd64, eight CPUs and 3.675 GiB engine memory. The cause of the earlier HTTP 500 remains unresolved.
+
+Removed stopped task containers 0a077f203b32 and a786ce9fdbec after checking names, exited state and the queuenexus-14a-yosgo7yw project label. Removed the labeled empty queuenexus-14a-yosgo7yw_default network. Preserved the Expense Tracker containers and all existing volumes and images.
+
+The verified authorization boundary is receptionist BOOK with current establishment scope. P-06 lists approved supervisor booking exceptions, and the API and security matrix assign ordinary BOOK to reception. S01-D02 provides private handoff under that role. Updated BookingIT for role and opaque-reference regressions. Production behavior, migrations, dependencies and CI configuration are unchanged.
+
+The Java 21 Maven clean verify passed with all three QUEUENEXUS_IT_DB overrides unset, Docker Desktop, real MySQL and Ryuk 0.12.0. Java 21.0.12.1 and Maven Wrapper 3.3.4 selected Maven 3.9.14. Surefire ran 4 tests in a summed 2.950 seconds, and Failsafe ran 26 tests in a summed 41.504 seconds, including 12 S00 tests and 14 14A tests. Zero failures, errors or skips across all 30 tests. Maven elapsed 51.682 seconds. Clean V1–V3 and populated V2-to-V3 upgrades, Hibernate validation, binary UUID and shared JPA/JDBC rollback, last-unit contention, duplicate replay, cutoff after lock, cancellation/expiry, required audit rollback, encryption failure rollback, replacement and revocation passed.
+
+JaCoCo module coverage is 804 covered and 138 missed lines of 942 (85.35%) and 252 covered and 106 missed branches of 358 (70.39%). Per package, line/branch counts are booking 301/331 and 109/146, identity/customer 133/146 and 39/50, reliability 52/60 and 16/20, web/api 73/140 and 20/46, identity 75/79 and 18/26, web/staff 105/117 and 41/60, config 36/36 and 4/4, application/command 11/13 and 5/6, application root 2/4 and shared 16/16. The last two have zero branches.
+
+The sole packaged MySQL driver is Connector/J 26.10.0. Maven JAR SHA-256 is ff7957eb666fc6d8bf3d12979ab82c0e9247c4b1d98fba138dcf90b8873805a5. SEC-01 remains in force. Flyway 11.7.2 repeated the known MySQL version warning.
+
+<details>
+<summary>Entry manifest of the 26 pending paths</summary>
+
+The columns are Git porcelain status, SHA-256, and path. The index was empty.
+
+```text
+ M 16d42f1c8c6c64682066dde7dce05f8e13254d25b3b8fbb1d5dd5ee4dbcb2411 README.md
+ M ca328e3371f182c8f2e3e1c5e06c70853d0d9c86eb6de4ff6546e9007c518bcb evidence/03-build/CODEX_PROMPTS.md
+ M df26915cc2f8aca77ff82e5770cea496a0065a1098525b5cc1944844f13da171 evidence/03-build/CODEX_USAGE.md
+ M 47698e250f3bb22566b1572552fe3d513e8aa1a7ab6d19e9ad52d8993f583828 evidence/03-build/DECISION_LOG.md
+ M ce4229d11e8275636dab8c21d842e959d5524d6fc7b649f6a1915a7a98cdda11 evidence/03-build/STAGE_SUMMARY.md
+ M 6cb52e133eee5a36c6a2ea3958346d16a1b95240af1db64f3334d4eb989a00c1 src/main/java/io/queuenexus/application/command/DemoBootstrap.java
+ M aaaf93eb551d8ec916fa7b149ecef912bd5c6efceee9d32360df8cc10eb079a4 src/main/java/io/queuenexus/identity/StaffBootstrap.java
+ M 12e05b39a8e43088d165758e3de1baad495bded1bdaf29d2de0c976cdcdfec98 src/main/java/io/queuenexus/shared/BinaryUuid.java
+ M 5ce30db4f5a9efcaac561992832b1d5ee6099ebb421ebcff0a41dbc68634bef6 src/main/java/io/queuenexus/web/staff/SecurityConfiguration.java
+ M af26906d54a511b7563dc00b94f9c4962116654bae27c287c712361fa4059328 src/test/java/io/queuenexus/identity/FoundationIT.java
+?? 80e13f7c409fed4f77ddd3684ad4a7626a58bf2e908552affe3368b31901603a docs/planning/S01_READINESS_PLAN.md
+?? 902e1aec8c2eb3668d1f4feb52a76a5e7c61f22f65495b12970b7748d83c78fd src/main/java/io/queuenexus/booking/BookingMaintenance.java
+?? 2cbe769f3fcae29726a213c335c910a05b6a010aeb74d18eacbbbd0333b0b885 src/main/java/io/queuenexus/booking/BookingService.java
+?? 8807bd0613f86c8726ddda70fe7e95611b4f9e7b57de50b0ff53cd9896cf13f7 src/main/java/io/queuenexus/booking/WindowFixture.java
+?? c7eb1c3f64e79e1f89789a67b08a4cd3c3b6107740f23d6f7a9fe739506cb8ff src/main/java/io/queuenexus/booking/WindowInventory.java
+?? 0a6ebdfebedaa21477123ea5841e183094e50e7a56b8603d9149071549332d0f src/main/java/io/queuenexus/identity/customer/CredentialDelivery.java
+?? 26dbc5b62e42f387875b9c26c38257bbf0568b97fe03bb9a5964c17e74a948b7 src/main/java/io/queuenexus/identity/customer/CustomerAuthority.java
+?? c21aaf63defb6c7517bb5965cd277c71febb2ac53ffa7fee57878ec7bae2d4a3 src/main/java/io/queuenexus/reliability/CommandRecords.java
+?? 8b7948ef49841a60fddf24bf331e9206ea653c0c8ab65764be98522bec9a18de src/main/java/io/queuenexus/reliability/CommandTransaction.java
+?? ee893f9d3ccd56c799892d1c73d1b2c04c6c3e6b4d857cefa6c2a136496dee5a src/main/java/io/queuenexus/shared/BusinessProblem.java
+?? c331e0e4d1a6ec76f47e54cd1ae082e1d9e9374f268cb029af8e20f008dca43d src/main/java/io/queuenexus/web/api/BookingApi.java
+?? 911efcbe11b8ec43a40fd834c03fbc4856879bf842f971e1d0aaddcd9dd9e64c src/main/java/io/queuenexus/web/api/BookingErrors.java
+?? 2fd6fc32cd41102c96ceda86161f959c89b0e14918419e3abe5545adec8dd221 src/main/java/io/queuenexus/web/api/BookingThrottle.java
+?? 58bb713070f1202a61ba54db56a3ae53e97839b840bb7215284dab4c1134a083 src/main/resources/db/migration/V3__window_booking.sql
+?? e562376b795316e7a50c09ea321e2710d00cd06620e53bad132dd36d01eb97fb src/test/java/io/queuenexus/booking/BookingIT.java
+?? dfd99ecba8024ec4b79d48f217219221d163d881aff3aa235f8c515515181422 src/test/java/io/queuenexus/reliability/CommandTransactionTest.java
+```
+
+</details>
+
+**Verdict — S01_14A_IMPLEMENTED_AND_VERIFIED.** The independent Docker recovery was sufficient for this run. After Maven completed, isolated Compose project queuenexus-14a1-uqsqmojd built in 61.53 seconds, completed the smoke and cleanup in 122.74 seconds elapsed, and ran both services on loopback. App runtime UID:GID was 10001:10001. The app image is sha256:b1d70051f3f2261e96673d6e7604f116045654d1daa3bf7ad3197c08baf16509, 354092033 bytes. The Dockerfile rebuilt the same source with Maven. The JAR checksum measured from inside the running app exactly matched the independently built host JAR. No archive copy was used.
+
+MySQL image ID sha256:33f341bb4280a492e81e481adfb539cfaf0f47e3874bdf8f28f3fcb8fc13fd9a matched the approved amd64 image. Its repository index digest remained sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5. SQL reported 8.4.13, and server and client ownership checks reported the installed mysql-community-server-minimal-8.4.13.1-1.el9.x86_64 RPM.
+
+Runtime checks confirmed both probes were 200/UP, browser CSRF enforcement, context and availability, booking 201 and same-key 201 with one reservation/consume/outcome, private status and VIEW separation, public-reference denial, and MANAGE cancellation with one release. A restart preserved the original encrypted delivery. After explicit credential replacement, a second restart preserved revocation. During the database outage, readiness was 503/DOWN, liveness 200/UP and a new booking returned 503 SERVICE_UNAVAILABLE. On database recovery, both probes were 200/UP and reservation count, quota balance, operation count and quota history matched the pre-outage snapshot. Supervisor-only BOOK returned 403; a receptionist completed the private no-store printable handoff without a phone or customer account. The sampled credentials were absent from app logs and business audit. These checks do not establish production TLS, backup restoration or comprehensive security coverage.
+
+The smoke project services and network were removed and its image and database volume retained. Identity comparisons confirmed every earlier volume and image was preserved. The index is empty, branch and HEAD remain at the approved 14A starting revision, local and remote main remain at the same restored revision, and both S00 feature refs remain as recorded at entry. Research PDF SHA-256 remains d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98.
+
+No planned 14A verification remains. The remaining S01 estimates are 7/11/18 hours for 14B and 10/13/25 hours for 14C, for 17/24/43 combined optimistic/likely/pessimistic productive hours and 28 allocated hours. Human active effort was not measured. The approved 53-hour S01 allocation and 163-hour working forecast have not been revised. Request separate 14B authorization after owner review. Any grant of ordinary assisted BOOK to supervisor-only accounts requires an explicit role-policy decision.
+
+## Prompt 14B · Assisted arrival, walk-ins and FIFO service lifecycle
+
+The owner accepted the verified 14A candidate and authorized 14B with 13 productive hours. The S01 branch remained at restored main e098b3c7367500b9e9a5fed20fecf8ceb19d6f67, whose committed tree is 68ab18fa446f0bc84eb1b04863c2853234b37b47. The 14A starting candidate was entirely in the unstaged worktree. No Git ref changed. The existing P0 scope and approvals remain in place.
+
+- **B1–B3.** Coordinated verification of presence, session, service, date and applicable original admission deadline. Normal CLAIM links one WAITING ticket with unchanged quota. WALK uses the staffed ordinary admission cutoff and adds no reservation quota. V4 persists a daily display issue, establishment-wide queue and episode sequences, a ticket, and the normal claim history. Walk-in VIEW credentials use the existing hashed grants and encrypted delivery, with private printable handoff.
+- **B4–B7.** Pure Java FIFO filters current eligible compatible candidates and orders by episode start then numeric episode sequence. Dispatch persists explicit policy, reason and selected ticket when applicable. Only the explicit FIFO configuration enables CALL in this slice. START and COMPLETE are scoped to the current counter operator. Generated active-counter and active-ticket keys hold CALLED, IN_SERVICE and INTERRUPTED occupancy. The system reconciles the immutable two-minute cutoff, retaining consumed quota and CLAIMED status for a missed reservation. COMPLETE fulfills a claimed reservation once and releases occupancy atomically.
+- **B8.** Reused the 14A command coordinator, idempotent operation records, AES-GCM delivery, staff session, CSRF, audit and ProblemDetail handling. Extended the 14A allocator and generic audit write; V1–V3, POM, Dockerfile, Compose and workflow are unchanged. No unsupported policy, advanced scheduling or integrated UI is enabled. [Checklist](../../docs/planning/S01_READINESS_PLAN.md#prompt-14b--implementation-checklist)
+
+The focused FIFO domain suite passed two tests. The pre-outage-correction candidate, after the full implementation and additional fixtures, Java 21.0.12.1 and Maven 3.9.14 through Wrapper 3.3.4 ran TZ=UTC ./mvnw -B -ntp clean verify with the three external database overrides unset. Real MySQL 8.4.13 and Ryuk 0.12.0 were used. The build succeeded in 57.444 seconds. Surefire ran 6 tests with summed time 2.648 seconds. Failsafe ran 34 tests in 47.802 seconds, comprising 12 foundation and 22 booking/queue tests. Total 40, with zero failures, errors or skips.
+
+The populated V3 migration test issued actual bookings before V4, including CONFIRMED and CANCELLED histories. It compared quota movements, context digest, credential digests, AES-GCM ciphertext, command identity and audit values before and after migration, then replayed a prior receipt. Clean V1–V4, Hibernate validation, binary UUIDs, shared JPA/JDBC rollback, cutoff, contention, unique active assignment and display constraints, rollback on required audit failures, revoked replay, private HTTP scope, and restart with CALLED and IN_SERVICE passed.
+
+| JaCoCo scope | Lines covered / missed / total | Branches covered / missed / total |
+| --- | --- | --- |
+| Application | 1124 / 165 / 1289 (87.20%) | 369 / 125 / 494 (74.70%) |
+| Pure scheduling package | 10 / 0 / 10 (100.00%) | 12 / 0 / 12 (100.00%) |
+| Queue package | 263 / 13 / 276 (95.29%) | 96 / 18 / 114 (84.21%) |
+
+The pre-outage-correction Maven JAR SHA-256 was 922a7ca4d73d51427faaceafbe34367d709c8161b26e91bc74f2b4d6466b9c12. Its sole MySQL JDBC driver is Connector/J 26.10.0. Docker Desktop before testing was reachable on localhost, context desktop-linux, client/server 28.0.4, API 1.48, amd64, eight CPUs and 3.675 GiB engine memory. The task did not change daemon settings. The original 14A HTTP 500 cause and Flyway's MySQL compatibility warning remain recorded limitations.
+
+<details>
+<summary>Entry manifest of all 26 pending paths</summary>
+
+Git porcelain status, SHA-256, and path.
+
+```text
+ M 16d42f1c8c6c64682066dde7dce05f8e13254d25b3b8fbb1d5dd5ee4dbcb2411 README.md
+ M 939c4c9ac059d469268991af132549126ca7ec66017836e3d8413ef58b824e4a evidence/03-build/CODEX_PROMPTS.md
+ M 0e9da85fdd963d18ddcbc96ea6e9cb73ef4ef8659dc829ea13f8f1d0d121383d evidence/03-build/CODEX_USAGE.md
+ M 28d46af35295ba39a07c38731c844ebe2889366a4eb2faa9a79f13edb21c4555 evidence/03-build/DECISION_LOG.md
+ M 031e391fc6fdf9c010762fef3d66857d3f8dfb17aa60500c6c22de2cade91303 evidence/03-build/STAGE_SUMMARY.md
+ M 6cb52e133eee5a36c6a2ea3958346d16a1b95240af1db64f3334d4eb989a00c1 src/main/java/io/queuenexus/application/command/DemoBootstrap.java
+ M aaaf93eb551d8ec916fa7b149ecef912bd5c6efceee9d32360df8cc10eb079a4 src/main/java/io/queuenexus/identity/StaffBootstrap.java
+ M 12e05b39a8e43088d165758e3de1baad495bded1bdaf29d2de0c976cdcdfec98 src/main/java/io/queuenexus/shared/BinaryUuid.java
+ M 5ce30db4f5a9efcaac561992832b1d5ee6099ebb421ebcff0a41dbc68634bef6 src/main/java/io/queuenexus/web/staff/SecurityConfiguration.java
+ M af26906d54a511b7563dc00b94f9c4962116654bae27c287c712361fa4059328 src/test/java/io/queuenexus/identity/FoundationIT.java
+?? 5dd2b0f4e44edf2099e4b4144d183eacd1ed7e2a43fc13b577cde46ea7e91e9a docs/planning/S01_READINESS_PLAN.md
+?? 902e1aec8c2eb3668d1f4feb52a76a5e7c61f22f65495b12970b7748d83c78fd src/main/java/io/queuenexus/booking/BookingMaintenance.java
+?? 2cbe769f3fcae29726a213c335c910a05b6a010aeb74d18eacbbbd0333b0b885 src/main/java/io/queuenexus/booking/BookingService.java
+?? 8807bd0613f86c8726ddda70fe7e95611b4f9e7b57de50b0ff53cd9896cf13f7 src/main/java/io/queuenexus/booking/WindowFixture.java
+?? c7eb1c3f64e79e1f89789a67b08a4cd3c3b6107740f23d6f7a9fe739506cb8ff src/main/java/io/queuenexus/booking/WindowInventory.java
+?? 0a6ebdfebedaa21477123ea5841e183094e50e7a56b8603d9149071549332d0f src/main/java/io/queuenexus/identity/customer/CredentialDelivery.java
+?? 26dbc5b62e42f387875b9c26c38257bbf0568b97fe03bb9a5964c17e74a948b7 src/main/java/io/queuenexus/identity/customer/CustomerAuthority.java
+?? c21aaf63defb6c7517bb5965cd277c71febb2ac53ffa7fee57878ec7bae2d4a3 src/main/java/io/queuenexus/reliability/CommandRecords.java
+?? 8b7948ef49841a60fddf24bf331e9206ea653c0c8ab65764be98522bec9a18de src/main/java/io/queuenexus/reliability/CommandTransaction.java
+?? ee893f9d3ccd56c799892d1c73d1b2c04c6c3e6b4d857cefa6c2a136496dee5a src/main/java/io/queuenexus/shared/BusinessProblem.java
+?? c331e0e4d1a6ec76f47e54cd1ae082e1d9e9374f268cb029af8e20f008dca43d src/main/java/io/queuenexus/web/api/BookingApi.java
+?? 911efcbe11b8ec43a40fd834c03fbc4856879bf842f971e1d0aaddcd9dd9e64c src/main/java/io/queuenexus/web/api/BookingErrors.java
+?? 2fd6fc32cd41102c96ceda86161f959c89b0e14918419e3abe5545adec8dd221 src/main/java/io/queuenexus/web/api/BookingThrottle.java
+?? 58bb713070f1202a61ba54db56a3ae53e97839b840bb7215284dab4c1134a083 src/main/resources/db/migration/V3__window_booking.sql
+?? 2382709123b45cf498d175d2901dd35eacddf29b0ddcbf06e054b804d93c796e src/test/java/io/queuenexus/booking/BookingIT.java
+?? dfd99ecba8024ec4b79d48f217219221d163d881aff3aa235f8c515515181422 src/test/java/io/queuenexus/reliability/CommandTransactionTest.java
+```
+
+</details>
+
+The repository Dockerfile built the pre-outage-correction image in 216.57 seconds after Maven had completed. Image sha256:4f803ec160eb99e5ddaa14741613a539ad5fba98076d92f7ef582c2e84810e4d is 354145361 bytes. The running app used UID:GID 10001:10001. The in-container JAR checksum matched the host Maven JAR exactly, without copying the archive out of the image. MySQL was the amd64 image sha256:33f341bb4280a492e81e481adfb539cfaf0f47e3874bdf8f28f3fcb8fc13fd9a, index digest sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5. SQL reported 8.4.13 and both server and native client provenance checks identified mysql-community-server-minimal-8.4.13.1-1.el9.x86_64.
+
+The first isolated smoke run built and started both services and verified packaging. Its temporary SQL fixture failed before HTTP exercise because the computed business date was NULL. Corrected the harness to set UTC time and business date in separate statements and used a fresh isolated volume with the exact verified image. That harness correction did not require a production or test-suite change.
+
+<details>
+<summary>Exact paths created or extended in 14B</summary>
+
+New files
+
+- `src/main/java/io/queuenexus/policy/DispatchPolicy.java`
+- `src/main/java/io/queuenexus/policy/FifoPolicy.java`
+- `src/main/java/io/queuenexus/queue/QueueAuthority.java`
+- `src/main/java/io/queuenexus/queue/QueueMaintenance.java`
+- `src/main/java/io/queuenexus/queue/QueueService.java`
+- `src/main/java/io/queuenexus/queue/QueueStore.java`
+- `src/main/java/io/queuenexus/reliability/SequenceAllocator.java`
+- `src/main/java/io/queuenexus/web/api/QueueApi.java`
+- `src/main/resources/db/migration/V4__fifo_service_lifecycle.sql`
+- `src/test/java/io/queuenexus/policy/FifoPolicyTest.java`
+- `src/test/java/io/queuenexus/web/staff/StaffSessionFilterTest.java`
+
+Existing paths updated
+
+- `README.md`
+- `docs/planning/S01_READINESS_PLAN.md`
+- `evidence/03-build/CODEX_PROMPTS.md`
+- `evidence/03-build/CODEX_USAGE.md`
+- `evidence/03-build/DECISION_LOG.md`
+- `evidence/03-build/STAGE_SUMMARY.md`
+- `src/main/java/io/queuenexus/booking/BookingService.java`
+- `src/main/java/io/queuenexus/identity/customer/CustomerAuthority.java`
+- `src/main/java/io/queuenexus/reliability/CommandRecords.java`
+- `src/main/java/io/queuenexus/web/api/BookingApi.java`
+- `src/main/java/io/queuenexus/web/api/BookingErrors.java`
+- `src/main/java/io/queuenexus/web/staff/SecurityConfiguration.java`
+- `src/main/java/io/queuenexus/web/staff/StaffSessionFilter.java`
+- `src/test/java/io/queuenexus/booking/BookingIT.java`
+- `src/test/java/io/queuenexus/identity/FoundationIT.java`
+
+</details>
+
+The corrected smoke fixture passed reservation and walk-in journeys plus application restart and the full two-minute missed-call job. The subsequent outage exposed a real pre-controller error: a logged-in staff mutation returned 500 because the staff session filter handled JDBC data-access exceptions while JPA transaction startup can throw CannotCreateTransactionException. Extended that exception mapping to the existing safe 503 path and added a filter regression that verifies the command chain is not entered and the staff session remains available for recovery. Rebuilt and reran verification on the correction as a separate candidate.
+
+### Final candidate after outage correction
+
+The complete final Maven regression passed with Java 21.0.12.1, Maven Wrapper 3.3.4 and Maven 3.9.14. The command was TZ=UTC ./mvnw -B -ntp clean verify with the three external database overrides unset, Docker Desktop, real MySQL and Ryuk enabled. Maven reported 1 minute 7 seconds. Surefire ran 7 tests in a summed 4.292 seconds. Failsafe ran 34 tests in a summed 53.831 seconds, including all 12 foundation and 14 14A tests. Total 41 tests, with zero failures, errors or skips.
+
+| JaCoCo scope | Lines covered / missed / total | Branches covered / missed / total |
+| --- | --- | --- |
+| Application | 1128 / 161 / 1289 (87.51%) | 370 / 124 / 494 (74.90%) |
+| Pure scheduling package | 10 / 0 / 10 (100.00%) | 12 / 0 / 12 (100.00%) |
+| Queue package | 263 / 13 / 276 (95.29%) | 96 / 18 / 114 (84.21%) |
+
+The corrected host Maven JAR SHA-256 is 87f72cb1fb7d997174435cb5101d2ac5a5c66c059a215477dcee1ee230601efd. Packaged inventory and the resolved tree confirm the sole runtime JDBC driver Connector/J 26.10.0.
+
+**Verdict — S01_14B_IMPLEMENTED_AND_VERIFIED.** The corrected Dockerfile build took 120.89 seconds. The full isolated Compose run took 313.12 seconds, including clean startup, the full two-minute call grace, outage/recovery and cleanup. Image sha256:6cd5760d0ca41732eaf962441c77c2bc8491a2e8b4f0fb5673a62dd65919b350 is 354145415 bytes and runs as UID:GID 10001:10001. The in-container JAR checksum equals the final host Maven checksum. MySQL retained the verified image ID, digest, SQL and patched server/client RPM identities above.
+
+- Verified customer booking through confirmed, staff claim, WAITING, FIFO CALLED, operator START and COMPLETE. Replay had one outcome, fulfillment and quota effects. Customer ticket and reservation status matched COMPLETED/FULFILLED and the counter was IDLE.
+- Verified phone-free walk-in, private no-store receipt, scoped VIEW, unique display, compatible selection and completed service. Unauthorized staff action, separate customer authority and unverified or late state remained blocked as exercised by integration and smoke tests.
+- App restart preserved confirmed, claimed and fulfilled reservations, WAITING, CALLED, IN_SERVICE and completed work, allocation cursors, audit and durable outcomes. The original start cutoff survived restart. At expiry START returned 409 and the system recorded MISSED/SKIPPED once. The claim, ticket/display identities and reservation quota survived. The skipped ticket did not dispatch again.
+- During the isolated database outage readiness returned 503/DOWN, liveness 200/UP and the authenticated new mutation returned 503/SERVICE_UNAVAILABLE. Recovery restored both probes to 200/UP and preserved the pre-outage database snapshot. The original intent then succeeded once and replayed safely using the same staff session. Sampled private credentials were absent from logs and audit.
+
+Preserved all baseline volumes, images, Expense Tracker resources and S00 refs. Removed the three 14B Compose projects' containers and networks, plus temporary credentials. Retained their volumes and built images. No staged, committed, published or deployed work. S01 HEAD and local/remote main remained e098b3c7367500b9e9a5fed20fecf8ceb19d6f67. The index was empty and the research PDF SHA-256 remained d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98.
+
+No planned 14B verification remains. Active human effort was unmeasured, so measured test, build and smoke durations cannot be compared as productive hours with the 13-hour allocation. For 14C retain 10/13/25 productive hours and the approved 15-hour allocation. The queue commands, explicit scopes, private status and durable outcomes are reusable; the estimate already assumed reusable APIs, so no savings are deducted. Keep the 53-hour S01 allocation and 163-hour working forecast. The original Docker failure root cause, Flyway warning, deployment provenance, production TLS, backup restoration, advanced policy, and full UI remain separate. Request separate 14C authorization.
+
+## Prompt 14C · Integrated customer and staff interfaces
+
+The owner accepted the verified 14B candidate and authorized 14C with 15 productive hours. Entry branch feature/s01-booking-service-lifecycle and local/remote main were at e098b3c7367500b9e9a5fed20fecf8ceb19d6f67 with approved committed tree 68ab18fa446f0bc84eb1b04863c2853234b37b47. Local S00 remained 8dcd22ac81fca232488b026f3acc7374cca1b931 and remote S00 remained d7d3e353ce02088796e445c0b7995d0ea38603be. The 14A/14B candidate lived in the unstaged working tree. Its final recorded 14B JAR was 87f72cb1fb7d997174435cb5101d2ac5a5c66c059a215477dcee1ee230601efd and image sha256:6cd5760d0ca41732eaf962441c77c2bc8491a2e8b4f0fb5673a62dd65919b350 was 354145415 bytes. Historical 14B tests and artifacts were not reused as 14C results.
+
+### Implemented scope
+
+| Work | Entry points and behavior |
+| --- | --- |
+| C1–C2 customer | /book, /access, /booking/{id}, /ticket/{id}. Catalog and live advisory availability, committed private receipt, separate VIEW and MANAGE access, safe ticket status, and confirmed eligible cancellation. |
+| C3 reception | /staff/reception. Scoped read-only reference lookup, explicit presence and check-in, walk-in and assisted booking. Private receipts are printable only by choice. |
+| C4–C5 staff | /staff, /staff/counters, /staff/counters/{id}, /staff/operations and /staff/admin. Granted counter and supervisor read scopes, explicit operator-only START/COMPLETE, original deadline, and existing read-only admin configuration. |
+| C6 browser behavior | Versioned APIs and existing commands, CSRF header, same-origin CSP, no-store private responses, ephemeral UUIDv4 intents and explicit same-key retry, read-only refresh with bounded backoff, foreground refresh and terminal customer stop. |
+| C7–C8 | Real MySQL integration, Chrome and Compose runs, scope/traceability, local walkthrough and updated estimates. No dependency or database migration was introduced. |
+
+[Requirements, business rules, acceptance criteria and test IDs](../../docs/planning/S01_READINESS_PLAN.md#prompt-14c--browser-implementation-checklist)
+
+<details>
+<summary>Entry manifest of all 38 pending paths</summary>
+
+Git porcelain status, SHA-256, and path.
+
+```text
+ M d30eb47ebe5ce4dd91e54738857ac5b69f615afa341313693e7917b94bddb36c README.md
+ M 9401af0af44373cd3242ae30ed862565f5d0d3ea8439013bbccf6d94b9447765 evidence/03-build/CODEX_PROMPTS.md
+ M 73196e4e9a9d91f5e1e7ca71071aab3b40186534c27d21a5a14769e9cdd1f115 evidence/03-build/CODEX_USAGE.md
+ M a4fa2f1b8c35f0ef7c0a467ea274e479041b28e29b9ccfb6d7a096fc11feba79 evidence/03-build/DECISION_LOG.md
+ M 8df56a557b7b790197cffbcd6fe51039dad3150f31357ebb02f17272e374265c evidence/03-build/STAGE_SUMMARY.md
+ M 6cb52e133eee5a36c6a2ea3958346d16a1b95240af1db64f3334d4eb989a00c1 src/main/java/io/queuenexus/application/command/DemoBootstrap.java
+ M aaaf93eb551d8ec916fa7b149ecef912bd5c6efceee9d32360df8cc10eb079a4 src/main/java/io/queuenexus/identity/StaffBootstrap.java
+ M 12e05b39a8e43088d165758e3de1baad495bded1bdaf29d2de0c976cdcdfec98 src/main/java/io/queuenexus/shared/BinaryUuid.java
+ M 0338f4b5502438aeac71e0a37143bbea317c40969afffbd6fecae34713b726f3 src/main/java/io/queuenexus/web/staff/SecurityConfiguration.java
+ M e383bd6711f33a85b14eebf056d4392e4fa75baaf82a510799fbee1405efaf66 src/main/java/io/queuenexus/web/staff/StaffSessionFilter.java
+ M 717663351325139e5b763f5d83b844da8a270723e5faa5409eafa2ec175b2e13 src/test/java/io/queuenexus/identity/FoundationIT.java
+?? 2cb2101e74c1c58e05b04335eeb6f7d843b1f035d556628fe64ad09b6f6f7ac2 docs/planning/S01_READINESS_PLAN.md
+?? 902e1aec8c2eb3668d1f4feb52a76a5e7c61f22f65495b12970b7748d83c78fd src/main/java/io/queuenexus/booking/BookingMaintenance.java
+?? 2e982477035cf50a95ab70ff33e97345989a9b35e8609d4b7fe6054b8bb1c934 src/main/java/io/queuenexus/booking/BookingService.java
+?? 8807bd0613f86c8726ddda70fe7e95611b4f9e7b57de50b0ff53cd9896cf13f7 src/main/java/io/queuenexus/booking/WindowFixture.java
+?? c7eb1c3f64e79e1f89789a67b08a4cd3c3b6107740f23d6f7a9fe739506cb8ff src/main/java/io/queuenexus/booking/WindowInventory.java
+?? 0a6ebdfebedaa21477123ea5841e183094e50e7a56b8603d9149071549332d0f src/main/java/io/queuenexus/identity/customer/CredentialDelivery.java
+?? d9f6e8a1999b1d0099db543eef8c3cb9b928de184cc3b5cdd98e1e00c9d04ec7 src/main/java/io/queuenexus/identity/customer/CustomerAuthority.java
+?? 9f122ab9a7426b171384f415b091a4df3efe56a9a790121cb71232ea43968261 src/main/java/io/queuenexus/policy/DispatchPolicy.java
+?? 64a6265eb1965eee0f50bc4c9557a8bd4b2c515cb7894664ef2967b3479b2637 src/main/java/io/queuenexus/policy/FifoPolicy.java
+?? 0c2ec5f831b34c6e1e2d0544f7717fb9aec08fe0cc7cf3319f83dfd1b2686ce1 src/main/java/io/queuenexus/queue/QueueAuthority.java
+?? c27fff520a20d438ee460194f007434444c07b9c07015e62f8aa2471e40a3f3b src/main/java/io/queuenexus/queue/QueueMaintenance.java
+?? 23102b851772ae305189e255544c96478d1b539678239d8f1c4b31def353369c src/main/java/io/queuenexus/queue/QueueService.java
+?? b846d1bcc9a21a4cec20d22386aabb44ff9fa4e80bf4b25846901b90e98ed33f src/main/java/io/queuenexus/queue/QueueStore.java
+?? 6092d1af05199430442003b2ef088d66682cc23485f2e81db49e403014c17143 src/main/java/io/queuenexus/reliability/CommandRecords.java
+?? 8b7948ef49841a60fddf24bf331e9206ea653c0c8ab65764be98522bec9a18de src/main/java/io/queuenexus/reliability/CommandTransaction.java
+?? b01f19dedcc86c203e80a6fbb6ec80a798d150ee2eb6e950a242dae04ad8102c src/main/java/io/queuenexus/reliability/SequenceAllocator.java
+?? ee893f9d3ccd56c799892d1c73d1b2c04c6c3e6b4d857cefa6c2a136496dee5a src/main/java/io/queuenexus/shared/BusinessProblem.java
+?? 876462c68b1f3e281de77c183cd7fbdf3b6a440c32f6cd445318d84589049f51 src/main/java/io/queuenexus/web/api/BookingApi.java
+?? d56a8a72b8586e602478d80dc82026c49151dfe257190761178739de48a14296 src/main/java/io/queuenexus/web/api/BookingErrors.java
+?? 2fd6fc32cd41102c96ceda86161f959c89b0e14918419e3abe5545adec8dd221 src/main/java/io/queuenexus/web/api/BookingThrottle.java
+?? a1fe25dbb1e17a0f7a0072bcf274305fed8d8eaa1cf83af285a9e30245c02bf4 src/main/java/io/queuenexus/web/api/QueueApi.java
+?? 58bb713070f1202a61ba54db56a3ae53e97839b840bb7215284dab4c1134a083 src/main/resources/db/migration/V3__window_booking.sql
+?? 974ed3d58c285fe2bc08aac53d8eaf145c9731d392b16f58bd0e1e908da434fc src/main/resources/db/migration/V4__fifo_service_lifecycle.sql
+?? 5dc41297738503e596b840058cc634e54d04f28d57c585b4004829842ab78e3a src/test/java/io/queuenexus/booking/BookingIT.java
+?? d1ff5fad63525026f023b7b7e4df76c86154fddd8f8785f0e7f65733428f7fb7 src/test/java/io/queuenexus/policy/FifoPolicyTest.java
+?? dfd99ecba8024ec4b79d48f217219221d163d881aff3aa235f8c515515181422 src/test/java/io/queuenexus/reliability/CommandTransactionTest.java
+?? 1408e46d2bf5b40daeedea9383d453f1fa130abafe891c386128080a24a0c0d3 src/test/java/io/queuenexus/web/staff/StaffSessionFilterTest.java
+```
+
+</details>
+
+### Final Maven and artifact results
+
+After the first Chrome candidate identified that same-origin requests were blocked by the CSP default, the final candidate added `connect-src 'self'`. It retains the existing CSP script restrictions, frame denial, CSRF rules, and staff session outage handling. Initial browser-driver retries also refined interaction timing and the observation window for the existing two-minute call deadline.
+
+The final command was `TZ=UTC ./mvnw -B -ntp clean verify` with `QUEUENEXUS_IT_DB_URL`, `QUEUENEXUS_IT_DB_USER` and `QUEUENEXUS_IT_DB_PASSWORD` unset. Java 21.0.12.1, Maven Wrapper 3.3.4, Maven 3.9.14 and Docker Desktop 28.0.4 ran real MySQL 8.4.13 under Testcontainers with Ryuk enabled. Maven reported 1 minute 4 seconds and BUILD SUCCESS. Surefire ran 7 unit tests in 3.191 summed seconds. Failsafe ran 36 MySQL integration tests in 53.716 summed seconds. Total 43 tests with zero failures, errors or skips.
+
+| JaCoCo scope | Lines covered / missed / total | Branches covered / missed / total |
+| --- | --- | --- |
+| Application | 1,270 / 166 / 1,436 (88.44%) | 400 / 143 / 543 (73.66%) |
+| Pure FIFO package | 10 / 0 / 10 (100%) | 12 / 0 / 12 (100%) |
+
+The added MVC integration tests exercised rendered booking, private tracking, VIEW/MANAGE separation, authorized staff and supervisor views, scope revocation, and that lookup and polling do not perform queue mutations. The existing suite exercised clean and populated V1–V4 migrations, final quota contention, duplicate commands, claim versus cancellation or expiry, concurrent calls, START versus MISS, completion replay, required-audit rollback, role and counter revocation, and durable status. The existing test assertions and schema versions were preserved.
+
+Built the final Compose application image in 57.64 seconds after Maven. Image `sha256:1721be80117b237975cebf870e387c50378004666e024ae9ef0d4727635ca690` is 354187015 bytes and ran as UID:GID 10001:10001. Host and in-container JAR SHA-256 both equal `8bcecbe56e193a3ba67ea7fa0d422b5c0aff1606a17e9fc5006d360f4a210e2e`. The archive contains the selected local templates, JavaScript and CSS and exactly one MySQL JDBC driver, Connector/J 26.10.0, matching Maven resolution. Docker used MySQL image `sha256:33f341bb4280a492e81e481adfb539cfaf0f47e3874bdf8f28f3fcb8fc13fd9a` with amd64 repository digest `sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5`. SQL returned 8.4.13 and both server and client provenance resolved to the patched `mysql-community-server-minimal-8.4.13.1-1.el9.x86_64` package.
+
+<details>
+<summary>Exact 14C changes compared with the entry manifest</summary>
+
+- `README.md`
+- `evidence/03-build/CODEX_PROMPTS.md`
+- `evidence/03-build/CODEX_USAGE.md`
+- `evidence/03-build/DECISION_LOG.md`
+- `evidence/03-build/STAGE_SUMMARY.md`
+- `src/main/java/io/queuenexus/web/staff/Pages.java`
+- `src/main/java/io/queuenexus/web/staff/SecurityConfiguration.java`
+- `src/main/resources/templates/home.html`
+- `src/main/resources/templates/layout.html`
+- `src/main/resources/templates/staff.html`
+- `docs/planning/S01_READINESS_PLAN.md`
+- `src/main/java/io/queuenexus/application/query/WorkspaceQueries.java`
+- `src/main/java/io/queuenexus/booking/BookingService.java`
+- `src/main/java/io/queuenexus/booking/WindowInventory.java`
+- `src/main/java/io/queuenexus/identity/customer/CustomerAuthority.java`
+- `src/main/java/io/queuenexus/web/api/BookingApi.java`
+- `src/main/java/io/queuenexus/web/api/BookingErrors.java`
+- `src/main/java/io/queuenexus/web/api/QueueApi.java`
+- `src/main/java/io/queuenexus/web/api/WorkspaceApi.java`
+- `src/main/java/io/queuenexus/web/ui/JourneyPages.java`
+- `src/main/resources/static/assets/journey.css`
+- `src/main/resources/static/assets/journey.js`
+- `src/main/resources/templates/access.html`
+- `src/main/resources/templates/book.html`
+- `src/main/resources/templates/counter.html`
+- `src/main/resources/templates/counters.html`
+- `src/main/resources/templates/journey-error.html`
+- `src/main/resources/templates/journey-parts.html`
+- `src/main/resources/templates/reception.html`
+- `src/main/resources/templates/tracking.html`
+- `src/test/java/io/queuenexus/booking/BookingIT.java`
+
+</details>
+
+### Integrated Chrome and Compose verification
+
+**Verdict — S01_14C_IMPLEMENTED_AND_VERIFIED.** Chrome 151.0.7922.108 executed the Thymeleaf and JavaScript interfaces in isolated loopback Compose project `queuenexus-14c-6pnw2ok5` using the verified image. The full run took 229.10 seconds including startup, actual two-minute call grace, restart, isolated database outage, recovery and cleanup. It used synthetic credentials, independent browser contexts and desktop and 390-pixel mobile viewports. Browser checks were automated. Physical printing and manual visual review were outside this evidence.
+
+| Journey | Result |
+| --- | --- |
+| Anonymous booking | Actual catalog and availability, committed private receipt, authorized status and a lost-response booking replay with the original operation key. A full-window conflict kept the original selection until the user explicitly selected another. |
+| Reservation service | Reception reference lookup left the queue unchanged. Staff attested presence, created one WAITING ticket, and the granted operator called, started and completed it. Customer status reached COMPLETED/FULFILLED and occupancy returned to IDLE. |
+| Walk-in and assisted booking | Reception used phone-free intake and a private printable handoff. The walk-in reached completion on a compatible counter. Assisted booking issued separate VIEW and MANAGE credentials. |
+| Cancellation | VIEW hid management and MANAGE could cancel. A deliberately dropped response was retried with the same key, leaving one quota release after cutoff. Customer terminal polling stopped. |
+| Missed call and restart | Existing CALLED and IN_SERVICE assignments survived the restart and the original cutoff was unchanged. Durable customer authority reopened a confirmed visit. At the original deadline the job recorded a single system MISS, released the counter and presented SKIPPED. START returned 409 after the cutoff. The linked reservation remained CLAIMED and the other in-service assignment remained IN_SERVICE. |
+| Scope, conflicts and outage | The browser exercised no-selection, capacity conflict, CSRF denial, supervisor oversight and administrator operational denial. During isolated database outage, readiness was 503/DOWN, liveness 200/UP, staff status showed stale data, and the authenticated mutation could not report success. Recovery restored both probes to 200/UP and preserved ticket, quota and durable outcome counts. The original intent succeeded after retry. |
+
+No sampled private credential appeared in application logs, audit data or browser persistence. Integrated access checks, retained security tests, and source review covered browser escaping, scoped lookup/status and counter grants, current authority on replay, and no-store delivery. Verification retains the prior Flyway support warning and deployment TLS, backup restoration, and image-provenance release gates. S02–S06, Prompt 15 and policy or recovery features beyond the approved fixture were outside the package.
+
+### Final repository and delivery checkpoint
+
+The branch remains `feature/s01-booking-service-lifecycle`. HEAD and local and remote main remain `e098b3c7367500b9e9a5fed20fecf8ceb19d6f67`. The local and remote S00 feature references remain at the entry SHAs. Remote S01 had no matching ref. The index is empty and `git diff --check` passed. All 38 entry paths are accounted for and the final worktree has 55 unstaged paths. The five planning and evidence paths retain their entire previous contents. V1–V4, the build dependency declaration, Dockerfile, Compose and workflow files were unchanged. The research PDF SHA-256 remains `d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98`. No staging, commit, publication, merge, branch switch or deployment took place.
+
+Removed task-owned Compose containers, networks, browser profiles and temporary configuration with credentials. Preserved the two Expense Tracker containers, all 22 pre-existing volumes and all 20 pre-existing image entries. Retained task-created images and volumes. No 14C runtime containers or networks remain.
+
+Human productive effort was unavailable, so the 1:04 Maven, 57.64-second build and 229.10-second final browser/Compose run cannot be compared to the 15-hour allocation as human effort. No mandatory 14C work remains. The proposal for remaining work is 80/110/161 productive hours, including 2/4/7 for Prompt 15 closeout. Current owner availability and exact submission cutoff are unconfirmed. The 53-hour S01 and 163-hour overall working forecasts remain unchanged. [Post-package estimate and assumptions](../../docs/planning/S01_READINESS_PLAN.md#post-14c-estimate-basis)
+
+Request separate owner authorization for Prompt 15 engineering acceptance and publication review.
+
+
+## Prompt 15 · S01 final engineering and publication review
+
+### R1 · Baseline, preservation and fingerprints
+
+The owner accepted Package 14C and authorized the four-hour local engineering review, defect remediation and verification. The branch was `feature/s01-booking-service-lifecycle`, with HEAD and local/remote main at `e098b3c7367500b9e9a5fed20fecf8ceb19d6f67`. The committed S00 tree was `68ab18fa446f0bc84eb1b04863c2853234b37b47`. Local S00 was `8dcd22ac81fca232488b026f3acc7374cca1b931` and remote S00 was `d7d3e353ce02088796e445c0b7995d0ea38603be`. The read-only remote query found no S01 feature ref. The index was empty. The 55 paths matched the final 14C inventory exactly, including tracked and untracked files. No deleted or unrelated pending paths were found.
+
+The deterministic manifest is sorted by repository-relative path and hashed as UTF-8 tab-separated rows of category, two-character Git status, mode, SHA-256 and path, with a final newline. P identifies pending product, T identifies tests and D covers documentation and evidence. C identifies the separate unchanged runtime and build inputs. The committed tree plus these manifests identify the candidate beyond HEAD.
+
+| Scope | Entry SHA-256 | Final candidate SHA-256 |
+| --- | --- | --- |
+| All 55 pending paths before review, including historical evidence | `67d029bf8975c5f9eb4868a115e819a86d2447b2fa86320e4da33ff862ff96b6` | Evidence updated after verification and excluded from the final product digest. |
+| 44 pending product paths | `822d169f28e6efd967793ba1f555cda4d22d0e6e3bb48254a928ac2240986ae3` | `4c776f135509fa2f7532f1f9b3c97c7202ccbff04432c3fa1238cc896e44e827` |
+| Five pending test paths | `ac50fd9f08ac34f40f960ac43599618aa38179a3339ca749e43613d0b1a7fe1d` | `3dbffb400d384425731ee8867401798761bf1a53edec6f5afea6758fd64d639b` |
+| Ten unchanged tracked build/runtime inputs | `53c622cee280ac751d8c2ab09308bd30cc70c25998ec25afa03f5ecc8dbce814` | Same as entry. |
+
+Build/runtime inputs are Dockerfile, compose.yaml, pom.xml, Maven wrapper properties, .env.example, the GitHub workflow and the four application profile files. [Final S01 requirements and acceptance matrix](../../docs/planning/S01_READINESS_PLAN.md#prompt-15--scope-and-publication-review)
+
+<details>
+<summary>Original 55 paths reviewed and exact proposed commit inventory</summary>
+
+The proposed single-commit allowlist uses the repository-relative paths below. Include means eligible for the proposed commit after separate owner authorization. P15-01 corrections and final append-only evidence are the versions proposed.
+
+| Path | Entry status | Kind and package | Review outcome | Disposition |
+| --- | --- | --- | --- | --- |
+| `README.md` | `M` | Documentation · 14A–C | Checked the Java 21 and Maven startup, local-only synthetic fixture, external delivery keys, explicit FIFO SQL, staff grant example and volume-preserving shutdown. Retains the host-development route for full S01. | Include |
+| `docs/planning/S01_READINESS_PLAN.md` | `??` | Planning · 14A–C/15 | A1–A7, B1–B8 and C1–C8 mapped to approved IDs. Append final findings, scope matrix and revised remaining hours. | Include |
+| `evidence/03-build/CODEX_PROMPTS.md` | `M` | Challenge evidence · 14A–C/15 | Historical prompt bodies and approvals preserved, including accepted role policy. Add the exact Prompt 15 body. | Include |
+| `evidence/03-build/CODEX_USAGE.md` | `M` | Challenge evidence · 14A–C/15 | Actual tools, verification and retry details distinguished from assumptions. Append the real Prompt 15 tools and results. | Include |
+| `evidence/03-build/DECISION_LOG.md` | `M` | Planning evidence · 14A–C/15 | P-06 explanation, guarded FIFO, grant scope and late/return deferrals intact. Append P15-01 and proposed publication. | Include |
+| `evidence/03-build/STAGE_SUMMARY.md` | `M` | Verification evidence · 14A–C/15 | Historical package reports, manifests and hashes preserved. Append fresh proof and this inventory. | Include |
+| `src/main/java/io/queuenexus/application/command/DemoBootstrap.java` | `M` | Production Java · 14A/B | Role assignment and seeded slots stay under the local/demo initialization and transaction boundary. Existing config survives restart. | Include |
+| `src/main/java/io/queuenexus/application/query/WorkspaceQueries.java` | `??` | Production query · 14C | Parameterized scoped projections and bounded views omit secrets. Browser status, lookup and polling paths are reads. | Include |
+| `src/main/java/io/queuenexus/booking/BookingMaintenance.java` | `??` | Production Java · 14A | Due reservation reconciliation checks the original deadline at execution. Delivery and outcome cleanup share the establishment barrier. | Include |
+| `src/main/java/io/queuenexus/booking/BookingService.java` | `??` | Production Java · 14A/C | Checks authority before replay and writes quota, receipt pointers, audit and outcome within the transaction. Original grant-only receipt replay. | Include |
+| `src/main/java/io/queuenexus/booking/WindowFixture.java` | `??` | Production Java · 14A | Synthetic rolling inventory and staffed availability written from local seed. Preserves earlier configuration, deadline and inventory records. | Include |
+| `src/main/java/io/queuenexus/booking/WindowInventory.java` | `??` | Production Java · 14A/C | Half-open horizon and cutoff, defined demo time zone, restricted compatibility, shared capacity and grace validation. | Include |
+| `src/main/java/io/queuenexus/identity/StaffBootstrap.java` | `M` | Production Java · 14A/B | Separate opt-in receptionist credentials, real BCrypt, seed without replacement and role control. | Include |
+| `src/main/java/io/queuenexus/identity/customer/CredentialDelivery.java` | `??` | Security Java · 14A | AES-256-GCM and AAD bind target/outcome/scope/key/expiry. Durable counter and unique digest prevent same-key reuse. Fail closed on missing or invalid key. | Include |
+| `src/main/java/io/queuenexus/identity/customer/CustomerAuthority.java` | `??` | Security Java · 14A/C | Random opaque scopes, digests, current context, revocation, exact visit binding and no public identifier access. | Include |
+| `src/main/java/io/queuenexus/policy/DispatchPolicy.java` | `??` | Domain Java · 14B | Pure candidate/reason interface remains independent of repository and browser. Shared boundary for S02. | Include |
+| `src/main/java/io/queuenexus/policy/FifoPolicy.java` | `??` | Domain Java · 14B | Filters ineligible and assigned candidates; orders by eligibility timestamp then numeric sequence. Explicit fixture only. | Include |
+| `src/main/java/io/queuenexus/queue/QueueAuthority.java` | `??` | Security Java · 14B | Current actor, establishment, role and counter grant enforced separately. Supervisor-only and administrator-only mutation denial preserved. | Include |
+| `src/main/java/io/queuenexus/queue/QueueMaintenance.java` | `??` | Production Java · 14B | System reconciliation uses coordinated writes and catches safe infrastructure failures. No staff MISS endpoint. | Include |
+| `src/main/java/io/queuenexus/queue/QueueService.java` | `??` | Production Java · 14B | Claim, walk, call, start, complete and deadline reconciliation preserve actor scope, repeat-safe outcomes and physical-state boundaries. | Include |
+| `src/main/java/io/queuenexus/queue/QueueStore.java` | `??` | Persistence Java · 14B | Parameterized SQL, compatible staffing, durable display/queue allocation and atomic completion or miss. Scoped row predicates and protected active constraints. | Include |
+| `src/main/java/io/queuenexus/reliability/CommandRecords.java` | `??` | Persistence Java · 14A/B | Scoped operation identity and fingerprints, bounded retention and allowlisted audit details. No stored raw credentials in the safe result. | Include |
+| `src/main/java/io/queuenexus/reliability/CommandTransaction.java` | `??` | Production Java · 14A | Serialized established-state writes with post-lock time, fresh retry for classified transient SQL failures, business rollback intact. | Include |
+| `src/main/java/io/queuenexus/reliability/SequenceAllocator.java` | `??` | Persistence Java · 14A/B | Transaction-aware cursor with separate kinds and per-business-day display sequence. No observational max allocation. | Include |
+| `src/main/java/io/queuenexus/shared/BinaryUuid.java` | `M` | Production Java · 14A | UUID conversion is canonical binary order and null-safe where expected. Numeric order is separately persisted. | Include |
+| `src/main/java/io/queuenexus/shared/BusinessProblem.java` | `??` | Production Java · 14A | Domain errors carry bounded safe codes and map to appropriate non-disclosing errors. | Include |
+| `src/main/java/io/queuenexus/web/api/BookingApi.java` | `??` | REST · 14A/C/15 | GET and commands share scopes, Cookie HttpOnly and Secure policy, fingerprintable DTOs and no-store. P15-01 corrected shared status budget. | Include |
+| `src/main/java/io/queuenexus/web/api/BookingErrors.java` | `??` | REST errors · 14A/C | Validation, transient failures and unexpected runtime errors emit sanitized status and fresh correlation metadata. | Include |
+| `src/main/java/io/queuenexus/web/api/BookingThrottle.java` | `??` | Security Java · 14A/15 | Configurable bounded windows with expiry and rejection. P15-01 extends current context limit across safe HTML and JSON projections. | Include |
+| `src/main/java/io/queuenexus/web/api/QueueApi.java` | `??` | REST · 14B/C/15 | Explicit DTOs, no-store status and authorized print response; stable operation keys and shared status budget with MVC. | Include |
+| `src/main/java/io/queuenexus/web/api/WorkspaceApi.java` | `??` | REST · 14C | Calendar, reception availability and reference lookup, and counter dashboard apply exact projection scopes. | Include |
+| `src/main/java/io/queuenexus/web/staff/Pages.java` | `M` | MVC · 14C | Workspace links use role hints and leave enforcement to security and scoped queries. Administrator uses existing read-only configuration view. | Include |
+| `src/main/java/io/queuenexus/web/staff/SecurityConfiguration.java` | `M` | Security configuration · 14A–C | Reviewed request matchers, current-session filter, CSRF, fixation, secure-profile guard, CSP and flat ProblemDetail mapping. | Include |
+| `src/main/java/io/queuenexus/web/staff/StaffSessionFilter.java` | `M` | Security filter · 14B | Revokes stale account authority and preserves session during infrastructure unavailability. Authenticated JDBC/JPA outage mapping retained. | Include |
+| `src/main/java/io/queuenexus/web/ui/JourneyPages.java` | `??` | MVC · 14C/15 | Private markup requires current authority and no-store. P15-01 charges the shared status budget before loading the projection. | Include |
+| `src/main/resources/db/migration/V3__window_booking.sql` | `??` | Migration · 14A | Binary keys, FK relationships, quota/accounting uniqueness, nonce/key digest and retention indexes. Populated migration and rollback verified. | Include |
+| `src/main/resources/db/migration/V4__fifo_service_lifecycle.sql` | `??` | Migration · 14B | Durable sequencing, claim lineage for implemented normal claim, and generated active counter/ticket index constraints. History retained after release. | Include |
+| `src/main/resources/static/assets/journey.css` | `??` | Browser CSS · 14C | Responsive and keyboard-focus rules and private receipt-only print styling. No hardware print verification required by S01. | Include |
+| `src/main/resources/static/assets/journey.js` | `??` | Browser JavaScript · 14C | Same-origin fetch, DOM text rendering and no password/secret persistence. Same operation key after ambiguity, read-only polling and bounded retries. | Include |
+| `src/main/resources/templates/access.html` | `??` | Thymeleaf · 14C | Private secret typed into scoped exchange form and submitted by POST. No secret in navigation or page model. | Include |
+| `src/main/resources/templates/book.html` | `??` | Thymeleaf · 14C | Explicit service/window review with understandable advisory availability and receipt handoff. | Include |
+| `src/main/resources/templates/counter.html` | `??` | Thymeleaf · 14C | Live status, server deadline and controls driven by authorized projection. No browser assignment selection or MISS. | Include |
+| `src/main/resources/templates/counters.html` | `??` | Thymeleaf · 14C | Scoped operational grid and accessible status. Dashboard no mutation. | Include |
+| `src/main/resources/templates/home.html` | `M` | Thymeleaf · 14C | Public navigation to booking, access and staff pages. No customer data. | Include |
+| `src/main/resources/templates/journey-error.html` | `??` | Thymeleaf · 14C | Escaped safe refusal and unavailable message, no secret reflection. | Include |
+| `src/main/resources/templates/journey-parts.html` | `??` | Thymeleaf · 14C | Reusable safe receipt/status fragments with clear and print controls and labelled fields. | Include |
+| `src/main/resources/templates/layout.html` | `M` | Thymeleaf · 14C | Local Bootstrap and scripts only, same-origin CSRF metadata, escaped page content, keyboard-visible navigation. | Include |
+| `src/main/resources/templates/reception.html` | `??` | Thymeleaf · 14C | Separated lookup, presence attestation and admission, private printable handoff. | Include |
+| `src/main/resources/templates/staff.html` | `M` | Thymeleaf · 14C | Escaped staff display, action links by role and CSRF-protected logout. | Include |
+| `src/main/resources/templates/tracking.html` | `??` | Thymeleaf · 14C | Exact authorized status and explicit cancellation confirmation, no ETA or future recovery control. | Include |
+| `src/test/java/io/queuenexus/booking/BookingIT.java` | `??` | Integration test · 14A–C/15 | Real MySQL contention and locks, rollback and tampering, authorized browser projections and new shared four-route throttle test. | Include |
+| `src/test/java/io/queuenexus/identity/FoundationIT.java` | `M` | Integration test · 14A/B | S00 cases retained, including live grants, session/CSRF and JPA/JDBC shared rollback. Validates V1–V4. | Include |
+| `src/test/java/io/queuenexus/policy/FifoPolicyTest.java` | `??` | Unit test · 14B | Determinism under input reordering, eligibility exclusion and correct observable decision reasons. | Include |
+| `src/test/java/io/queuenexus/reliability/CommandTransactionTest.java` | `??` | Unit test · 14A/B | Classified SQL error retries use fresh attempts, permanent error propagation retained. | Include |
+| `src/test/java/io/queuenexus/web/staff/StaffSessionFilterTest.java` | `??` | Unit test · 14B | Transaction creation outage terminates the request safely and keeps staff authenticated for recovery. | Include |
+
+</details>
+
+<details>
+<summary>Full entry content-hash manifest</summary>
+
+```text
+D	 M	-rw-rw-r--	5f3da8073c1a0a383d84a2ccf4bdf8c3b6f8b0ed8500d5a87792f558dda921df	README.md
+D	??	-rw-rw-r--	14d3c3c5adfa46872c2da36d6550d4bb288abab5ea1f28234294a971df34cb86	docs/planning/S01_READINESS_PLAN.md
+D	 M	-rw-rw-r--	a1e241324b0665a9bf90176980b5435110093bec6759e0cbaf27ba27d4eec711	evidence/03-build/CODEX_PROMPTS.md
+D	 M	-rw-rw-r--	fd6c24159e5a4f321f4a417b78743fedc6965c09e6312a0c45f5dc071b927250	evidence/03-build/CODEX_USAGE.md
+D	 M	-rw-rw-r--	65c89e2a7b174d840c6efe31e6ab6afeedce37259a80aac401a60fde16f6a96a	evidence/03-build/DECISION_LOG.md
+D	 M	-rw-rw-r--	dd271a4514e46d7df2e92565c58d0d3d500510d06e4862ac2aad602dc7158e63	evidence/03-build/STAGE_SUMMARY.md
+P	 M	-rw-rw-r--	6cb52e133eee5a36c6a2ea3958346d16a1b95240af1db64f3334d4eb989a00c1	src/main/java/io/queuenexus/application/command/DemoBootstrap.java
+P	??	-rw-rw-r--	b04f68c25d2e55cc142e6e14e15676657bd6bd01eda33b66017a494b4c2a6458	src/main/java/io/queuenexus/application/query/WorkspaceQueries.java
+P	??	-rw-rw-r--	902e1aec8c2eb3668d1f4feb52a76a5e7c61f22f65495b12970b7748d83c78fd	src/main/java/io/queuenexus/booking/BookingMaintenance.java
+P	??	-rw-rw-r--	04fb4661326b815a2ad5e31eceba3d39eb470f6cc6d9a6a17a86cd57c22e8069	src/main/java/io/queuenexus/booking/BookingService.java
+P	??	-rw-rw-r--	8807bd0613f86c8726ddda70fe7e95611b4f9e7b57de50b0ff53cd9896cf13f7	src/main/java/io/queuenexus/booking/WindowFixture.java
+P	??	-rw-rw-r--	847230431dc933f2ced4dfaed8465b8ee4f3b6f43bd626c049cb5597800455da	src/main/java/io/queuenexus/booking/WindowInventory.java
+P	 M	-rw-rw-r--	aaaf93eb551d8ec916fa7b149ecef912bd5c6efceee9d32360df8cc10eb079a4	src/main/java/io/queuenexus/identity/StaffBootstrap.java
+P	??	-rw-rw-r--	0a6ebdfebedaa21477123ea5841e183094e50e7a56b8603d9149071549332d0f	src/main/java/io/queuenexus/identity/customer/CredentialDelivery.java
+P	??	-rw-rw-r--	26c16acfa7cc283082ae227a22014656f3c5e501f4da771c8ae5cc4120e62068	src/main/java/io/queuenexus/identity/customer/CustomerAuthority.java
+P	??	-rw-rw-r--	9f122ab9a7426b171384f415b091a4df3efe56a9a790121cb71232ea43968261	src/main/java/io/queuenexus/policy/DispatchPolicy.java
+P	??	-rw-rw-r--	64a6265eb1965eee0f50bc4c9557a8bd4b2c515cb7894664ef2967b3479b2637	src/main/java/io/queuenexus/policy/FifoPolicy.java
+P	??	-rw-rw-r--	0c2ec5f831b34c6e1e2d0544f7717fb9aec08fe0cc7cf3319f83dfd1b2686ce1	src/main/java/io/queuenexus/queue/QueueAuthority.java
+P	??	-rw-rw-r--	c27fff520a20d438ee460194f007434444c07b9c07015e62f8aa2471e40a3f3b	src/main/java/io/queuenexus/queue/QueueMaintenance.java
+P	??	-rw-rw-r--	23102b851772ae305189e255544c96478d1b539678239d8f1c4b31def353369c	src/main/java/io/queuenexus/queue/QueueService.java
+P	??	-rw-rw-r--	b846d1bcc9a21a4cec20d22386aabb44ff9fa4e80bf4b25846901b90e98ed33f	src/main/java/io/queuenexus/queue/QueueStore.java
+P	??	-rw-rw-r--	6092d1af05199430442003b2ef088d66682cc23485f2e81db49e403014c17143	src/main/java/io/queuenexus/reliability/CommandRecords.java
+P	??	-rw-rw-r--	8b7948ef49841a60fddf24bf331e9206ea653c0c8ab65764be98522bec9a18de	src/main/java/io/queuenexus/reliability/CommandTransaction.java
+P	??	-rw-rw-r--	b01f19dedcc86c203e80a6fbb6ec80a798d150ee2eb6e950a242dae04ad8102c	src/main/java/io/queuenexus/reliability/SequenceAllocator.java
+P	 M	-rw-rw-r--	12e05b39a8e43088d165758e3de1baad495bded1bdaf29d2de0c976cdcdfec98	src/main/java/io/queuenexus/shared/BinaryUuid.java
+P	??	-rw-rw-r--	ee893f9d3ccd56c799892d1c73d1b2c04c6c3e6b4d857cefa6c2a136496dee5a	src/main/java/io/queuenexus/shared/BusinessProblem.java
+P	??	-rw-rw-r--	0ec63bce506370fc3556b2e3c44473c271950d7279f26aaeea3783216c676c4d	src/main/java/io/queuenexus/web/api/BookingApi.java
+P	??	-rw-rw-r--	eb057bf81fe2a7e634d9a372daf3da8f226272c4d732e95fe4ae015c6309c801	src/main/java/io/queuenexus/web/api/BookingErrors.java
+P	??	-rw-rw-r--	2fd6fc32cd41102c96ceda86161f959c89b0e14918419e3abe5545adec8dd221	src/main/java/io/queuenexus/web/api/BookingThrottle.java
+P	??	-rw-rw-r--	4f005cb46d1c07bb5e0666360c1b72884d68e6cf6b6828574873eb4cb1ba4285	src/main/java/io/queuenexus/web/api/QueueApi.java
+P	??	-rw-rw-r--	22947778c895ecc9cf5ceb36dc1e082a965377c55b4ae4130d192cdcfdb4b63a	src/main/java/io/queuenexus/web/api/WorkspaceApi.java
+P	 M	-rw-rw-r--	01891a9a62f6a3ee47485652e4231377fb8e5876083e8d17b0d27521dc5445e0	src/main/java/io/queuenexus/web/staff/Pages.java
+P	 M	-rw-rw-r--	592be0dbb1e74b93b2338a4db52eb8c652c9ca05e6f34c2a81b06a87ddac3d28	src/main/java/io/queuenexus/web/staff/SecurityConfiguration.java
+P	 M	-rw-rw-r--	e383bd6711f33a85b14eebf056d4392e4fa75baaf82a510799fbee1405efaf66	src/main/java/io/queuenexus/web/staff/StaffSessionFilter.java
+P	??	-rw-rw-r--	b7bd9364563899e897e12699f2201d6d30f0d75ff08d393db5d62408c9531465	src/main/java/io/queuenexus/web/ui/JourneyPages.java
+P	??	-rw-rw-r--	58bb713070f1202a61ba54db56a3ae53e97839b840bb7215284dab4c1134a083	src/main/resources/db/migration/V3__window_booking.sql
+P	??	-rw-rw-r--	974ed3d58c285fe2bc08aac53d8eaf145c9731d392b16f58bd0e1e908da434fc	src/main/resources/db/migration/V4__fifo_service_lifecycle.sql
+P	??	-rw-rw-r--	0658d274884233d95effc95163395b1632b0614508677449a2f7419898c34940	src/main/resources/static/assets/journey.css
+P	??	-rw-rw-r--	aaea002bd5ac72ba1cc276a5e707d75607539f55ed89ae8a1adcd6c50745dc65	src/main/resources/static/assets/journey.js
+P	??	-rw-rw-r--	3b5900eaf68d6e6dd97a076481526dad24978b4092bbb824f8fb20eade176654	src/main/resources/templates/access.html
+P	??	-rw-rw-r--	93e1d8facaedc6b69495208a9186bf4b7128bf3ef74993b44380f0fbd8b7edbd	src/main/resources/templates/book.html
+P	??	-rw-rw-r--	6164ca9d16d19d88d7093e004b4b829788b98bdae42519b375aba6382b3afad1	src/main/resources/templates/counter.html
+P	??	-rw-rw-r--	d246f1134f7645113adfc4d367c8c25aa5be7a84cf85a0085ca1fed0c3c3230c	src/main/resources/templates/counters.html
+P	 M	-rw-rw-r--	57e9aeee2900ea76dad141a346db51173a03345d790ad4496b186106bef4b26e	src/main/resources/templates/home.html
+P	??	-rw-rw-r--	4f7539a81b7701fb0113b1b5667cb90b8464961e32a280bdbcea8d6ebd991568	src/main/resources/templates/journey-error.html
+P	??	-rw-rw-r--	bc2f52ed252083c002f11558d4db77ecc030f6bed39b5588f57f8bafcb1c7927	src/main/resources/templates/journey-parts.html
+P	 M	-rw-rw-r--	ee1c7ec6bfe1d2bf4363d5c9e7ff77b62db8a747ae346f29290b40b3b88e2b1a	src/main/resources/templates/layout.html
+P	??	-rw-rw-r--	36540e77d533277bd86dcc2487a7de71ae817bdddad4e78f4d1cce901f984929	src/main/resources/templates/reception.html
+P	 M	-rw-rw-r--	400d0eff3dec9a42c12eb41d18079c00b8324fb41d3547cc47ea677e982450b7	src/main/resources/templates/staff.html
+P	??	-rw-rw-r--	cdfebc2fa91aecf1524aa03fa94308eb9e54a3d71159310e5b50fe1116338045	src/main/resources/templates/tracking.html
+T	??	-rw-rw-r--	e17abe7ebbf0f20719943f87ca4f725cbf11036a5cc0a04a22a753a084663306	src/test/java/io/queuenexus/booking/BookingIT.java
+T	 M	-rw-rw-r--	717663351325139e5b763f5d83b844da8a270723e5faa5409eafa2ec175b2e13	src/test/java/io/queuenexus/identity/FoundationIT.java
+T	??	-rw-rw-r--	d1ff5fad63525026f023b7b7e4df76c86154fddd8f8785f0e7f65733428f7fb7	src/test/java/io/queuenexus/policy/FifoPolicyTest.java
+T	??	-rw-rw-r--	dfd99ecba8024ec4b79d48f217219221d163d881aff3aa235f8c515515181422	src/test/java/io/queuenexus/reliability/CommandTransactionTest.java
+T	??	-rw-rw-r--	1408e46d2bf5b40daeedea9383d453f1fa130abafe891c386128080a24a0c0d3	src/test/java/io/queuenexus/web/staff/StaffSessionFilterTest.java
+```
+
+</details>
+
+### R2–R4 · Requirements, architecture and risk findings
+
+The existing S01 traceability now ties each applicable FR, NFR and business rule to acceptance criteria, approved decisions, implementation, and local evidence. S01 exercises windows, the verified arrival and basic service lifecycle, credential authority and handoff, audit/rollback and explicit FIFO. D-01–D-06, P-01–P-09, C-01/C-02 and ED-01–ED-15 remain applicable as allocated. S01-D01 preserves system MISS, D02 preserves scoped phone-free reception handoff, D03 keeps FIFO behind explicit fixture selection, and D04 retains the approved work allocation. Approved future P0 work stays in the backlog. [R2 traceability](../../docs/planning/S01_READINESS_PLAN.md#prompt-15--scope-and-publication-review)
+
+- The modular monolith shares command services across REST and the browser, uses separate scoped query projections and pure FIFO ordering, and binds SQL parameters. The browser has no authoritative access grant, capacity, time or policy decisions. The S00 JPA configuration/staff ownership remains separate from contested S01 JDBC writes on the same datasource and transaction manager. OSIV is disabled and Hibernate validates Flyway-managed V1–V4. V1 and V2 match the committed baseline. The entry V3/V4 content hashes match the accepted package manifest and neither changed.
+- MySQL-backed establishment coordination serializes commands at READ COMMITTED. Resource eligibility and current authority are revalidated before actions or replay. Time is captured after the barrier. Generated nullable unique assignment keys protect counter and ticket occupancy, unique cursor values protect display/eligibility ordering and the ledger prevents double quota movement. Database faults and required-audit failures roll back state and outcome. Retries use fresh transactions for classified lock failures. The suite synchronizes contested requests, uses separate transactions and verifies actual rows, outcomes, and the post-lock deadline.
+- Confirmation, claim, closure, completion and reconciliation preserve original deadlines and identities. Claim retains quota. Miss releases only counter occupancy, preserves the claimed reservation and ticket, and prevents redispatch of SKIPPED. The two-minute START deadline is exclusive. Replay binds actor, operation and canonical input. The default 30-day outcome window bounds replay. The unique business constraints remain after expiry, and authorized redelivery is limited to the original 15-minute envelope.
+- Authorization is current and scoped across HTML and direct API. VIEW cannot cancel. MANAGE and authorized reception follow their defined cancellation paths. Ordinary assisted BOOK stays receptionist-only. Scoped reception may call where granted. Only a granted operator may START or COMPLETE. Supervisor and admin have their distinct read views, and MISS remains system-only. Staff expiry, fixation protection, CSRF, secure production cookies, applied CSP and no-store private data were inspected. Local synthetic settings remain separate from production.
+- The credential review traced SecureRandom 256-bit values, SHA-256 digests, binary IDs, external AES-256-GCM keyring, persisted nonce allocation, bound AAD and version/expiry checks. Status queries and staff reference lookup disclose their allowed projections. No raw credential appears in the browser navigation, persisted browser storage, approved audit attributes, or sampled logs. Rotated and expired authority are tested. Single-instance rate limits and browser contexts are abuse controls with shared-IP and renewal limitations.
+- Business audit records capture actor, role, establishment, action, target, safe state/reason, authoritative time, operation and correlation identifiers. Audit and outcome share business rollback. Replay adds no duplicate effects. Audit is application append-only with scoped planned access. Service logs and shallow actuator were checked for safe details. Release gates remain for broader audit controls, hosted HTTPS and backup restoration.
+
+| Finding | Severity and trace | Before / correction / verification |
+| --- | --- | --- |
+| P15-01 · HTML bypass of status throttle | Medium · P-05, FR-009, AC-20/26 | `JourneyPages.java` private status methods called scoped projections directly. JSON status routes charged the 30/minute per-context budget. This let a valid context repeatedly perform the same database-backed status query through HTML. Shared `BookingThrottle.checkCustomerStatus` now charges all four entry points before projections. HTML returns no-store 429 with safe guidance. `BookingIT.privateHtmlAndJsonStatusShareTheApprovedCustomerBudget` verifies one shared budget across both private resources and both representations, denial on 31, and renewal at 60 seconds. The focused MySQL test and full clean run passed. |
+
+No critical or high confirmed finding remained. The initialized Docker engine, security posture for this single instance and browser acceptance are separate from production deployment proof.
+
+### R5 · Fresh verification and coverage gaps
+
+The environment used Java 21.0.12.1, Maven 3.9.14 via Wrapper 3.3.4, Docker Desktop 28.0.4/API 1.48 and the desktop-linux socket. Both `/_ping` and `/version` succeeded. Available host resources at entry included 274 GiB disk free and 3.0 GiB RAM available. The existing Expense Tracker containers were stopped before verification. Docker-intensive workloads were sequential. The prior HTTP 500 root cause remains unconfirmed.
+
+Focused command used `./mvnw -B -ntp -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=BookingIT#privateHtmlAndJsonStatusShareTheApprovedCustomerBudget' verify` with real MySQL. The selected regression passed in a 29.271-second Maven run. The incremental JaCoCo report saw prior class data and was discarded as coverage evidence.
+
+The final command was `TZ=UTC ./mvnw -B -ntp clean verify`, with `QUEUENEXUS_IT_DB_URL`, `QUEUENEXUS_IT_DB_USER` and `QUEUENEXUS_IT_DB_PASSWORD` unset. The verified environment used `DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock` and `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock`. Testcontainers started Ryuk and connected to real MySQL 8.4.13. Maven completed in 1 minute 6 seconds with BUILD SUCCESS. Surefire ran 7 tests in 3.384 summed seconds. Failsafe ran 37 tests (12 FoundationIT, 25 BookingIT) in 54.944 summed seconds. All 44 completed with 0 failures, errors or skips.
+
+| JaCoCo | Covered / missed / total lines | Covered / missed / total branches |
+| --- | --- | --- |
+| Application | 1295 / 148 / 1443 (89.74%) | 404 / 140 / 544 (74.26%) |
+| Pure FIFO package | 10 / 0 / 10 (100%) | 12 / 0 / 12 (100%) |
+
+Compared with historical 14C, the clean report increased 1.30 percentage points on lines and 0.60 on branches. FIFO metrics apply only to the actual pure FIFO package. Inspection of the reported method counters found residual defensive or partially covered branches in invalid key syntax and allocator exhaustion (CredentialDelivery), negative retention and impossible quota ledger state (BookingService), no-row and SQL-error chain handling (CommandTransaction), delegated-role/empty dashboard variants (WorkspaceQueries), unexpected HTML error rendering (JourneyPages), limiter maximum-key eviction (BookingThrottle), and queue lifecycle guards and session filter alternatives. The suite observes the principal authorization, revocation, quota rollback, wrong key, tamper, stale state and deadline behaviors. Actual Chrome and outage verification cover additional behavior outside the JaCoCo-instrumented run. Added regression targets the observed cross-surface gap only. S02 fairness, S04 operator recovery, and release-mode environment variants remain separate verification.
+
+### R6 · Artifact, browser and runtime
+
+Historical 14C evidence recorded host/runtime JAR `8bcecbe56e193a3ba67ea7fa0d422b5c0aff1606a17e9fc5006d360f4a210e2e` and image `sha256:1721be80117b237975cebf870e387c50378004666e024ae9ef0d4727635ca690` at 354187015 bytes. The fresh result uses different bytes due to P15-01.
+
+The local Maven JAR and independently rebuilt in-container JAR both hashed to `4026c954a657ebc01460bfcdba1019a892272339154d3f2bdee9e367a837eee4`. Compose rebuilt the app from the reviewed source in 53.00 seconds. App image ID is `sha256:0516f281a3dd1900bd070dbacddb78c76bafb81510c7fcd94df47a61e74a2b69`, size 354187284 bytes, running UID:GID 10001:10001. The archive includes the private and staff templates, local JavaScript/CSS and the existing packaged Bootstrap. Its only MySQL JDBC driver is Connector/J 26.10.0. No environment, key, log or browser profile entries were found in the app archive. The observed host and container equality is for these builds. MySQL runtime image ID was `sha256:33f341bb4280a492e81e481adfb539cfaf0f47e3874bdf8f28f3fcb8fc13fd9a`, amd64, repository digest `sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5`. SQL reported 8.4.13 and the server/client package owner was `mysql-community-server-minimal-8.4.13.1-1.el9.x86_64`. SEC-01 stays in force. The earlier Flyway compatibility warning remains.
+
+The reviewed temporary Chrome DevTools scripts click the actual page controls, drive browser-context isolation and real HTTP, simulate lost responses, and query only the isolated MySQL fixture to verify business effects. Verified local Bootstrap, responsive layout, escaped Thymeleaf output, text-only DOM updates, ephemeral action/credential handling, read-only 10-second customer and 5-second staff polling, bounded backoff, terminal stop and visibility handling. The approved frontend and test specifications require safe phone-free handoff and an integrated journey. Physical printing and owner-performed visual review are outside the mandatory S01 gate. The printable page/styling and authorized handoff were inspected without a printer.
+
+### R7 · Publication and operating documentation
+
+The 55-path allowlist above is the exact proposed publication inventory. Checked the tracked and untracked paths, ignored-file classification, evidence and application sources for candidate secrets and generated artifacts. Local pattern checks across 61 candidate/context files returned zero recognized GitHub/GitLab token, AWS identifier, private-key or fixed bearer patterns. The three assignment-pattern hits were documented placeholders in `.env.example`. Package inventory exposed the expected app assets and no test secrets, browser profile, log or environment files. This was a targeted inspection with filename, code and content checks. Local `.idea/`, `target/`, environment files, keys, logs, disposable scripts and verification credentials are excluded from publication. Preserve the existing tracked research PDF unchanged and keep the existing sample environment file as baseline.
+
+The README separates the existing Compose start from host development with the full synthetic feature setup. Checked configured variable names, a locally generated external 32-byte delivery key, local/demo bootstrap, loopback services, controlled FIFO SQL, actual browser entry points, and no-volume-removal shutdown. The temporary verification override and fixture were exercised against an isolated database. The accepted demo models synthetic service workflows and requires no health records, payments or identity claim.
+
+Proposed single commit: `feat: implement verified S01 booking and service lifecycle`. The 55 paths in the review table form one buildable unit containing the dependent migrations, app, browser, acceptance tests and evidence. No historical intermediate package commits are assumed. After authorization, compare the exact allowlist, status, entry ref and final source/test hashes, then verify the actual commit tree. Publication target is `origin/feature/s01-booking-service-lifecycle`. Verify the exact feature-push SHA and corresponding PR head/merge context in the pinned Java verification workflow and inspect available Surefire, Failsafe and JaCoCo artifacts. Keep PR creation and merge separately authorized. Reconfirm the restored main SHA and tree before integration because the earlier S00 history includes merge, revert and restoration. Do not force-update refs or use a history rewrite.
+
+### R8 · Delivery and S02 readiness
+
+The four-hour work allocation remains separate from measured execution. The focused and clean Maven runs and Compose duration are recorded above. Manual working time is unknown. The forecast now includes the distinct authorization, controlled publication and remote CI review work, producing a proposed 80/109/160 productive hours optimistic/likely/pessimistic. This retains later-slice allocations and keeps the 53-hour S01 and 163-hour approved forecast unchanged. The December 31, 2026 date remains, and owner availability and the exact cutoff leave remaining capacity undetermined. No separate S00 remediation work is confirmed, so the prior allowance stays contingent. [Breakdown and dependency risks](../../docs/planning/S01_READINESS_PLAN.md#remaining-effort-proposal)
+
+S02 can reuse the establishment lock, scoped outcomes and audit, stable eligibility age and durable display/token ownership, compatible counter projection, active assignment constraints, pure policy port, browser workspaces and MySQL fixtures. Approved advanced rank, priority, protected ordinary precedence, bounded bypass and coordinated dispatch require separate implementation and contention verification. Existing S01 coverage only evaluates the explicit FIFO fixture. Production TLS, restored data validation and final publishing workflows remain later gates.
+
+### Final runtime result and repository state
+
+Chrome 151.0.7922.108 passed the final synthetic run in project `queuenexus-15-rmybyosa`. The measured 285.42 seconds include the Compose build, startup, browser journeys, full two-minute deadline, app restart, MySQL outage and cleanup. These results are new for Prompt 15.
+
+- In independent desktop and mobile browser contexts, confirmed booking and scoped redelivery survived a deliberately dropped HTTP response using the identical operation key. Capacity conflict prevented an extra booking. Private VIEW and MANAGE differed correctly, and cancellation after the booking cutoff released one unit without reopening booking. A second dropped response exercised same-key cancellation.
+- Reception reference lookup made no operational mutation. Explicit presence advanced the reservation to CLAIMED with one waiting ticket. The granted counter operator called, started and completed service, releasing occupancy. Browser status confirmed FULFILLED and COMPLETED. The separate phone-free walk-in with private printable handoff also completed. An assisted booking produced the expected separate credentials.
+- Authorization and conflict checks exercised CSRF rejection, scoped supervisor oversight, administrator operational denial, no eligible customer and capacity conflict. Verified terminal polling stops. The real MySQL integration suite additionally exercised counter grant loss, replay authorization, conflicting assignments and role changes.
+- Immediately after app restart, SQL snapshots matched for confirmed and claimed reservations, waiting tickets, completed, in-service and called assignments, quota, operation outcomes, allocator cursors and audit count. The original call cutoff was unchanged and durable private authority still opened a confirmed booking. After the full real deadline, START was rejected and one system MISS released the counter and reported SKIPPED. The reservation stayed CLAIMED and the separate IN_SERVICE assignment remained intact.
+- Stopping only the isolated database returned readiness 503/DOWN and liveness 200/UP. Staff read status became stale and the signed-in mutation returned the unavailable outcome. Restoring that same database returned both probes to 200/UP and preserved pre-outage ticket, quota and outcome counts. Browser DevTools observed the same operation key on retry, followed by exactly one new ticket and one durable outcome with no quota change. No sampled receipt credential was found in logs or audit.
+
+Task-owned Compose services, its network, ephemeral browser profile and credential configuration were removed. The new verification image and volume were retained. All 27 pre-existing volumes and 22 pre-existing image inventory entries were preserved, and both pre-existing Expense Tracker containers remained stopped. No verification resource container or network remains.
+
+The branch, committed HEAD, main and both local/remote S00 refs matched the entry values at exit. Remote S01 remained absent. All 55 original paths were accounted for. Four production files, one regression test and five append-only documents changed during Prompt 15. The source, test and configuration fingerprints above matched after the runtime check. V1–V4, build dependencies, Docker/Compose and CI were unchanged. The five historical planning and evidence prefixes were verified byte for byte. The index stayed empty and `git diff --check` passed. The research PDF retained SHA-256 `d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98`.
+
+**Verdict — S01_ENGINEERING_ACCEPTED_READY_FOR_PUBLICATION_AUTHORIZATION.** All mandatory local engineering gates passed for the fingerprinted candidate. Request separate authorization for controlled Git publication and exact-SHA CI review. No staging, commit, push, PR creation, merge, branch switch, deployment or S02–S06 work occurred.
+
+## Prompt 16A · Publication metadata before commit
+
+The owner accepted the Prompt 15 engineering review and authorized one commit and a normal push of `feature/s01-booking-service-lifecycle`, followed by exact-SHA CI inspection. The authorized message is `feat: implement verified S01 booking and service lifecycle`. The owner allocated one productive hour and kept PR creation, merge, deployment and later implementation under separate approval. The exact authorization is in [Official Prompt 16A](CODEX_PROMPTS.md#official-prompt-16a--controlled-s01-publication-and-ci-verification).
+
+Before these append-only evidence additions, the 55-path manifest matched the Prompt 15 exit manifest at `97a323b73b560dd8a31de7ca01caf5b1ba95bf6adf77811097a5e4879e18afe2`. Product, test and runtime configuration fingerprints match the final Prompt 15 values recorded above. The branch was based on restored main at `e098b3c7367500b9e9a5fed20fecf8ceb19d6f67`. Remote main and both S00 reference identities matched the reviewed baseline. The remote S01 branch was absent in the preflight read, and the index was empty. The final commit identity, push and CI outcomes belong to the post-commit execution report.
+
+The owner approved six gross hours daily at 80% productivity, or 115.2 productive hours over December 6–29, 2026, with December 30–31 reserved for submission and contingency. The provisional forecast is 80/109/160 productive hours and the likely contingency at approval is 6.2 hours. The 53-hour S01 allocation and 163-hour overall forecast remain in force. Preserve all P0 requirements and mandatory verification. P1 and P2 stay deferred. Subsequent work should use shorter source-referenced prompts and smaller verified Git checkpoints.
