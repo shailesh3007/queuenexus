@@ -20974,3 +20974,15 @@ End of Official Codex Prompt 16A.
 ## Prompt 16C · S01 evidence finalization
 
 **Issued authorization summary.** The owner accepted Prompt 16B-R, the S01 engineering and integration outcomes, the non-blocking CI-01 and CI-02 dispositions, and the 78.5 / 107 / 156-hour forecast. The owner authorized append-only documentation in the four existing Stage 03 evidence files. The one-hour closeout allocation includes 40 proposed minutes for evidence preparation and 20 reserved for owner review and separately authorized publication. The exact documentation diff requires owner review. Staging, commit, push and S02 implementation are outside this authorization.
+
+## Official Prompt 17 · S02 intelligent scheduling, Part A
+
+The owner authorized eight productive hours within the existing 22-hour S02 allocation for S02-A (pure deterministic scheduling) and S02-B (verified administrative priority and earned reservation preference). The prompt required a clean local S02 branch at the integrated PR #7 checkpoint, focused policy and real MySQL regressions, and no GitHub access or Git publication. Live advanced dispatch remains gated on mandatory fairness accounting. Prompt 18 is a separate authorization. [Implementation and verification](STAGE_SUMMARY.md#official-prompt-17--s02-a-and-s02-b)
+
+## Official Prompt 18 · S02 fairness and coordinated dispatch
+
+The owner authorized eight productive hours within the existing 22-hour S02 allocation for S02-C/D. The prompt specified atomic bypass and protection accounting, compatible counter selection, supervisor coordination, focused pure-policy and real MySQL regressions, and execution against the accepted unstaged Prompt 17 baseline. Prompt 19 retains full S02 acceptance. [Implementation and verification](STAGE_SUMMARY.md#official-prompt-18--s02-c-and-s02-d)
+
+## Official Prompt 19 · S02 final engineering acceptance
+
+The owner authorized six productive hours within the existing 22-hour S02 allocation for complete S02 review, in-scope fixes, clean Ryuk-enabled MySQL verification, isolated Compose and Chrome acceptance, and an unstaged publication candidate. GitHub access and publication remained outside the authorization. [Acceptance and evidence](STAGE_SUMMARY.md#official-prompt-19--s02-final-engineering-acceptance)

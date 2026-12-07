@@ -14,12 +14,18 @@ import io.queuenexus.queue.QueueService;
 import io.queuenexus.queue.QueueService.Admission;
 import io.queuenexus.queue.QueueService.AssignmentStatus;
 import io.queuenexus.queue.QueueService.CallResult;
+import io.queuenexus.queue.QueueService.CoordinatedCall;
 import io.queuenexus.queue.QueueService.ExpectedState;
+import io.queuenexus.queue.QueueService.PriorityAction;
+import io.queuenexus.queue.QueueService.PriorityReason;
+import io.queuenexus.queue.QueueService.TicketStatus;
 import io.queuenexus.queue.QueueService.TicketReceipt;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -47,8 +53,13 @@ class QueueApi {
         }
     }
 
+    record CoordinateRequest(@NotEmpty List<@NotNull UUID> counterIds) implements BookingApi.StrictRequest { }
+
     record EmptyCall() implements BookingApi.StrictRequest { }
     record Transition(@NotNull ExpectedState expectedState) implements BookingApi.StrictRequest { }
+
+    record PriorityRequest(@NotNull PriorityAction action, @NotNull PriorityReason reason)
+            implements BookingApi.StrictRequest { }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record TicketResponse(UUID ticketId, long displayNumber, String status, Credentials delivery) { }
@@ -88,10 +99,23 @@ class QueueApi {
                 view.date(), view.counter()));
     }
 
+    @PostMapping("/staff/tickets/{id}/priority")
+    ResponseEntity<TicketStatus> priority(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid PriorityRequest request) {
+        return privateResponse(200, queue.priority(establishment(), caller, id, request.action(),
+                request.reason(), operationKey(key)));
+    }
+
     @PostMapping("/staff/counters/{id}/call-next")
     ResponseEntity<CallResult> call(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody(required = false) EmptyCall empty) {
         return privateResponse(200, queue.callNext(establishment(), caller, id, operationKey(key)));
+    }
+
+    @PostMapping("/staff/dispatch/coordinated")
+    ResponseEntity<List<CoordinatedCall>> coordinate(@AuthenticationPrincipal StaffPrincipal caller,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid CoordinateRequest request) {
+        return privateResponse(200, queue.coordinate(establishment(), caller, request.counterIds(), operationKey(key)));
     }
 
     @PostMapping("/staff/assignments/{id}/start")

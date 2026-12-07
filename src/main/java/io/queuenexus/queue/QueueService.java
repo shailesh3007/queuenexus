@@ -5,7 +5,8 @@ import io.queuenexus.identity.customer.CredentialDelivery;
 import io.queuenexus.identity.customer.CredentialDelivery.Credentials;
 import io.queuenexus.identity.customer.CustomerAuthority;
 import io.queuenexus.policy.DispatchPolicy;
-import io.queuenexus.policy.FifoPolicy;
+import io.queuenexus.policy.DispatchPolicy.Bypass;
+import io.queuenexus.policy.DispatchPolicy.Mode;
 import io.queuenexus.reliability.CommandRecords;
 import io.queuenexus.reliability.CommandRecords.Actor;
 import io.queuenexus.reliability.CommandRecords.Outcome;
@@ -15,8 +16,13 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -28,6 +34,10 @@ public class QueueService {
     public record AssignmentStatus(UUID assignmentId, UUID counterId, UUID ticketId, long displayNumber,
                                    String status, Instant startBefore) { }
     public record CallResult(String outcome, AssignmentStatus assignment) { }
+    public record CoordinatedCall(UUID counterId, String outcome, AssignmentStatus assignment) { }
+    private record CoordinatedOutcome(List<CoordinatedCall> calls) { }
+    public enum PriorityAction { GRANT, REVOKE }
+    public enum PriorityReason { VERIFIED_ADMINISTRATIVE_PRIORITY, PRIORITY_NO_LONGER_APPLIES, ERRONEOUS_PRIORITY }
     public enum ExpectedState { CALLED, IN_SERVICE }
 
     private final QueueStore store;
@@ -37,7 +47,7 @@ public class QueueService {
     private final CommandTransaction commands;
     private final CommandRecords records;
     private final Clock clock;
-    private final DispatchPolicy fifo = new FifoPolicy();
+    private final DispatchPolicy policy = new DispatchPolicy();
 
     QueueService(QueueStore store, QueueAuthority staff, CustomerAuthority customer, CredentialDelivery delivery,
                  CommandTransaction commands, CommandRecords records, Clock clock) {
@@ -112,6 +122,33 @@ public class QueueService {
         });
     }
 
+    public TicketStatus priority(UUID establishment, StaffPrincipal principal, UUID ticket, PriorityAction action,
+                                 PriorityReason reason, UUID key) {
+        return commands.execute(establishment, now -> {
+            Actor actor = staff.supervisor(establishment, principal);
+            boolean grant = action == PriorityAction.GRANT;
+            if (action == null || reason == null || grant != (reason == PriorityReason.VERIFIED_ADMINISTRATIVE_PRIORITY)) {
+                throw new BusinessProblem(400, "VALIDATION_FAILED", "A valid administrative priority action and reason are required.");
+            }
+            byte[] fingerprint = records.fingerprint(List.of(ticket, action, reason));
+            var replay = records.find(actor, "PRIORITY", key);
+            if (replay.isPresent()) {
+                return read(replay.get(), fingerprint, TicketStatus.class);
+            }
+
+            var target = store.priorityTarget(establishment, ticket, now);
+            if (grant == (target.prioritySequence() != null)) {
+                throw invalidState("The ticket already has the requested priority state.");
+            }
+            Long sequence = store.changePriority(establishment, ticket, grant, now);
+            TicketStatus result = status(target.ticket());
+            save(actor, "PRIORITY", key, UUID.randomUUID(), "TICKET", ticket, fingerprint, result, 200, reason.name(),
+                    Map.of("priorityBefore", !grant, "priorityAfter", grant,
+                            "prioritySequence", grant ? sequence : target.prioritySequence()), now);
+            return result;
+        });
+    }
+
     public CallResult callNext(UUID establishment, StaffPrincipal principal, UUID counterId, UUID key) {
         return commands.execute(establishment, now -> {
             Actor actor = staff.counter(establishment, principal, counterId, false);
@@ -121,29 +158,94 @@ public class QueueService {
                 return read(replay.get(), fingerprint, CallResult.class);
             }
             var counter = store.counter(establishment, counterId);
-            if (!counter.state().equals("OPEN") || !"FIFO".equals(store.policy(establishment))) {
-                throw BusinessProblem.conflict("COUNTER_UNAVAILABLE", "The counter or configured dispatch policy is unavailable.");
-            }
-            if (store.occupied(counterId)) {
-                throw BusinessProblem.conflict("COUNTER_NOT_IDLE", "The counter is occupied.");
-            }
-            var decision = fifo.select(store.candidates(establishment, counterId, now), now);
+            requireAvailable(counter);
             UUID operation = UUID.randomUUID();
-            UUID dispatch = store.recordDispatch(establishment, counterId, decision.ticketId(),
-                    operation, decision.reason().name(), now);
-            AssignmentStatus assignment = null;
-            Map<String, ?> facts = Map.of("counterId", counterId, "dispatchId", dispatch);
-            if (decision.ticketId() != null) {
-                Instant deadline = now.plusSeconds(120);
-                UUID assignmentId = store.call(establishment, counterId, decision.ticketId(), dispatch, now, deadline);
-                assignment = project(store.assignment(establishment, assignmentId));
-                facts = Map.of("counterId", counterId, "dispatchId", dispatch, "assignmentId", assignmentId,
-                        "ticketId", decision.ticketId(), "ticketBefore", "WAITING", "ticketAfter", "CALLED");
+            var result = dispatch(actor, "CALL", operation, counter, 1, store.policy(establishment), now);
+            records.write(actor, "CALL", key,
+                    new Outcome(operation, result.dispatchId(), fingerprint, records.serialize(result.call()), 200), now);
+            return result.call();
+        });
+    }
+
+    public List<CoordinatedCall> coordinate(UUID establishment, StaffPrincipal principal, List<UUID> counterIds, UUID key) {
+        if (counterIds == null || counterIds.isEmpty() || counterIds.stream().anyMatch(Objects::isNull)
+                || new HashSet<>(counterIds).size() != counterIds.size()) {
+            throw new BusinessProblem(400, "VALIDATION_FAILED", "Provide distinct counter IDs.");
+        }
+        List<UUID> canonical = counterIds.stream().sorted().toList();
+        return commands.execute(establishment, now -> {
+            Actor actor = staff.supervisor(establishment, principal);
+            byte[] fingerprint = records.fingerprint(canonical);
+            var replay = records.find(actor, "COORDINATE", key);
+            if (replay.isPresent()) {
+                return read(replay.get(), fingerprint, CoordinatedOutcome.class).calls();
             }
-            var result = new CallResult(decision.reason().name(), assignment);
-            save(actor, "CALL", key, operation, "DISPATCH", dispatch, fingerprint, result, 200,
-                    decision.reason().name(), facts, now);
-            return result;
+            var counters = canonical.stream().map(id -> store.counter(establishment, id))
+                    .sorted(Comparator.comparingInt(QueueStore.Counter::flexibility)
+                            .thenComparing(QueueStore.Counter::code))
+                    .toList();
+            counters.forEach(this::requireAvailable);
+
+            Mode mode = store.policy(establishment);
+            UUID operation = UUID.randomUUID();
+            var calls = new ArrayList<CoordinatedCall>(counters.size());
+            for (var counter : counters) {
+                var call = dispatch(actor, "COORDINATE", operation, counter, calls.size() + 1, mode, now).call();
+                calls.add(new CoordinatedCall(counter.id(), call.outcome(), call.assignment()));
+            }
+            var result = new CoordinatedOutcome(List.copyOf(calls));
+            records.write(actor, "COORDINATE", key,
+                    new Outcome(operation, operation, fingerprint, records.serialize(result), 200), now);
+            return result.calls();
+        });
+    }
+
+    private void requireAvailable(QueueStore.Counter counter) {
+        if (!counter.state().equals("OPEN")) {
+            throw BusinessProblem.conflict("COUNTER_UNAVAILABLE", "The counter is unavailable.");
+        }
+        if (store.occupied(counter.id())) {
+            throw BusinessProblem.conflict("COUNTER_NOT_IDLE", "The counter is occupied.");
+        }
+    }
+
+    private record DispatchStep(UUID dispatchId, CallResult call) { }
+
+    private DispatchStep dispatch(Actor actor, String action, UUID operation, QueueStore.Counter counter,
+                                  int step, Mode mode, Instant now) {
+        UUID establishment = actor.establishment();
+        UUID counterId = counter.id();
+        var decision = policy.select(new DispatchPolicy.Input(mode, now, true, store.candidates(establishment, counterId, now)));
+        var explanation = Map.of("configuredCompatibleServices", counter.flexibility(),
+                "eligibleCandidates", decision.eligibleCount(), "bypasses", decision.bypasses().size(),
+                "newlyProtected", decision.bypasses().stream().filter(Bypass::earnsProtection).count());
+        UUID dispatch = store.recordDispatch(establishment, counterId, decision.ticketId(), operation, step,
+                mode, decision.reason(), records.serialize(explanation), now);
+        AssignmentStatus assignment = null;
+        Map<String, ?> facts = Map.of("counterId", counterId, "dispatchId", dispatch, "step", step);
+        if (decision.ticketId() != null) {
+            UUID assignmentId = store.call(establishment, counterId, decision.ticketId(), dispatch, now, now.plusSeconds(120));
+            assignment = project(store.assignment(establishment, assignmentId));
+            facts = Map.of("counterId", counterId, "dispatchId", dispatch, "step", step, "assignmentId", assignmentId,
+                    "ticketId", decision.ticketId(), "ticketBefore", "WAITING", "ticketAfter", "CALLED");
+        }
+        applyFairness(establishment, dispatch, decision, now);
+        String reason = decision.reason().name();
+        records.audit(actor, action, operation, "DISPATCH", dispatch, reason, facts, now);
+        return new DispatchStep(dispatch, new CallResult(reason, assignment));
+    }
+
+    private void applyFairness(UUID establishment, UUID dispatch, DispatchPolicy.Decision decision, Instant now) {
+        // Use coordinated episode sequence for writes. The pure result retains age order for replay.
+        var effects = new TreeMap<Long, Bypass>();
+        decision.archives().forEach(sequence -> effects.put(sequence, null));
+        decision.bypasses().forEach(bypass -> effects.put(bypass.episodeSequence(), bypass));
+        effects.forEach((sequence, bypass) -> {
+            if (bypass == null) {
+                store.archiveOrdinaryTally(establishment, sequence, now);
+            } else {
+                store.recordBypass(establishment, dispatch, bypass, now);
+            }
         });
     }
 

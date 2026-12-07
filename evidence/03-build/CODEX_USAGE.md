@@ -123,3 +123,18 @@ Final review ran `git diff --check`, wrapper shell syntax validation, Compose co
 
 - Read repository instructions and approved evidence, used read-only Git and GitHub ref inspection, and appended only to the four approved Stage 03 Markdown documents. Checked the complete Git diff, unchanged original byte prefixes, file and manifest fingerprints, relative links, whitespace, and the empty index. No new product verification or CI run was needed for these documentation-only additions.
 - Observed Codex wall-clock intervals were about 257 seconds from initial preflight through initial candidate verification setup and 35 seconds from the first resumed verification command to the final checkpoint. The full timer spanned 14627 seconds, including the between-turn pause. Final response generation was outside the measurement. Human productive effort was unmeasured. Current Codex version and model were not established in this execution.
+
+## Official Prompt 17 · S02-A and S02-B
+
+- Codex checked the local branch, commit, tree and empty index, traced approved scheduling rules into Java and Flyway, edited the single evaluator and transactional priority path, and ran Java 21 regressions with a local MySQL Testcontainers instance. An explicit test JVM agent resolved the sandbox's Mockito attach error. The MySQL runs exposed migration and establishment fixture assumptions, which were corrected before the final successful verification. No coverage measurement or GitHub verification is claimed.
+- Codex appended the Stage 03 evidence and reviewed the final diff without staging. S01 publication and integration were owner operations. Human productive effort remains unmeasured.
+
+## Official Prompt 18 · S02-C and S02-D
+
+- Codex read the approved policy and transaction rules, extended the shared evaluator and MySQL command path, added V6 and the supervisor operations control, and ran offline Java 21 verification with real MySQL Testcontainers. The initial compile exposed a test constant reference and the initial MySQL run exposed a stale exact InnoDB table inventory. Codex corrected the assertions and reran verification. JavaScript syntax and the final working diff were also checked.
+- Observed execution was approximately 12 minutes of wall time. Human productive effort remains unmeasured. Work stayed local and unstaged.
+
+## Official Prompt 19 · Final S02 acceptance
+
+- Codex reviewed the full local candidate and transaction entry points, added a real MySQL post-lock scheduling test, ran offline Java 21 clean Maven verification with Ryuk and JaCoCo, resolved the local Connector/J dependency, and drove Chrome DevTools against a task-owned Docker Compose environment. A stopped Maven run had no final result and was restarted. Browser harness retries corrected Chrome loopback navigation and the expected role-revocation response after session invalidation.
+- Codex compared the local and container JAR hashes, inspected the container user and owner RPMs for the client and server binaries, checked local logs for configured fixture secrets, and removed only task-owned runtime resources. Observed execution was approximately 14 minutes of wall time. Human productive effort remains unmeasured. No GitHub request or publication operation was performed.

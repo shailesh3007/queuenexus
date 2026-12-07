@@ -23,6 +23,14 @@ class QueueAuthority {
         return new Actor(establishment, current.id(), "STAFF", "RECEPTIONIST");
     }
 
+    Actor supervisor(UUID establishment, StaffPrincipal principal) {
+        StaffPrincipal current = current(establishment, principal);
+        if (!role(current, "SUPERVISOR")) {
+            throw BusinessProblem.forbidden();
+        }
+        return new Actor(establishment, current.id(), "STAFF", "SUPERVISOR");
+    }
+
     Actor counter(UUID establishment, StaffPrincipal principal, UUID counter, boolean operatorRequired) {
         StaffPrincipal current = current(establishment, principal);
         boolean operator = role(current, "COUNTER_OPERATOR");

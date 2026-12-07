@@ -537,9 +537,19 @@ function reception() {
     });
 }
 
+const dispatchReasons = {
+    FIFO_ORDER: 'Ordinary queue order',
+    FAIRNESS_PROTECTION: 'Fairness protection',
+    VERIFIED_PRIORITY: 'Verified administrative priority',
+    RESERVATION_PREFERENCE: 'Earned reservation preference',
+    NO_ELIGIBLE_CUSTOMER: 'No eligible customer'
+};
+
 function counterList() {
     const list = byId('counter-list');
-    poll('/staff/dashboard', 5, value => {
+    const form = byId('coordinate-form');
+    const coordinate = form ? coordinateDispatch(form) : null;
+    const flow = poll('/staff/dashboard', 5, value => {
         byId('policy').textContent = value.policy;
         list.replaceChildren(...value.counters.map(counter => {
             const row = document.createElement('li');
@@ -549,12 +559,77 @@ function counterList() {
             row.append(link, ` · ${counter.operational} · ${counter.occupancy}`);
             return row;
         }));
+        coordinate?.update(value.counters);
         if (!value.counters.length) {
             const row = document.createElement('li');
             row.textContent = 'No authorized counters.';
             list.append(row);
         }
-    }, (_, denied) => { if (denied) list.replaceChildren(); }).refresh();
+    }, (_, denied) => {
+        coordinate?.update([]);
+        if (denied) list.replaceChildren();
+    });
+    coordinate?.attach(flow);
+    flow.refresh();
+}
+
+function coordinateDispatch(form) {
+    const select = byId('coordinate-counters');
+    const submit = byId('coordinate-submit');
+    const results = byId('coordinate-results');
+    const intent = new Intent();
+    const labels = new Map();
+    let busy = false;
+    let flow;
+    const controls = () => {
+        select.disabled = busy || intent.uncertain;
+        submit.disabled = select.disabled || !select.selectedOptions.length;
+    };
+
+    function resolved(calls) {
+        results.replaceChildren(...calls.map(call => {
+            const row = document.createElement('li');
+            const ticket = call.assignment ? `Display ${call.assignment.displayNumber} · ` : '';
+            row.textContent = `${labels.get(call.counterId) || call.counterId} · ${ticket}${dispatchReasons[call.outcome]}`;
+            return row;
+        }));
+        select.selectedIndex = -1;
+        intent.reset();
+        say('Coordinated dispatch recorded.');
+        flow.refresh();
+    }
+    const retry = retryAction(intent, resolved);
+    select.addEventListener('change', controls);
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        const counterIds = Array.from(select.selectedOptions, option => option.value);
+        busy = true;
+        controls();
+        flow.invalidate();
+        try {
+            const calls = await intent.submit('/staff/dispatch/coordinated', {counterIds});
+            if (calls) resolved(calls);
+        } catch (error) {
+            showError(error);
+            retry();
+        } finally {
+            busy = false;
+            controls();
+            flow.refresh();
+        }
+    });
+
+    return {
+        attach(counterFlow) { flow = counterFlow; },
+        update(counters) {
+            const selected = new Set(Array.from(select.selectedOptions, option => option.value));
+            counters.forEach(counter => labels.set(counter.id, counter.code));
+            select.replaceChildren(...counters.filter(c => c.operational === 'OPEN' && c.occupancy === 'IDLE')
+                .map(c => new Option(c.code, c.id, false, selected.has(c.id))));
+            controls();
+        }
+    };
 }
 
 function counter() {
@@ -580,7 +655,8 @@ function counter() {
             ['Occupancy',info.occupancy],['Display number',assignment?.displayNumber],['Service',assignment?.service],
             ['Called at', assignment?.calledAt && format(assignment.calledAt)], ['Start before', assignment?.startBefore && format(assignment.startBefore)],
             ['Started at', assignment?.startedAt && format(assignment.startedAt)],
-            ['Latest outcome', value.lastOutcome === 'NO_ELIGIBLE_CUSTOMER' ? 'No eligible customer' : value.lastOutcome]
+            ['Latest outcome', dispatchReasons[value.lastOutcome] || value.lastOutcome],
+            ['Dispatch reason', value.lastDispatchReason === value.lastOutcome ? undefined : dispatchReasons[value.lastDispatchReason]]
         ]);
         controls();
     }, (_, denied) => {
