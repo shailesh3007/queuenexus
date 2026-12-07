@@ -8,6 +8,12 @@
       <li th:each="c : ${dashboard.counters}" class="mb-2"><a th:href="@{/staff/counters/{id}(id=${c.id})}" th:text="${c.code}"></a>
         <span th:text="|${c.operational} · ${c.occupancy}|"></span></li>
     </ul>
+    <form id="coordinate-form" class="mt-3" th:if="${coordinated}">
+      <label class="form-label" for="coordinate-counters">Counters for coordinated dispatch</label>
+      <select id="coordinate-counters" class="form-select" multiple required></select>
+      <button type="submit" class="btn btn-primary mt-2" id="coordinate-submit" disabled>Dispatch selected counters</button>
+    </form>
+    <ol id="coordinate-results" class="mt-3" aria-label="Dispatch results" aria-live="polite" th:if="${coordinated}"></ol>
     <p id="freshness" role="status"></p>
     <button type="button" class="btn btn-outline-secondary" id="refresh">Refresh counters</button>
     <p th:replace="~{journey-parts :: feedback}"></p>

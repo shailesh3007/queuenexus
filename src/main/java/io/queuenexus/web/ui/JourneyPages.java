@@ -68,11 +68,17 @@ class JourneyPages {
         return "reception";
     }
 
-    @GetMapping({"/staff/counters", "/staff/operations"})
+    @GetMapping("/staff/counters")
     String counters(@AuthenticationPrincipal StaffPrincipal member, Model model, HttpServletResponse response) {
         privatePage(response);
         model.addAttribute("dashboard", views.dashboard(member,null));
         return "counters";
+    }
+
+    @GetMapping("/staff/operations")
+    String operations(@AuthenticationPrincipal StaffPrincipal member, Model model, HttpServletResponse response) {
+        model.addAttribute("coordinated", true);
+        return counters(member, model, response);
     }
 
     @GetMapping("/staff/counters/{id}")

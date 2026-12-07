@@ -90,7 +90,7 @@ class FoundationIT {
                 "anonymous_context", "replacement_chain", "sequence_cursor", "reservation", "quota_movement",
                 "customer_credential", "context_grant", "operation_outcome", "credential_nonce_cursor",
                 "credential_delivery", "credential_delivery_grant", "display_issue", "ticket",
-                "eligibility_episode", "claim_attempt", "dispatch_record", "assignment");
+                "eligibility_episode", "claim_attempt", "dispatch_record", "assignment", "bypass_event");
         assertThat(jdbc.queryForObject("select count(*) from establishment where code='DEMO'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from service where code='registration'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from counter where code='c1'", Integer.class)).isZero();

@@ -32,7 +32,8 @@ public class WorkspaceQueries {
     public record Assignment(UUID id, long displayNumber, String service, String status, Instant calledAt,
                              Instant startBefore, Instant startedAt) { }
     public record Dashboard(String policy, List<Counter> counters, Assignment assignment, String lastOutcome,
-                            boolean mayCall, boolean mayServe) { }
+                            String lastDispatchReason, boolean mayCall, boolean mayServe) { }
+    private record DispatchStatus(String outcome, String reason) { }
 
     private final JdbcTemplate jdbc;
     private final WindowInventory inventory;
@@ -141,7 +142,7 @@ public class WorkspaceQueries {
                 """, (rs,n) -> new Counter(fromBytes(rs.getBytes(1)),rs.getString(2),rs.getString(3),rs.getString(4),
                 rs.getString(5)), bytes(est.id()), supervisor, bytes(staffMember.id()));
         String policy = jdbc.queryForObject("SELECT policy FROM establishment WHERE id=?", String.class, bytes(est.id()));
-        if (counterId == null) return new Dashboard(policy,counters,null,null,false,false);
+        if (counterId == null) return new Dashboard(policy,counters,null,null,null,false,false);
         Counter counter = counters.stream().filter(value -> value.id().equals(counterId))
                 .findFirst().orElseThrow(BusinessProblem::forbidden);
         boolean granted = (operator || reception) && staff.mayOperateCounter(staffMember,counterId);
@@ -153,11 +154,14 @@ public class WorkspaceQueries {
                 """, (rs,n) -> new Assignment(granted ? fromBytes(rs.getBytes(1)) : null,rs.getLong(2),
                 rs.getString(3),rs.getString(4),time(rs,5),time(rs,6),time(rs,7)),bytes(est.id()),bytes(counterId))
                 .stream().findFirst().orElse(null);
-        String lastOutcome = jdbc.query("""
-                SELECT COALESCE(a.status,d.reason) FROM dispatch_record d LEFT JOIN assignment a ON a.dispatch_id=d.id
-                WHERE d.est_id=? AND d.counter_id=? ORDER BY d.decided_at DESC LIMIT 1
-                """, (rs,n) -> rs.getString(1), bytes(est.id()),bytes(counterId)).stream().findFirst().orElse(null);
-        return new Dashboard(policy,List.of(counter),assignment,lastOutcome,granted && "FIFO".equals(policy),granted && operator);
+        DispatchStatus latest = jdbc.query("""
+                SELECT COALESCE(a.status,d.reason),d.reason
+                FROM dispatch_record d LEFT JOIN assignment a ON a.dispatch_id=d.id
+                WHERE d.est_id=? AND d.counter_id=?
+                ORDER BY (a.active_counter_id IS NOT NULL) DESC,d.decided_at DESC,d.id DESC LIMIT 1
+                """, (rs,n) -> new DispatchStatus(rs.getString(1), rs.getString(2)), bytes(est.id()),bytes(counterId))
+                .stream().findFirst().orElse(new DispatchStatus(null, null));
+        return new Dashboard(policy,List.of(counter),assignment,latest.outcome(),latest.reason(),granted,granted && operator);
     }
 
     private WindowInventory.Establishment current(StaffPrincipal principal) {
