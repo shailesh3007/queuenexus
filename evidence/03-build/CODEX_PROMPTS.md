@@ -20954,3 +20954,23 @@ Request separate owner authorization for the next action.
 
 End of Official Codex Prompt 16A.
 ````
+
+## Prompt 16A · Historical execution outcome
+
+**S01_PUBLICATION_BLOCKED.** The authorized 55-path S01 commit was created as `ca04a75065379c18fc374a31a41fa47354a4cbd2`. The explicit feature-branch push failed because Git could not obtain a GitHub username in the non-interactive session. At that checkpoint, the remote S01 branch was absent and the exact-SHA push-run query returned zero runs. The original authorization and prompt above remain the publication record.
+
+## Prompt 16A.1 · Post-push verification
+
+**Authorization and execution summary.** The owner resolved authentication and manually pushed the existing commit. The owner then issued read-only verification authorization. Codex verified the feature SHA `ca04a75065379c18fc374a31a41fa47354a4cbd2`, its tree `b2933178d21013a295c0e72f92d19e8323d5d55a`, the 55-path inventory, and successful exact-SHA feature CI metadata. Complete logs and artifact contents were inaccessible. The read-only checks discovered the existing PR #6 merge on remote main. **Verdict — S01_PUBLISHED_CI_EVIDENCE_LIMITED.** [CI and integration record](STAGE_SUMMARY.md#s01-engineering-and-publication-closeout)
+
+## Proposed Prompt 16A.2 · CI archive inspection
+
+**Proposed Codex prompt and separate ChatGPT inspection.** There is no evidence of a standalone Prompt 16A.2 Codex execution. The owner supplied the feature and integrated-main verification ZIPs to ChatGPT and accepted its report. Both reports recorded 7 unit tests, 37 integration tests, no failures, errors, or skips, and real MySQL Testcontainers. Prompt 16B-R later confirmed that the GitHub artifact digests matched the supplied archive checksums. Complete remote logs and authenticated download provenance for the supplied copies remain limited. [Archive results and limitations](STAGE_SUMMARY.md#owner-accepted-report-contents)
+
+## Prompt 16B-R · Final reconciliation and local main synchronization
+
+**Authorization and execution summary.** The owner confirmed that PR #6 was intentionally merged and authorized 25 productive minutes for preflight, exact-SHA CI reconciliation under S01-CI-E01, focused read-only CI-01/CI-02 review and conditional local synchronization. Local main could advance only from `e098b3c7367500b9e9a5fed20fecf8ceb19d6f67` to the accepted merge `11fbc06f5e3cb905cec78a5453175f2b6cef7ed7` after the ref, ancestry, tree, CI and clean-state checks. Codex fetched only main, switched to local main and used a fast-forward-only merge. **Verdict — S01_RECONCILED_AND_ACCEPTED.** The owner subsequently accepted that reconciliation and the scoped evidence decision. [Reconciliation record](STAGE_SUMMARY.md#pr-6-and-local-main-reconciliation)
+
+## Prompt 16C · S01 evidence finalization
+
+**Issued authorization summary.** The owner accepted Prompt 16B-R, the S01 engineering and integration outcomes, the non-blocking CI-01 and CI-02 dispositions, and the 78.5 / 107 / 156-hour forecast. The owner authorized append-only documentation in the four existing Stage 03 evidence files. The one-hour closeout allocation includes 40 proposed minutes for evidence preparation and 20 reserved for owner review and separately authorized publication. The exact documentation diff requires owner review. Staging, commit, push and S02 implementation are outside this authorization.
