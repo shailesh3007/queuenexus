@@ -686,3 +686,72 @@ The owner accepted the Prompt 15 engineering review and authorized one commit an
 Before these append-only evidence additions, the 55-path manifest matched the Prompt 15 exit manifest at `97a323b73b560dd8a31de7ca01caf5b1ba95bf6adf77811097a5e4879e18afe2`. Product, test and runtime configuration fingerprints match the final Prompt 15 values recorded above. The branch was based on restored main at `e098b3c7367500b9e9a5fed20fecf8ceb19d6f67`. Remote main and both S00 reference identities matched the reviewed baseline. The remote S01 branch was absent in the preflight read, and the index was empty. The final commit identity, push and CI outcomes belong to the post-commit execution report.
 
 The owner approved six gross hours daily at 80% productivity, or 115.2 productive hours over December 6–29, 2026, with December 30–31 reserved for submission and contingency. The provisional forecast is 80/109/160 productive hours and the likely contingency at approval is 6.2 hours. The 53-hour S01 allocation and 163-hour overall forecast remain in force. Preserve all P0 requirements and mandatory verification. P1 and P2 stay deferred. Subsequent work should use shorter source-referenced prompts and smaller verified Git checkpoints.
+
+## S01 engineering and publication closeout
+
+### Accepted engineering evidence
+
+Prompt 15 historically verified 7 unit tests and 37 real MySQL integration tests, all 44 passing with zero failures, errors or skips. Local JaCoCo reported 1295/1443 lines (89.74%) and 404/544 branches (74.26%). The FIFO policy reported 10/10 lines and 12/12 branches. The recorded Chrome journeys, original-deadline and restart durability, outage and recovery, authorization and transaction review, and local artifact and dependency inspection remain the engineering evidence. Prompts 16B-R and 16C did not rerun those checks. [Final Prompt 15 verification](#final-runtime-result-and-repository-state)
+
+### Published S01 implementation
+
+| Item | Recorded identity |
+| --- | --- |
+| Commit | `ca04a75065379c18fc374a31a41fa47354a4cbd2` |
+| Parent | `e098b3c7367500b9e9a5fed20fecf8ceb19d6f67` |
+| Tree | `b2933178d21013a295c0e72f92d19e8323d5d55a` |
+| Message | `feat: implement verified S01 booking and service lifecycle` |
+| Inventory | 55 changed paths, 40 added files, 15 modified files, 18,830 insertions, 18 deletions |
+
+Prompt 16A created the commit but its feature push failed for lack of non-interactive GitHub authentication. The owner subsequently pushed that commit. Prompt 16A.1 independently verified the published feature and returned `S01_PUBLISHED_CI_EVIDENCE_LIMITED`. Prompt 16B-R reconciled the publication manifest with Prompt 15 and verified that only append-only publication metadata in CODEX_PROMPTS.md and STAGE_SUMMARY.md differed. The reviewed product, test and configuration fingerprints matched. [Published commit](https://github.com/shailesh3007/queuenexus/commit/ca04a75065379c18fc374a31a41fa47354a4cbd2) · [Manifest decision](DECISION_LOG.md#prompts-16a-through-16c--s01-evidence-closeout-decisions)
+
+### Exact-SHA CI metadata
+
+Both runs were Java verification, event `push`, attempt 1. The `verify` jobs and mandatory `Verify with MySQL Testcontainers` step succeeded without a skip. The committed command was `./mvnw -B -ntp clean verify`. GitHub metadata confirmed successful upload of the `verification` artifact in both runs. [Committed workflow](../../.github/workflows/s00-ci.yml)
+
+| Head | Run | Verify job | Maven step | Artifact ID and size | SHA-256 digest |
+| --- | --- | --- | ---: | --- | --- |
+| Feature `ca04a75065379c18fc374a31a41fa47354a4cbd2` | [47508557626](https://github.com/shailesh3007/queuenexus/actions/runs/47508557626) | `145638328755` | 75 seconds | `15927927053`, 581,682 bytes | `2c5934e6cac189ad61044fd62d831789ebc79e56f3fb75b7a21d946fcb9d8eae` |
+| Main `11fbc06f5e3cb905cec78a5453175f2b6cef7ed7` | [47508738218](https://github.com/shailesh3007/queuenexus/actions/runs/47508738218) | `145638892402` | 79 seconds | `15927264197`, 581,679 bytes | `574f2d6822e71bc818ad64c0b79780d117e0321c44a47aa5c08192ad46fd8f24` |
+
+### Owner-accepted report contents
+
+The owner-accepted ChatGPT archive inspection report records for each archive 7 unit tests, 37 integration tests, 44 passing tests, zero failures, errors or skips, coverage of 1295/1443 lines and 402/544 branches, and 10/10 FIFO lines and 12/12 FIFO branches. It also reports real MySQL Testcontainers, image tag `mysql:8.4.13`, and Connector/J 26.10.0 on the test classpath.
+
+Prompt 16B-R directly verified GitHub metadata associating the artifacts with their exact runs and SHAs, and digests matching the supplied archive checksums. Codex did not directly inspect the supplied archive copies. Complete remote logs were inaccessible and authenticated provenance of the copies was not fully established. The image tag and test classpath leave the remote RPM patch and packaged driver exclusivity unverified. The owner accepted this evidence combination under S01-CI-E01, limited to S01. CI-01 and CI-02 remain non-blocking with their separate counters and unestablished causes. Required dependency, runtime, packaging and release security revalidation remains open. [Decision record](DECISION_LOG.md#prompts-16a-through-16c--s01-evidence-closeout-decisions)
+
+### PR #6 and local main reconciliation
+
+The owner confirmed the existing merge was intentional and accepted it subject to reconciliation. Prompt 16B-R verified merge `11fbc06f5e3cb905cec78a5453175f2b6cef7ed7`, first parent `e098b3c7367500b9e9a5fed20fecf8ceb19d6f67`, second parent `ca04a75065379c18fc374a31a41fa47354a4cbd2`, and integrated tree `b2933178d21013a295c0e72f92d19e8323d5d55a`. Feature and integrated trees were identical. [PR #6](https://github.com/shailesh3007/queuenexus/pull/6) · [Merge commit](https://github.com/shailesh3007/queuenexus/commit/11fbc06f5e3cb905cec78a5453175f2b6cef7ed7)
+
+Prompt 16B-R ended on `main` with HEAD, local main, origin/main and actual remote main all at the merge SHA. The index was empty, the working tree was clean, and local and tracked main showed zero divergence. The local and remote S01 feature remained at the published SHA. The historical S00 feature remained `8dcd22ac81fca232488b026f3acc7374cca1b931` locally and `d7d3e353ce02088796e445c0b7995d0ea38603be` remotely. The research PDF retained SHA-256 `d8d08acdc0eb4ebf271df4da3790ad0f9f947fc76a9c06f765b1cefd22c43d98`. The execution created zero commits and changed zero remote refs. **Verdict — S01_RECONCILED_AND_ACCEPTED.** The owner subsequently accepted the result.
+
+### Approved remaining work
+
+| Remaining work | Optimistic | Likely | Pessimistic |
+| --- | ---: | ---: | ---: |
+| S01 evidence documentation | 0.5 | 1 | 2 |
+| S02 intelligent scheduling | 16 | 22 | 30 |
+| S03 arrival and recovery | 19 | 26 | 37 |
+| S04 operational resilience | 19 | 25 | 36 |
+| S05 policy simulation | 10 | 14 | 20 |
+| S06 release and challenge closeout | 14 | 19 | 29 |
+| Contingent S00 follow-up | 0 | 0 | 2 |
+| Total productive hours | 78.5 | 107 | 156 |
+
+The owner accepted these figures as the forecast baseline. Preserve the six-hour gross workday, 80% productivity assumption, 115.2-hour December 6–29 productive capacity and December 30–31 submission reserve. The 53-hour S01 and 163-hour overall allocations and approved P0 requirements remain in force. The nominal likely contingency is 8.2 hours. Actual remaining contingency is unmeasured. The one-hour documentation closeout includes preparation, owner review and separate publication.
+
+### Challenge-stage status at the S01 evidence checkpoint
+
+| Stage | Status |
+| --- | --- |
+| Understand | Complete. |
+| Plan | Complete. |
+| Build | S00 and S01 engineering complete. S02–S06 pending. |
+| Test | Incremental verification ongoing. |
+| Review | Incremental engineering review ongoing. |
+| Document | S01 evidence candidate awaits exact-diff review and controlled publication. |
+| Ship | Final release and deployment pending. |
+| Automate | CI foundation operational. Remaining challenge automation obligations pending. |
+
+Prompt 16C authorizes only an unstaged evidence candidate for review. Publication and S02 require separate owner authorization. The stage index and approved planning documents remain outside this documentation allowlist. [Challenge evidence index](../README.md)

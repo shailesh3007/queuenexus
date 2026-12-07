@@ -99,3 +99,27 @@ Final review ran `git diff --check`, wrapper shell syntax validation, Compose co
 - Inspected the web security filters, P-05 status request budget, private page and REST adapters, MySQL state and command boundary, test source and disposable browser harness. Found missing HTML enforcement of the shared request budget and added a role-neutral cross-surface regression with real MySQL.
 - Ran a focused Maven verification and then the clean full regression using Java 21, real MySQL Testcontainers and Ryuk. Used JaCoCo, archive comparison and local Docker and Chrome verification for the reviewed artifact.
 - The final real Chrome/Compose run passed booking, scope, service and same-key replay journeys, and added exact restart snapshots and network capture of repeat-safe recovery after database outage. Compared the local and running JAR hashes and checked MySQL package provenance. Removed the task-owned containers, network, browser profile and verification credentials with baseline resources preserved.
+
+## Official Prompt 16A · Controlled S01 publication and CI verification
+
+- Inspected the repository and candidate, staged the exact approved 55 paths and created the S01 commit. Attempted the authorized feature push through Git. GitHub authentication was unavailable to the non-interactive Git process, so the commit remained local at this checkpoint. Verified remote refs and queried exact-SHA workflow metadata.
+- Reported execution duration was approximately two minutes. CI polling wait was zero. Human productive effort was unmeasured.
+
+## Official Prompt 16A.1 · Post-push verification
+
+- After the owner's manual push, verified the remote branch, exact commit and tree, 55-path inventory, Actions run and artifact metadata through read-only Git and GitHub requests. Discovered the existing PR #6 merge. Raw logs and report archives were inaccessible through the available endpoints.
+- Reported execution duration was approximately 75 seconds. CI polling wait was zero. Human productive effort was unmeasured.
+
+## Owner-supplied archive inspection through ChatGPT
+
+- The owner supplied the feature and integrated-main archives to ChatGPT for inspection and accepted its report. This was a ChatGPT inspection, separate from Codex usage. Codex reconciled public artifact metadata and did not open the supplied archive copies.
+
+## Official Prompt 16B-R · Final reconciliation and local main synchronization
+
+- Inspected the repository, publication fingerprints, exact-SHA CI and artifact digests, source, tests, and retained local JaCoCo XML. Fetched only remote main, switched to local main, fast-forwarded to the verified PR #6 merge and checked the final refs, working tree, index and research checksum.
+- Reported verification and synchronization took approximately 70 seconds from initial preflight to final checks. CI polling wait was zero. Human productive effort was unmeasured.
+
+## Official Prompt 16C · S01 evidence finalization
+
+- Read repository instructions and approved evidence, used read-only Git and GitHub ref inspection, and appended only to the four approved Stage 03 Markdown documents. Checked the complete Git diff, unchanged original byte prefixes, file and manifest fingerprints, relative links, whitespace, and the empty index. No new product verification or CI run was needed for these documentation-only additions.
+- Observed Codex wall-clock intervals were about 257 seconds from initial preflight through initial candidate verification setup and 35 seconds from the first resumed verification command to the final checkpoint. The full timer spanned 14627 seconds, including the between-turn pause. Final response generation was outside the measurement. Human productive effort was unmeasured. Current Codex version and model were not established in this execution.
