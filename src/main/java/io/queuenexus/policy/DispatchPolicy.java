@@ -8,6 +8,7 @@ import static java.util.stream.Collectors.partitioningBy;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -19,7 +20,8 @@ public final class DispatchPolicy {
     public enum Mode { FIFO, ARRIVAL_AWARE_FAIR }
     public enum BookingMode { TIME_WINDOW_BASED, SEQUENCE_BASED }
     public enum Reason {
-        FIFO_ORDER, FAIRNESS_PROTECTION, VERIFIED_PRIORITY, RESERVATION_PREFERENCE, NO_ELIGIBLE_CUSTOMER
+        FIFO_ORDER, FAIRNESS_PROTECTION, VERIFIED_PRIORITY, RESERVATION_PREFERENCE,
+        EARLY_SERVICE_AVAILABLE_CAPACITY, MISSED_TURN_RECOVERY, LATE_ARRIVAL_RECOVERY, NO_ELIGIBLE_CUSTOMER
     }
 
     public record OrderKey(Instant enteredAt, long sequence) implements Comparable<OrderKey> {
@@ -68,20 +70,52 @@ public final class DispatchPolicy {
     public record Candidate(UUID ticketId, ServiceSession serviceSession, long queueSequence,
                             OrderKey age, OrderKey ordinaryEntry, boolean waiting, boolean present,
                             boolean compatible, boolean eligibleSession, boolean assigned,
-                            Fairness fairness, OrderKey priorityEntry, Reservation reservation) { }
-
-    public record Input(Mode mode, Instant now, boolean counterAvailable, List<Candidate> candidates) {
-        public Input {
-            candidates = List.copyOf(candidates);
+                            Fairness fairness, OrderKey priorityEntry, Reservation reservation, Recovery.Kind recovery) {
+        public Candidate(UUID ticketId, ServiceSession serviceSession, long queueSequence,
+                         OrderKey age, OrderKey ordinaryEntry, boolean waiting, boolean present,
+                         boolean compatible, boolean eligibleSession, boolean assigned,
+                         Fairness fairness, OrderKey priorityEntry, Reservation reservation) {
+            this(ticketId, serviceSession, queueSequence, age, ordinaryEntry, waiting, present, compatible,
+                    eligibleSession, assigned, fairness, priorityEntry, reservation, null);
         }
     }
 
+    public record Input(Mode mode, Instant now, boolean counterAvailable, List<Candidate> candidates,
+                        Map<UUID, Recovery.Service> recovery) {
+        public Input {
+            candidates = List.copyOf(candidates);
+            recovery = Map.copyOf(recovery);
+        }
+
+        public Input(Mode mode, Instant now, boolean counterAvailable, List<Candidate> candidates) {
+            this(mode, now, counterAvailable, candidates, Map.of());
+        }
+    }
+
+    public record RecoveryUse(Recovery.Kind kind, boolean preferential) { }
+
     public record Decision(UUID ticketId, Reason reason, int eligibleCount, List<Bypass> bypasses,
-                           List<Long> archives) {
+                           List<Long> archives, RecoveryUse recoveryUse) {
         public Decision {
             bypasses = List.copyOf(bypasses);
             archives = List.copyOf(archives);
         }
+
+        public Decision(UUID ticketId, Reason reason, int eligibleCount, List<Bypass> bypasses, List<Long> archives) {
+            this(ticketId, reason, eligibleCount, bypasses, archives, null);
+        }
+    }
+
+    /** Opportunities have already been scoped to a compatible counter and valid booked session. */
+    public record EarlyOpportunity(UUID reservationId, OrderKey verified, Instant ordinaryFrom) { }
+
+    public Optional<EarlyOpportunity> selectEarly(Input input, List<EarlyOpportunity> opportunities) {
+        if (!input.counterAvailable() || select(input).ticketId() != null) {
+            return Optional.empty();
+        }
+        return opportunities.stream()
+                .filter(o -> reached(o.verified(), input.now()) && input.now().isBefore(o.ordinaryFrom()))
+                .min(comparing(EarlyOpportunity::verified));
     }
 
     private static final Comparator<Candidate> QUEUE = comparingLong(Candidate::queueSequence);
@@ -132,8 +166,28 @@ public final class DispatchPolicy {
         if (reservation.isPresent()) {
             return preferredDecision(reservation.get(), Reason.RESERVATION_PREFERENCE, now, orderedByAge, archives);
         }
-        var ordinary = eligible.stream().min(ORDINARY).orElseThrow();
-        return new Decision(ordinary.ticketId(), Reason.FIFO_ORDER, eligible.size(), List.of(), archives);
+        var recovery = orderedByAge.stream().filter(c -> c.recovery() != null).toList();
+        var preferential = recovery.stream().filter(c -> {
+            var service = input.recovery().get(c.serviceSession().serviceId());
+            return service != null && service.effective().qualifies(c.recovery());
+        }).findFirst();
+        if (preferential.isPresent()) {
+            Candidate candidate = preferential.get();
+            var selected = preferredDecision(candidate, recoveryReason(candidate.recovery()), now, orderedByAge, archives);
+            return new Decision(candidate.ticketId(), selected.reason(), selected.eligibleCount(), selected.bypasses(),
+                    archives, new RecoveryUse(candidate.recovery(), true));
+        }
+        var ordinary = eligible.stream().filter(c -> c.recovery() == null).min(ORDINARY);
+        if (ordinary.isPresent()) {
+            return new Decision(ordinary.get().ticketId(), Reason.FIFO_ORDER, eligible.size(), List.of(), archives);
+        }
+        Candidate spare = recovery.getFirst();
+        return new Decision(spare.ticketId(), recoveryReason(spare.recovery()), eligible.size(), List.of(),
+                archives, new RecoveryUse(spare.recovery(), false));
+    }
+
+    private static Reason recoveryReason(Recovery.Kind kind) {
+        return kind == Recovery.Kind.MISSED ? Reason.MISSED_TURN_RECOVERY : Reason.LATE_ARRIVAL_RECOVERY;
     }
 
     private static Decision preferredDecision(Candidate selected, Reason reason, Instant now,
@@ -141,7 +195,7 @@ public final class DispatchPolicy {
         var bypasses = orderedByAge.stream()
                 .filter(c -> c.age().compareTo(selected.age()) < 0 && !c.fairness().archived()
                         && !c.fairness().protectedEntitlement() && !reached(c.priorityEntry(), now)
-                        && !hasPreference(c, now))
+                        && !hasPreference(c, now) && c.recovery() == null)
                 .map(c -> new Bypass(c.age().sequence(), c.fairness().tally(), c.fairness().tally() + 1))
                 .toList();
         return new Decision(selected.ticketId(), reason, orderedByAge.size(), bypasses, archives);

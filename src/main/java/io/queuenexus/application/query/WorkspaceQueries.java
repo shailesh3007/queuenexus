@@ -9,6 +9,7 @@ import io.queuenexus.identity.StaffDirectory;
 import io.queuenexus.identity.StaffPrincipal;
 import io.queuenexus.identity.customer.CustomerAuthority;
 import io.queuenexus.identity.customer.CustomerAuthority.Scope;
+import io.queuenexus.policy.Recovery;
 import io.queuenexus.queue.QueueService;
 import io.queuenexus.shared.BusinessProblem;
 import java.sql.ResultSet;
@@ -25,9 +26,11 @@ import org.springframework.stereotype.Service;
 public class WorkspaceQueries {
     public record TicketView(long displayNumber, String status, String service, LocalDate date, String counter) { }
     public record BookingView(BookingService.Status reservation, String service, LocalDate date, Instant start, Instant end,
-                              Instant early, boolean manage, UUID ticketId, TicketView ticket) { }
+                              Instant early, boolean manage, UUID ticketId, TicketView ticket, boolean lateArrivalWindowOpen, boolean mayReplace) { }
     public record ReceptionBooking(UUID id, UUID sessionId, String serviceCode, String service, LocalDate businessDate,
-                                   String status, Instant early, Instant deadline) { }
+                                   String status, Instant early, Instant deadline, boolean veryEarly, boolean earlyVerified, boolean mayConvert,
+                                   boolean mayAdmitLate) { }
+    public record ReceptionTicket(UUID id, long displayNumber, String status) { }
     public record Counter(UUID id, String code, String operational, String occupancy, String services) { }
     public record Assignment(UUID id, long displayNumber, String service, String status, Instant calledAt,
                              Instant startBefore, Instant startedAt) { }
@@ -62,13 +65,18 @@ public class WorkspaceQueries {
         boolean manage = hasManage(context, id, now);
         UUID ticket = queue.ticketForAuthorizedReservation(est.id(), id);
         TicketView ticketDetails = ticket == null ? null : ticketView(est.id(), ticket);
+        boolean mayReplace = manage && booking.status().equals("EXPIRED") && bookings.mayReplace(est, id, now);
         return jdbc.query("""
-                SELECT s.label,o.business_date,i.slot_start,i.slot_end,r.early_at
+                SELECT s.label,o.business_date,i.slot_start,i.slot_end,r.early_at,
+                       COALESCE(o.late_recovery_cutoff_at,o.scheduled_end_at),o.open_at,o.zone
                 FROM reservation r JOIN booking_inventory i ON i.id=r.inventory_id
                 JOIN session_service ss ON ss.id=i.session_service_id JOIN service s ON s.id=ss.service_id
                 JOIN operating_session o ON o.id=ss.session_id WHERE r.est_id=? AND r.id=?
                 """, (rs,n) -> new BookingView(booking, rs.getString(1), rs.getObject(2, LocalDate.class),
-                time(rs,3), time(rs,4), time(rs,5), manage, ticket, ticketDetails),
+                time(rs,3), time(rs,4), time(rs,5), manage, ticket, ticketDetails,
+                ticket == null && booking.status().equals("EXPIRED") && !now.isBefore(time(rs, 7))
+                    && now.isBefore(time(rs, 6)) && now.isBefore(booking.claimDeadline().plus(Recovery.LATE_ADMISSION_LIMIT))
+                    && rs.getObject(2, LocalDate.class).equals(now.atZone(java.time.ZoneId.of(rs.getString(8))).toLocalDate()), mayReplace),
                 bytes(est.id()), bytes(id)).stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
 
@@ -90,7 +98,7 @@ public class WorkspaceQueries {
 
     private TicketView ticketView(UUID est, UUID id) {
         return jdbc.query("""
-                SELECT d.number,t.status,s.label,o.business_date,c.code
+                SELECT d.number,IF(t.status='WAITING' AND t.presence='ABSENT','ABSENT',t.status),s.label,o.business_date,c.code
                 FROM ticket t JOIN display_issue d ON d.id=t.display_issue_id
                 JOIN session_service ss ON ss.id=t.session_service_id JOIN service s ON s.id=ss.service_id
                 JOIN operating_session o ON o.id=ss.session_id
@@ -111,17 +119,42 @@ public class WorkspaceQueries {
         var est = reception(staffMember);
         Instant now = clock.instant();
         return jdbc.query("""
-                SELECT r.id,ss.session_id,s.code,s.label,o.business_date,r.status,r.early_at,r.claim_deadline
+                SELECT r.id,ss.session_id,s.code,s.label,o.business_date,r.status,r.early_at,r.claim_deadline,
+                       ss.mode,o.open_at,o.scheduled_end_at,o.zone,r.verified_early_at,
+                       COALESCE(o.late_recovery_cutoff_at,o.scheduled_end_at),
+                       m.recovery_ticket_id IS NOT NULL OR m.active_replacement_id IS NOT NULL
                 FROM reservation r JOIN booking_inventory i ON i.id=r.inventory_id
                 JOIN session_service ss ON ss.id=i.session_service_id JOIN service s ON s.id=ss.service_id
-                JOIN operating_session o ON o.id=ss.session_id WHERE r.est_id=? AND r.booking_reference=?
+                JOIN operating_session o ON o.id=ss.session_id
+                LEFT JOIN missed_visit_recovery m ON m.missed_reservation_id=r.id
+                WHERE r.est_id=? AND r.booking_reference=?
                 """, (rs,n) -> {
                     Instant deadline = time(rs,8);
                     String status = rs.getString(6);
                     if (status.equals("CONFIRMED") && !now.isBefore(deadline)) status = "EXPIRED";
+                    var date = rs.getObject(5, LocalDate.class);
+                    var early = time(rs, 7);
+                    boolean veryEarly = status.equals("CONFIRMED") && rs.getString(9).equals("TIME_WINDOW_BASED")
+                            && date.equals(now.atZone(java.time.ZoneId.of(rs.getString(12))).toLocalDate())
+                            && !now.isBefore(time(rs, 10)) && now.isBefore(time(rs, 11)) && now.isBefore(early);
                     return new ReceptionBooking(fromBytes(rs.getBytes(1)), fromBytes(rs.getBytes(2)),
-                            rs.getString(3), rs.getString(4), rs.getObject(5,LocalDate.class), status, time(rs,7), deadline);
+                            rs.getString(3), rs.getString(4), date, status, early, deadline, veryEarly, time(rs, 13) != null,
+                            status.equals("CONFIRMED") && now.isBefore(early),
+                            status.equals("EXPIRED") && !rs.getBoolean(15) && !now.isBefore(time(rs, 10))
+                                && now.isBefore(time(rs, 11)) && now.isBefore(time(rs, 14))
+                                && now.isBefore(deadline.plus(Recovery.LATE_ADMISSION_LIMIT))
+                                && date.equals(now.atZone(java.time.ZoneId.of(rs.getString(12))).toLocalDate()));
                 }, bytes(est.id()), bytes(reference)).stream().findFirst().orElseThrow(BusinessProblem::missing);
+    }
+
+    public ReceptionTicket lookupTicket(StaffPrincipal staffMember, LocalDate date, long displayNumber) {
+        var est = reception(staffMember);
+        return jdbc.query("""
+                SELECT t.id,d.number,IF(t.status='WAITING' AND t.presence='ABSENT','ABSENT',t.status)
+                FROM display_issue d JOIN ticket t ON t.display_issue_id=d.id AND t.est_id=d.est_id
+                WHERE d.est_id=? AND d.business_date=? AND d.number=? AND NOT t.claim_invalidated
+                """, (rs, row) -> new ReceptionTicket(fromBytes(rs.getBytes(1)), rs.getLong(2), rs.getString(3)),
+                bytes(est.id()), date, displayNumber).stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
 
     public Dashboard dashboard(StaffPrincipal staffMember, UUID counterId) {

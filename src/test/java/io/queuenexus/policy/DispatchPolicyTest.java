@@ -12,6 +12,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -140,6 +142,80 @@ class DispatchPolicyTest {
         var fifo = policy.select(new Input(FIFO, NOW, true, input.candidates()));
         assertThat(fifo.bypasses()).isEmpty();
         assertThat(fifo.archives()).isEmpty();
+    }
+
+    @Test
+    void earlySelectionUsesVerificationOrderAndNeverDisplacesEligibleDemand() {
+        var earliest = new EarlyOpportunity(id(8), key(-10, 4), NOW.plusSeconds(30));
+        var tie = new EarlyOpportunity(id(2), key(-10, 5), NOW.plusSeconds(30));
+        var normalBoundary = new EarlyOpportunity(id(1), key(-20, 3), NOW);
+        var choices = List.of(tie, normalBoundary, earliest);
+        var ordinary = candidate(7, WINDOW, -20, null, null, false);
+        for (Mode mode : Mode.values()) {
+            assertThat(policy.selectEarly(new Input(mode, NOW, true, List.of()), choices)).contains(earliest);
+            assertThat(policy.selectEarly(new Input(mode, NOW, true, List.of(ordinary)), choices)).isEmpty();
+            assertThat(policy.selectEarly(new Input(mode, NOW, false, List.of()), choices)).isEmpty();
+        }
+    }
+
+    @Test
+    void preferentialRecoveryUsesEarliestEntryGateAndOrdinaryBypassRecipients() {
+        var older = candidate(10, WINDOW, -60, null, null, false);
+        var younger = candidate(2, WINDOW, -1, null, null, false);
+        var late = withRecovery(candidate(5, WINDOW, -40, null, null, false), Recovery.Kind.LATE);
+        var missed = withRecovery(candidate(4, WINDOW, -30, null, null, false), Recovery.Kind.MISSED);
+        var service = WINDOW.serviceId();
+        var demand = new Recovery.Demand(true, Set.of(Recovery.Kind.MISSED, Recovery.Kind.LATE), Set.of());
+        var both = new Recovery.Service(new Recovery.State(2, 5, true, false), demand);
+        var choices = List.of(younger, missed, older, late);
+        var preferred = policy.select(new Input(ARRIVAL_AWARE_FAIR, NOW, true, choices, Map.of(service, both)));
+        assertThat(preferred.ticketId()).isEqualTo(late.ticketId());
+        assertThat(preferred.reason()).isEqualTo(LATE_ARRIVAL_RECOVERY);
+        assertThat(preferred.recoveryUse()).isEqualTo(new RecoveryUse(Recovery.Kind.LATE, true));
+        assertThat(preferred.bypasses()).containsExactly(new Bypass(10, 0, 1));
+        var reversed = new ArrayList<>(choices);
+        Collections.reverse(reversed);
+        assertThat(policy.select(new Input(ARRIVAL_AWARE_FAIR, NOW, true, reversed, Map.of(service, both))))
+                .isEqualTo(preferred);
+        assertThat(policy.select(new Input(FIFO, NOW, true, choices, Map.of(service, both))).ticketId())
+                .isEqualTo(older.ticketId());
+
+        var closed = new Recovery.Service(both.state().used(Recovery.Kind.LATE), demand);
+        var closedMap = Map.of(service, closed);
+        var ordinary = policy.select(new Input(ARRIVAL_AWARE_FAIR, NOW, true, List.of(younger, missed), closedMap));
+        assertThat(ordinary.reason()).isEqualTo(FIFO_ORDER);
+        var spare = policy.select(new Input(ARRIVAL_AWARE_FAIR, NOW, true, List.of(missed), closedMap));
+        assertThat(spare.recoveryUse()).isEqualTo(new RecoveryUse(Recovery.Kind.MISSED, false));
+        assertThat(spare.bypasses()).isEmpty();
+        var priority = candidate(6, WINDOW, -1, key(-1, 40), null, false);
+        var protectedOrdinary = withFairness(older, DispatchPolicy.BYPASS_LIMIT, false);
+        for (var head : List.of(priority, protectedOrdinary)) {
+            assertThat(policy.select(new Input(ARRIVAL_AWARE_FAIR, NOW, true, List.of(head, missed), Map.of(service, both)))
+                    .ticketId()).isEqualTo(head.ticketId());
+        }
+    }
+
+    @Test
+    void recoveryProgressFreezesRetainsAbsentDemandAndResetsOnlyAtGenuineEnd() {
+        var demand = new Recovery.Demand(true, Set.of(Recovery.Kind.MISSED, Recovery.Kind.LATE), Set.of());
+        var absence = new Recovery.Demand(true, Set.of(), Set.of(), true);
+        var anotherLate = new Recovery.Demand(true, Set.of(Recovery.Kind.LATE), Set.of(), true);
+        var unavailable = new Recovery.Demand(false, Set.of(), Set.of(Recovery.Kind.LATE));
+        var empty = new Recovery.Demand(true, Set.of(), Set.of());
+        var state = new Recovery.State(1, 4, false, false);
+        assertThat(state.ordinary(demand)).isEqualTo(new Recovery.State(2, 5, true, false));
+        assertThat(state.ordinary(demand).ordinary(demand)).isEqualTo(new Recovery.State(2, 5, true, false));
+        assertThat(state.normalize(absence).ordinary(absence)).isEqualTo(new Recovery.State(0, 0, false, false));
+        assertThat(state.normalize(anotherLate)).isEqualTo(new Recovery.State(0, 4, false, false));
+        assertThat(state.ordinary(unavailable)).isEqualTo(new Recovery.State(1, 4, false, true));
+        assertThat(state.normalize(empty)).isEqualTo(Recovery.State.INITIAL);
+    }
+
+    private static Candidate withRecovery(Candidate candidate, Recovery.Kind kind) {
+        return new Candidate(candidate.ticketId(), candidate.serviceSession(), candidate.queueSequence(), candidate.age(),
+                candidate.ordinaryEntry(), candidate.waiting(), candidate.present(), candidate.compatible(),
+                candidate.eligibleSession(), candidate.assigned(), candidate.fairness(), candidate.priorityEntry(),
+                candidate.reservation(), kind);
     }
 
     private static Candidate withFairness(Candidate candidate, int tally, boolean archived) {

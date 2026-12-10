@@ -138,3 +138,24 @@ Final review ran `git diff --check`, wrapper shell syntax validation, Compose co
 
 - Codex reviewed the full local candidate and transaction entry points, added a real MySQL post-lock scheduling test, ran offline Java 21 clean Maven verification with Ryuk and JaCoCo, resolved the local Connector/J dependency, and drove Chrome DevTools against a task-owned Docker Compose environment. A stopped Maven run had no final result and was restarted. Browser harness retries corrected Chrome loopback navigation and the expected role-revocation response after session invalidation.
 - Codex compared the local and container JAR hashes, inspected the container user and owner RPMs for the client and server binaries, checked local logs for configured fixture secrets, and removed only task-owned runtime resources. Observed execution was approximately 14 minutes of wall time. Human productive effort remains unmeasured. No GitHub request or publication operation was performed.
+
+## Official Prompt 20 · Arrival implementation and verification
+
+- Codex traced the approved arrival and quota rules, inspected the S02 baseline and local ancestry, extended the shared policy and coordinated transactions, and added staff API and interface controls. Offline Java 21 and real MySQL Testcontainers exercised new and regression cases. The early-call fault injection was narrowed to reject successful early assignments while preserving existing no-selection audit rows. The upgrade fixture constructed version-appropriate historical rows and verified preserved data and authorized replay after V7.
+- JavaScript syntax, the final diff and all historical Stage 03 byte prefixes were checked. Observed execution was about 17 minutes of wall time. Human productive effort remains unmeasured. No GitHub access, staging or publication occurred.
+
+## Official Prompt 21 · Recovery implementation and verification
+
+- Codex traced the approved lifecycle and ED-14 gate, extended the pure policy and the existing coordinated transaction, added V8 and scoped staff/customer projections, and ran focused policy and clean Java 21 verification with real MySQL Testcontainers and Ryuk. The tests exercised the migrated schema, contention, audit failure and replay. JavaScript syntax and historical evidence prefixes were checked.
+- Observed execution took about 15 minutes of wall time. Human productive effort remains unmeasured. Work stayed local and unstaged.
+
+## Official Prompt 22 · Replacement and remedial implementation
+
+- Codex traced P-02/P-04 and ED-14, separated category-credit reset from gate retention, added the linked lifecycle and scoped controls, and ran targeted Java 21 and real MySQL verification. The enforced predecessor foreign key exposed a legacy bulk-delete assumption in the test fixture. Codex corrected the fixture to delete children before parents and reran the clean and focused suites with the constraint intact.
+- Codex checked JavaScript syntax, historical Stage 03 byte prefixes, and the final unstaged diff. Observed execution was about 15 minutes of wall time. Human productive effort remains unmeasured. GitHub and publication operations were outside this execution.
+
+## Official Prompt 23 · S03 engineering acceptance
+
+- Codex inspected local Git and approval records, reviewed the Java/JDBC, SQL and JavaScript paths, edited the receipt handler and early-call transaction, and extended the early-call MySQL regression. Codex ran Maven, JavaScript syntax checks, JaCoCo analysis, Docker rootless, Docker Compose and Chrome DevTools. It used separate synthetic fixture data for sequence booking and role tests, and captured exact mutation requests for restart replay without recording credentials in evidence.
+- The replacement receipt test reproduced the unhandled Clear button on the pre-fix image. The corrected fresh Dockerfile image was used to verify clearing and the remaining durability tests. Rootless Docker initially failed to stop the MySQL process by signal. MySQL's TCP administration interface provided graceful shutdown and the service was restarted after the container exited. The outage browser probe observed 503 for readiness and mutation.
+- Codex used a temporary Git object directory to generate and test the exact patch without staging. Publication remains owner-managed. Human productive effort was unmeasured. [Results and wall time](STAGE_SUMMARY.md#official-prompt-23--s03-final-engineering-acceptance)

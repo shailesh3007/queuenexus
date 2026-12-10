@@ -7,10 +7,12 @@ import io.queuenexus.policy.DispatchPolicy.BookingMode;
 import io.queuenexus.policy.DispatchPolicy.Bypass;
 import io.queuenexus.policy.DispatchPolicy.Candidate;
 import io.queuenexus.policy.DispatchPolicy.Fairness;
+import io.queuenexus.reliability.DisplayIssues;
 import io.queuenexus.policy.DispatchPolicy.Mode;
 import io.queuenexus.policy.DispatchPolicy.OrderKey;
 import io.queuenexus.policy.DispatchPolicy.Reason;
 import io.queuenexus.policy.DispatchPolicy.ServiceSession;
+import io.queuenexus.policy.Recovery;
 import io.queuenexus.reliability.SequenceAllocator;
 import io.queuenexus.reliability.SequenceAllocator.Kind;
 import io.queuenexus.shared.BusinessProblem;
@@ -19,6 +21,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,16 +29,39 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class QueueStore {
-    record Terms(UUID session, UUID sessionService, String serviceCode, LocalDate date, Instant opens, Instant ends) { }
-    record Reservation(UUID id, Terms terms, String status, Instant early, Instant preference, Instant deadline) { }
+    record Terms(UUID session, UUID sessionService, String serviceCode, LocalDate date, Instant opens, Instant ends,
+                 BookingMode mode, ZoneId zone, Instant lateCutoff) {
+        boolean admitsWalkIn(Instant now) {
+            return date.equals(now.atZone(zone).toLocalDate()) && !now.isBefore(opens) && now.isBefore(ends);
+        }
+    }
+    record Reservation(UUID id, Terms terms, String status, Instant early, Instant preference, Instant deadline,
+                       UUID inventory, DisplayIssues.Issue display, OrderKey verification, UUID chain) {
+        boolean veryEarly(Instant now) {
+            return terms.mode() == BookingMode.TIME_WINDOW_BASED && terms.admitsWalkIn(now) && now.isBefore(early);
+        }
+    }
     record Ticket(UUID id, UUID reservation, long displayNumber, String status) { }
+    record PresenceTarget(Ticket ticket, String presence, boolean hadMiss, boolean occupied,
+                          boolean missedPreferenceUsed, Recovery.Kind recovery) { }
+    record RemedyTarget(UUID attempt, UUID ticket, DisplayIssues.Issue display, boolean everAssigned) { }
     record PriorityTarget(Ticket ticket, Long prioritySequence) { }
     record Counter(UUID id, String code, String state, int flexibility) { }
     record Assignment(UUID id, UUID counter, UUID ticket, UUID reservation, long displayNumber,
                       String state, String ticketState, String presence, Instant deadline) { }
 
     private static final String TERMS = """
-            SELECT os.id,ss.id,s.code,os.business_date,os.open_at,os.scheduled_end_at
+            SELECT os.id,ss.id,s.code,os.business_date,os.open_at,os.scheduled_end_at,ss.mode,os.zone,
+                   COALESCE(os.late_recovery_cutoff_at,os.scheduled_end_at)
+            """;
+    private static final String RESERVATION_TERMS = TERMS + """
+            ,r.id,r.status,r.early_at,r.preference_at,r.claim_deadline,r.inventory_id,r.display_issue_id,
+             d.number,r.verified_early_at,r.verified_early_seq,r.chain_id
+            FROM reservation r JOIN booking_inventory i ON i.id=r.inventory_id
+            JOIN session_service ss ON ss.id=i.session_service_id
+            JOIN operating_session os ON os.id=ss.session_id AND os.est_id=r.est_id
+            JOIN service s ON s.id=ss.service_id AND s.est_id=os.est_id
+            LEFT JOIN display_issue d ON d.id=r.display_issue_id
             """;
     private static final String WAITING_TICKET = """
             FROM ticket t JOIN eligibility_episode e ON e.active_ticket_id=t.id AND e.est_id=t.est_id
@@ -43,20 +69,22 @@ class QueueStore {
             JOIN operating_session os ON os.id=ss.session_id AND os.est_id=t.est_id
             JOIN service s ON s.id=ss.service_id AND s.est_id=t.est_id
             LEFT JOIN assignment a ON a.active_ticket_id=t.id
-            LEFT JOIN claim_attempt ca ON ca.ticket_id=t.id
+            LEFT JOIN claim_attempt ca ON ca.live_ticket_id=t.id
             LEFT JOIN reservation r ON r.id=ca.reservation_id AND r.est_id=t.est_id
             """;
     private static final String ELIGIBLE_WAITING = """
             WHERE t.est_id=? AND t.status='WAITING' AND t.presence='PRESENT' AND a.id IS NULL
-              AND (ca.id IS NULL OR (r.status='CLAIMED' AND ca.claimed_at>=r.early_at
-                                    AND ca.claimed_at<r.claim_deadline))
+              AND (ca.id IS NULL OR (r.status='CLAIMED' AND ca.claimed_at<r.claim_deadline
+                  AND (ca.claimed_at>=r.early_at OR (ca.very_early AND r.verified_early_at<=ca.claimed_at))))
             """;
     private final JdbcTemplate jdbc;
     private final SequenceAllocator sequences;
+    private final DisplayIssues displays;
 
-    QueueStore(JdbcTemplate jdbc, SequenceAllocator sequences) {
+    QueueStore(JdbcTemplate jdbc, SequenceAllocator sequences, DisplayIssues displays) {
         this.jdbc = jdbc;
         this.sequences = sequences;
+        this.displays = displays;
     }
 
     Mode policy(UUID establishment) {
@@ -68,22 +96,57 @@ class QueueStore {
         return jdbc.query(TERMS + """
                 FROM operating_session os JOIN session_service ss ON ss.session_id=os.id
                 JOIN service s ON s.id=ss.service_id AND s.est_id=os.est_id
-                WHERE os.est_id=? AND os.id=? AND s.code=? AND s.enabled AND ss.mode='TIME_WINDOW_BASED'
+                WHERE os.est_id=? AND os.id=? AND s.code=? AND s.enabled
                 """, (rs, row) -> terms(rs), bytes(establishment), bytes(session), service)
                 .stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
 
     Reservation reservation(UUID establishment, UUID reservation) {
-        return jdbc.query(TERMS + """
-                ,r.status,r.early_at,r.preference_at,r.claim_deadline
-                FROM reservation r JOIN booking_inventory i ON i.id=r.inventory_id
-                JOIN session_service ss ON ss.id=i.session_service_id
-                JOIN operating_session os ON os.id=ss.session_id AND os.est_id=r.est_id
-                JOIN service s ON s.id=ss.service_id AND s.est_id=os.est_id
-                WHERE r.est_id=? AND r.id=? AND ss.mode='TIME_WINDOW_BASED'
-                """, (rs, row) -> new Reservation(reservation, terms(rs), rs.getString(7),
-                instant(rs, 8), instant(rs, 9), instant(rs, 10)), bytes(establishment), bytes(reservation))
+        return jdbc.query(RESERVATION_TERMS + "WHERE r.est_id=? AND r.id=?",
+                (rs, row) -> reservation(rs), bytes(establishment), bytes(reservation))
                 .stream().findFirst().orElseThrow(BusinessProblem::missing);
+    }
+
+    void lockReservation(UUID establishment, UUID reservation) {
+        jdbc.queryForObject("SELECT id FROM reservation WHERE est_id=? AND id=? FOR UPDATE", byte[].class,
+                bytes(establishment), bytes(reservation));
+    }
+
+    List<Reservation> earlyReservations(UUID establishment, UUID counter, Instant now) {
+        return jdbc.query(RESERVATION_TERMS + """
+                JOIN counter_service cs ON cs.est_id=r.est_id AND cs.service_id=ss.service_id AND cs.counter_id=?
+                WHERE r.est_id=? AND r.status='CONFIRMED' AND ss.mode='TIME_WINDOW_BASED'
+                  AND r.verified_early_at<=? AND r.early_at>? AND r.claim_deadline>?
+                  AND EXISTS(SELECT 1 FROM staffed_interval si WHERE si.session_id=os.id AND si.counter_id=cs.counter_id
+                             AND si.starts_at<=? AND si.ends_at>?)
+                """, (rs, row) -> reservation(rs), bytes(counter), bytes(establishment),
+                ts(now), ts(now), ts(now), ts(now), ts(now))
+                .stream().filter(r -> r.veryEarly(now)).toList();
+    }
+
+    private static Reservation reservation(ResultSet rs) throws SQLException {
+        UUID displayId = nullableUuid(rs, 16);
+        var display = displayId == null ? null : new DisplayIssues.Issue(displayId, rs.getLong(17));
+        return new Reservation(fromBytes(rs.getBytes(10)), terms(rs), rs.getString(11), instant(rs, 12),
+                instant(rs, 13), instant(rs, 14), fromBytes(rs.getBytes(15)), display,
+                orderKey(rs.getTimestamp(18), rs.getLong(19)), fromBytes(rs.getBytes(20)));
+    }
+
+    void verifyEarly(UUID establishment, UUID reservation, Instant now) {
+        long sequence = sequences.next(establishment, Kind.EARLY_VERIFICATION, null);
+        requireChanged(jdbc.update("""
+                UPDATE reservation SET verified_early_at=?,verified_early_seq=? WHERE est_id=? AND id=?
+                  AND status='CONFIRMED' AND verified_early_at IS NULL
+                """, ts(now), sequence, bytes(establishment), bytes(reservation)));
+    }
+
+    void convert(UUID establishment, Reservation reservation, UUID ticket, Instant now) {
+        requireChanged(jdbc.update("""
+                UPDATE reservation SET status='CANCELLED',terminal_at=?,converted_ticket_id=?
+                WHERE est_id=? AND id=? AND status='CONFIRMED' AND converted_ticket_id IS NULL
+                  AND NOT EXISTS(SELECT 1 FROM claim_attempt WHERE reservation_id=?)
+                """, ts(now), bytes(ticket), bytes(establishment), bytes(reservation.id()), bytes(reservation.id())));
+        displays.retireReservationIssue(establishment, reservation.id(), now);
     }
 
     boolean staffed(Terms terms, Instant now) {
@@ -96,34 +159,156 @@ class QueueStore {
                 """, bytes(terms.sessionService()), ts(now), ts(now));
     }
 
-    Ticket admit(UUID establishment, Terms terms, UUID reservation, Instant preference, Instant now) {
+    Ticket admit(UUID establishment, Terms terms, Instant now) {
+        return admit(establishment, terms, null, null, false, false, null, now);
+    }
+
+    Ticket claim(UUID establishment, Reservation reservation, boolean veryEarly, Instant now) {
+        return admit(establishment, reservation.terms(), reservation, reservation.display(), veryEarly, false, null, now);
+    }
+
+    private Ticket admit(UUID establishment, Terms terms, Reservation reservation, DisplayIssues.Issue reservedDisplay,
+                         boolean veryEarly, boolean remedial, Recovery.Kind recovery, Instant now) {
         UUID ticket = UUID.randomUUID();
-        UUID display = UUID.randomUUID();
-        long displayNumber = sequences.next(establishment, Kind.DISPLAY, terms.date());
+        UUID reservationId = reservation == null ? null : reservation.id();
+        var display = reservedDisplay == null ? displays.issue(establishment, terms.date(), now) : reservedDisplay;
         long queueSequence = sequences.next(establishment, Kind.QUEUE, null);
-        long episodeSequence = sequences.next(establishment, Kind.EPISODE, null);
-        jdbc.update("INSERT INTO display_issue (id,est_id,business_date,number,issued_at) VALUES (?,?,?,?,?)",
-                bytes(display), bytes(establishment), terms.date(), displayNumber, ts(now));
+        if (reservation != null && !remedial) {
+            requireChanged(jdbc.update("UPDATE reservation SET status='CLAIMED' WHERE est_id=? AND id=? AND status='CONFIRMED'",
+                    bytes(establishment), bytes(reservationId)));
+        }
         jdbc.update("""
-                INSERT INTO ticket (id,est_id,session_service_id,display_issue_id,status,presence,queue_seq,admitted_at,preference_at)
-                VALUES (?,?,?,?,'WAITING','PRESENT',?,?,?)
-                """, bytes(ticket), bytes(establishment), bytes(terms.sessionService()), bytes(display),
-                queueSequence, ts(now), preference == null ? null : ts(preference));
+                INSERT INTO ticket (id,est_id,session_service_id,display_issue_id,status,presence,queue_seq,admitted_at,preference_at,recovery_kind)
+                VALUES (?,?,?,?,'WAITING','PRESENT',?,?,?,?)
+                """, bytes(ticket), bytes(establishment), bytes(terms.sessionService()), bytes(display.id()),
+                queueSequence, ts(now), reservation == null ? null : ts(reservation.preference()), recovery == null ? null : recovery.name());
+        startEpisode(establishment, ticket, now);
+        if (reservationId != null) {
+            jdbc.update("""
+                    INSERT INTO claim_attempt (id,reservation_id,ticket_id,claimed_at,very_early,attempt_kind) VALUES (?,?,?,?,?,?)
+                    """, bytes(UUID.randomUUID()), bytes(reservationId), bytes(ticket), ts(now), veryEarly,
+                    remedial ? "REMEDIAL" : "NORMAL");
+        }
+        return new Ticket(ticket, reservationId, display.number(), "WAITING");
+    }
+
+    private void startEpisode(UUID establishment, UUID ticket, Instant now) {
+        long sequence = sequences.next(establishment, Kind.EPISODE, null);
         jdbc.update("""
                 INSERT INTO eligibility_episode (id,est_id,ticket_id,episode_seq,started_at) VALUES (?,?,?,?,?)
-                """, bytes(UUID.randomUUID()), bytes(establishment), bytes(ticket), episodeSequence, ts(now));
-        if (reservation != null) {
-            jdbc.update("UPDATE reservation SET status='CLAIMED' WHERE id=?", bytes(reservation));
-            jdbc.update("INSERT INTO claim_attempt (id,reservation_id,ticket_id,claimed_at) VALUES (?,?,?,?)",
-                    bytes(UUID.randomUUID()), bytes(reservation), bytes(ticket), ts(now));
+                """, bytes(UUID.randomUUID()), bytes(establishment), bytes(ticket), sequence, ts(now));
+    }
+
+    void requireLateAvailable(UUID establishment, Reservation reservation) {
+        if (exists("""
+                SELECT EXISTS(
+                    SELECT 1 FROM missed_visit_recovery m WHERE m.missed_reservation_id=?
+                      AND m.recovery_ticket_id IS NOT NULL
+                    UNION ALL SELECT 1 FROM missed_visit_recovery m WHERE m.est_id=? AND m.chain_id=?
+                      AND (m.active_chain_id IS NOT NULL OR m.late_completed)
+                    UNION ALL SELECT 1 FROM reservation r WHERE r.est_id=? AND r.chain_id=? AND r.id<>?
+                      AND r.status IN ('CONFIRMED','CLAIMED','FULFILLED')
+                    UNION ALL SELECT 1 FROM claim_attempt WHERE reservation_id=?)
+                """, bytes(reservation.id()), bytes(establishment), bytes(reservation.chain()), bytes(establishment),
+                bytes(reservation.chain()), bytes(reservation.id()), bytes(reservation.id()))) {
+            throw BusinessProblem.conflict("INVALID_STATE_TRANSITION", "This visit already has a claim or another admission.");
         }
-        return new Ticket(ticket, reservation, displayNumber, "WAITING");
+    }
+
+    Ticket admitLate(UUID establishment, Reservation reservation, Instant now) {
+        if (reservation.display() != null) {
+            displays.restoreForSameReservation(establishment, reservation.id());
+        }
+        var ticket = admit(establishment, reservation.terms(), null, reservation.display(), false, false, Recovery.Kind.LATE, now);
+        int linked = jdbc.update("""
+                UPDATE missed_visit_recovery SET recovery_ticket_id=?,active_recovery_ticket_id=?
+                WHERE missed_reservation_id=? AND est_id=? AND recovery_ticket_id IS NULL AND active_replacement_id IS NULL
+                """, bytes(ticket.id()), bytes(ticket.id()), bytes(reservation.id()), bytes(establishment));
+        if (linked == 0) {
+            jdbc.update("""
+                    INSERT INTO missed_visit_recovery (missed_reservation_id,est_id,chain_id,recovery_ticket_id,active_recovery_ticket_id)
+                    VALUES (?,?,?,?,?)
+                    """, bytes(reservation.id()), bytes(establishment), bytes(reservation.chain()), bytes(ticket.id()), bytes(ticket.id()));
+        }
+        return ticket;
+    }
+
+    PresenceTarget presenceTarget(UUID establishment, UUID ticket) {
+        var target = ticket(establishment, ticket);
+        return jdbc.queryForObject("""
+                SELECT t.presence,EXISTS(SELECT 1 FROM assignment a WHERE a.ticket_id=t.id AND a.status='MISSED'),
+                       EXISTS(SELECT 1 FROM assignment a WHERE a.active_ticket_id=t.id),
+                       t.missed_preference_used,t.recovery_kind
+                FROM ticket t WHERE t.est_id=? AND t.id=?
+                """, (rs,row) -> new PresenceTarget(target, rs.getString(1), rs.getBoolean(2), rs.getBoolean(3),
+                rs.getBoolean(4), recoveryKind(rs.getString(5))), bytes(establishment), bytes(ticket));
+    }
+
+    void returned(UUID establishment, UUID ticket, Recovery.Kind kind, Instant now) {
+        requireChanged(jdbc.update("""
+                UPDATE ticket SET status='WAITING',presence='PRESENT',recovery_kind=?
+                WHERE est_id=? AND id=? AND (status='SKIPPED' OR (status='WAITING' AND presence='ABSENT'))
+                """, kind == null ? null : kind.name(), bytes(establishment), bytes(ticket)));
+        startEpisode(establishment, ticket, now);
+    }
+
+    void absent(UUID establishment, UUID ticket, Instant now) {
+        requireChanged(jdbc.update("UPDATE ticket SET presence='ABSENT' WHERE est_id=? AND id=? AND status='WAITING' AND presence='PRESENT'",
+                bytes(establishment), bytes(ticket)));
+        endEpisode(ticket, now);
+    }
+
+    private static Recovery.Kind recoveryKind(String kind) {
+        return kind == null ? null : Recovery.Kind.valueOf(kind);
+    }
+
+    RemedyTarget remedyTarget(UUID establishment, UUID reservation, UUID expectedTicket) {
+        return jdbc.query("""
+                SELECT ca.id,t.id,t.display_issue_id,d.number,
+                       EXISTS(SELECT 1 FROM assignment a WHERE a.est_id=t.est_id AND a.ticket_id=t.id)
+                FROM claim_attempt ca JOIN ticket t ON t.id=ca.live_ticket_id
+                JOIN display_issue d ON d.id=t.display_issue_id AND d.est_id=t.est_id
+                WHERE ca.live_reservation_id=? AND ca.attempt_kind='NORMAL' AND NOT ca.very_early
+                  AND t.est_id=? AND t.id=? AND t.status='WAITING'
+                """, (rs,row) -> new RemedyTarget(fromBytes(rs.getBytes(1)), fromBytes(rs.getBytes(2)),
+                new DisplayIssues.Issue(fromBytes(rs.getBytes(3)), rs.getLong(4)), rs.getBoolean(5)),
+                bytes(reservation), bytes(establishment), bytes(expectedTicket))
+                .stream().findFirst().orElseThrow(() -> BusinessProblem.conflict(
+                        "INVALID_STATE_TRANSITION", "The expected normal claim is no longer eligible for correction."));
+    }
+
+    Ticket remedy(UUID establishment, Reservation reservation, RemedyTarget target, Instant now) {
+        requireChanged(jdbc.update("UPDATE claim_attempt SET invalidated_at=? WHERE id=? AND invalidated_at IS NULL",
+                ts(now), bytes(target.attempt())));
+        requireChanged(jdbc.update("UPDATE ticket SET status='CANCELLED', terminal_at=?, claim_invalidated=TRUE WHERE est_id=? AND id=?",
+                ts(now), bytes(establishment), bytes(target.ticket())));
+        endEpisode(target.ticket(), now);
+        return admit(establishment, reservation.terms(), reservation, target.display(), false, true, null, now);
+    }
+
+    void withdraw(UUID establishment, UUID ticket, Instant now) {
+        jdbc.update("""
+                UPDATE reservation r JOIN claim_attempt ca ON ca.live_reservation_id=r.id
+                SET r.status='WITHDRAWN',r.terminal_at=?
+                WHERE r.est_id=? AND ca.live_ticket_id=? AND r.status='CLAIMED'
+                """, ts(now), bytes(establishment), bytes(ticket));
+        requireChanged(jdbc.update("""
+                UPDATE ticket SET status='CANCELLED',terminal_at=?,recovery_kind=NULL
+                WHERE est_id=? AND id=? AND status IN ('WAITING','SKIPPED')
+                """, ts(now), bytes(establishment), bytes(ticket)));
+        jdbc.update("""
+                UPDATE missed_visit_recovery SET active_recovery_ticket_id=NULL WHERE est_id=? AND active_recovery_ticket_id=?
+                """, bytes(establishment), bytes(ticket));
+        endEpisode(ticket, now);
     }
 
     Ticket ticket(UUID establishment, UUID ticket) {
         return jdbc.query("""
-                SELECT ca.reservation_id,d.number,t.status FROM ticket t JOIN display_issue d ON d.id=t.display_issue_id
-                LEFT JOIN claim_attempt ca ON ca.ticket_id=t.id WHERE t.est_id=? AND t.id=?
+                SELECT COALESCE(ca.reservation_id,m.missed_reservation_id),d.number,t.status
+                FROM ticket t JOIN display_issue d ON d.id=t.display_issue_id
+                LEFT JOIN claim_attempt ca ON ca.live_ticket_id=t.id
+                LEFT JOIN missed_visit_recovery m ON m.recovery_ticket_id=t.id
+                WHERE t.est_id=? AND t.id=?
                 """, (rs,row) -> new Ticket(ticket, nullableUuid(rs, 1), rs.getLong(2), rs.getString(3)),
                 bytes(establishment), bytes(ticket)).stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
@@ -131,8 +316,11 @@ class QueueStore {
     UUID claimedTicket(UUID establishment, UUID reservation) {
         return jdbc.query("""
                 SELECT t.id FROM claim_attempt ca JOIN ticket t ON t.id=ca.ticket_id
-                WHERE ca.reservation_id=? AND t.est_id=?
-                """, (rs,row) -> fromBytes(rs.getBytes(1)), bytes(reservation), bytes(establishment))
+                WHERE ca.live_reservation_id=? AND t.est_id=?
+                UNION ALL SELECT recovery_ticket_id FROM missed_visit_recovery
+                WHERE missed_reservation_id=? AND est_id=? AND recovery_ticket_id IS NOT NULL
+                """, (rs,row) -> fromBytes(rs.getBytes(1)), bytes(reservation), bytes(establishment),
+                bytes(reservation), bytes(establishment))
                 .stream().findFirst().orElse(null);
     }
 
@@ -153,7 +341,8 @@ class QueueStore {
         return jdbc.query("""
                 SELECT t.id,e.started_at,e.episode_seq,t.queue_seq,ss.service_id,ss.session_id,ss.mode,
                        t.priority_at,t.priority_seq,r.booking_sequence,
-                       ca.claimed_at,t.preference_at,r.claim_deadline,e.ordinary_tally,e.ordinary_archived_at
+                       ca.claimed_at,t.preference_at,r.claim_deadline,e.ordinary_tally,e.ordinary_archived_at,
+                       t.recovery_kind,ca.very_early
                 """ + WAITING_TICKET + """
                 JOIN counter_service cs ON cs.est_id=t.est_id AND cs.counter_id=? AND cs.service_id=ss.service_id
                 """ + ELIGIBLE_WAITING + """
@@ -168,21 +357,24 @@ class QueueStore {
         var serviceSession = new ServiceSession(fromBytes(rs.getBytes(5)), fromBytes(rs.getBytes(6)),
                 BookingMode.valueOf(rs.getString(7)));
         var priority = orderKey(rs.getTimestamp(8), rs.getLong(9));
-        var reservation = reservationForEpisode(rs, age, queueSequence);
+        var reservation = reservationForEpisode(rs, serviceSession.mode(), age, queueSequence);
         var fairness = new Fairness(rs.getInt(14), rs.getTimestamp(15) != null);
         return new Candidate(fromBytes(rs.getBytes(1)), serviceSession, queueSequence, age, age,
-                true, true, true, true, false, fairness, priority, reservation);
+                true, true, true, true, false, fairness, priority, reservation, recoveryKind(rs.getString(16)));
     }
 
     private static io.queuenexus.policy.DispatchPolicy.Reservation reservationForEpisode(
-            ResultSet rs, OrderKey age, long queueSequence) throws SQLException {
+            ResultSet rs, BookingMode mode, OrderKey age, long queueSequence) throws SQLException {
         long bookingSequence = rs.getLong(10);
         Timestamp claimedAt = rs.getTimestamp(11);
         Timestamp windowStart = rs.getTimestamp(12);
-        if (claimedAt == null || claimedAt.toInstant().isBefore(age.enteredAt())) {
+        if (claimedAt == null || (claimedAt.toInstant().isBefore(age.enteredAt()) && !rs.getBoolean(17))) {
             return null;
         }
-        // The current booking workflow only persists verified time-window claims.
+        if (mode == BookingMode.SEQUENCE_BASED) {
+            return new io.queuenexus.policy.DispatchPolicy.Reservation(bookingSequence, true,
+                    new OrderKey(claimedAt.toInstant(), queueSequence));
+        }
         if (windowStart == null) {
             return null;
         }
@@ -215,14 +407,14 @@ class QueueStore {
     }
 
     UUID recordDispatch(UUID establishment, UUID counter, UUID ticket, UUID operation, int step,
-                        Mode mode, Reason reason, String explanation, Instant now) {
+                        Mode mode, Reason reason, boolean preferentialRecovery, String explanation, Instant now) {
         UUID dispatch = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO dispatch_record
-                    (id,est_id,counter_id,ticket_id,operation_id,step_no,policy,reason,explanation,decided_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?)
+                    (id,est_id,counter_id,ticket_id,operation_id,step_no,policy,reason,preferential_recovery,explanation,decided_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?)
                 """, bytes(dispatch), bytes(establishment), bytes(counter), ticket == null ? null : bytes(ticket),
-                bytes(operation), step, mode.name(), reason.name(), explanation, ts(now));
+                bytes(operation), step, mode.name(), reason.name(), preferentialRecovery, explanation, ts(now));
         return dispatch;
     }
 
@@ -269,7 +461,7 @@ class QueueStore {
         return jdbc.query("""
                 SELECT a.counter_id,a.ticket_id,ca.reservation_id,d.number,a.status,t.status,t.presence,a.start_cutoff_at
                 FROM assignment a JOIN ticket t ON t.id=a.ticket_id JOIN display_issue d ON d.id=t.display_issue_id
-                LEFT JOIN claim_attempt ca ON ca.ticket_id=t.id WHERE a.est_id=? AND a.id=?
+                LEFT JOIN claim_attempt ca ON ca.live_ticket_id=t.id WHERE a.est_id=? AND a.id=?
                 """, (rs,row) -> new Assignment(id, fromBytes(rs.getBytes(1)), fromBytes(rs.getBytes(2)),
                 nullableUuid(rs, 3), rs.getLong(4), rs.getString(5), rs.getString(6), rs.getString(7), instant(rs, 8)),
                 bytes(establishment), bytes(id)).stream().findFirst().orElseThrow(BusinessProblem::missing);
@@ -292,7 +484,17 @@ class QueueStore {
                 completed ? ts(now) : null, bytes(assignment.ticket()));
         jdbc.update("UPDATE assignment SET status=?,ended_at=? WHERE id=?", completed ? "COMPLETED" : "MISSED",
                 ts(now), bytes(assignment.id()));
-        jdbc.update("UPDATE eligibility_episode SET ended_at=? WHERE active_ticket_id=?", ts(now), bytes(assignment.ticket()));
+        endEpisode(assignment.ticket(), now);
+        if (completed) {
+            jdbc.update("""
+                    UPDATE missed_visit_recovery SET active_recovery_ticket_id=NULL,late_completed=TRUE
+                    WHERE active_recovery_ticket_id=?
+                    """, bytes(assignment.ticket()));
+        }
+    }
+
+    private void endEpisode(UUID ticket, Instant now) {
+        jdbc.update("UPDATE eligibility_episode SET ended_at=? WHERE active_ticket_id=?", ts(now), bytes(ticket));
     }
 
     List<UUID> due(UUID establishment, Instant now) {
@@ -309,7 +511,7 @@ class QueueStore {
 
     private static Terms terms(ResultSet rs) throws SQLException {
         return new Terms(fromBytes(rs.getBytes(1)), fromBytes(rs.getBytes(2)), rs.getString(3),
-                rs.getObject(4, LocalDate.class), instant(rs, 5), instant(rs, 6));
+                rs.getObject(4, LocalDate.class), instant(rs, 5), instant(rs, 6), BookingMode.valueOf(rs.getString(7)), ZoneId.of(rs.getString(8)), instant(rs, 9));
     }
 
     private static UUID nullableUuid(ResultSet rs, int column) throws SQLException {
