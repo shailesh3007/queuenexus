@@ -37,7 +37,9 @@ public class SecurityConfiguration {
                         "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                 .requestMatchers("/api/v1/customer/context", "/api/v1/customer/credentials/exchange",
                         "/api/v1/customer/credentials/*/replace", "/api/v1/catalog/**",
-                        "/api/v1/bookings", "/api/v1/bookings/*", "/api/v1/bookings/*/cancel", "/api/v1/tickets/*").permitAll()
+                        "/api/v1/bookings", "/api/v1/bookings/*", "/api/v1/bookings/*/cancel",
+                        "/api/v1/bookings/*/replacement-options", "/api/v1/bookings/*/replace",
+                        "/api/v1/bookings/*/decline", "/api/v1/tickets/*").permitAll()
                 .requestMatchers("/staff/admin").hasRole("ADMINISTRATOR")
                 .requestMatchers("/staff/reception").hasRole("RECEPTIONIST")
                 .requestMatchers("/staff/operations").hasRole("SUPERVISOR")

@@ -18,4 +18,17 @@
     <button type="button" class="btn btn-outline-secondary" id="refresh">Refresh counters</button>
     <p th:replace="~{journey-parts :: feedback}"></p>
   </section>
+  <section class="qn-panel mt-4" th:if="${coordinated}" aria-labelledby="remedy-title">
+    <h2 class="h4" id="remedy-title">Correct an unassigned check-in</h2>
+    <form id="remedy-form" method="post">
+      <label class="form-label" for="remedy-reservation">Reservation ID</label>
+      <input class="form-control" id="remedy-reservation" maxlength="36" required autocomplete="off">
+      <label class="form-label mt-2" for="remedy-ticket">Current ticket ID</label>
+      <input class="form-control" id="remedy-ticket" maxlength="36" required autocomplete="off">
+      <div class="mt-2"><label><input type="checkbox" id="remedy-verified" required>
+        I verified the customer is present and the original check-in was recorded in error.</label></div>
+      <button class="btn btn-outline-primary mt-2">Correct check-in</button>
+    </form>
+    <p id="remedy-feedback" role="status" aria-live="polite"></p>
+  </section>
 </main></html>

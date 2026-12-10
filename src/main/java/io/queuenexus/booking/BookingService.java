@@ -16,6 +16,8 @@ import io.queuenexus.reliability.CommandRecords;
 import io.queuenexus.reliability.CommandRecords.Actor;
 import io.queuenexus.reliability.CommandRecords.Outcome;
 import io.queuenexus.reliability.CommandTransaction;
+import io.queuenexus.policy.DispatchPolicy.BookingMode;
+import io.queuenexus.reliability.DisplayIssues;
 import io.queuenexus.reliability.SequenceAllocator;
 import io.queuenexus.shared.BusinessProblem;
 import java.nio.charset.StandardCharsets;
@@ -25,6 +27,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -36,14 +40,26 @@ public class BookingService {
     public record AssistedSelection(Selection selection, UUID recipientReference, boolean verifiedPresent) { }
     public enum CancellationReason { CUSTOMER_REQUEST, BOOKED_IN_ERROR }
     public enum ReplacementReason { LOST, COMPROMISED }
-    public record Status(UUID id, String bookingReference, String status, Instant claimDeadline, String nextAction) { }
+    public record Status(UUID id, String bookingReference, String status, Instant claimDeadline, String nextAction, Long displayNumber) { }
+    public record ReplacementOptions(String serviceCode, List<RecoverySession> sessions) { }
+    public record RecoverySession(WindowInventory.Session session, List<WindowInventory.Option> options) { }
     public record Receipt(Status booking, UUID credentialId, Credentials delivery, int httpStatus) { }
     private record SafeReceipt(Status booking, UUID credentialId) { }
-    private record Reservation(UUID id, UUID inventory, UUID reference, String status, Instant deadline) {
+    private record Reservation(UUID id, UUID inventory, UUID reference, String status, Instant deadline,
+                               Long displayNumber, boolean recoveryDeclined) {
+        Reservation(UUID id, UUID inventory, UUID reference, String status, Instant deadline, Long displayNumber) {
+            this(id, inventory, reference, status, deadline, displayNumber, false);
+        }
+
+        boolean expired(Instant now) {
+            return status.equals("EXPIRED") || (status.equals("CONFIRMED") && !now.isBefore(deadline));
+        }
+
         Status projection(Instant now) {
-            String current = status.equals("CONFIRMED") && !now.isBefore(deadline) ? "EXPIRED" : status;
+            String current = expired(now) ? "EXPIRED" : status;
             return new Status(id, "B-" + reference, current, deadline,
-                    current.equals("CONFIRMED") ? "ARRIVE_FOR_BOOKING" : "NONE");
+                    current.equals("CONFIRMED") ? "ARRIVE_FOR_BOOKING" : recoveryDeclined ? "RECOVERY_DECLINED" : "NONE",
+                    displayNumber);
         }
     }
 
@@ -57,9 +73,13 @@ public class BookingService {
     private final int activeLimit;
     private final Clock clock;
     private final SequenceAllocator sequences;
+    private final DisplayIssues displays;
+    private final QuotaLedger quota;
+    private final VisitChains chains;
 
     public BookingService(JdbcTemplate jdbc, WindowInventory inventory, CustomerAuthority authority,
-            CredentialDelivery delivery, StaffDirectory staff, CommandRecords records, CommandTransaction commands, Clock clock, SequenceAllocator sequences,
+            CredentialDelivery delivery, StaffDirectory staff, CommandRecords records, CommandTransaction commands, Clock clock,
+            SequenceAllocator sequences, DisplayIssues displays, QuotaLedger quota, VisitChains chains,
             @Value("${queuenexus.booking.active-context-limit:3}") int activeLimit) {
         if (activeLimit < 1) {
             throw new IllegalArgumentException("Active booking limit must be positive");
@@ -74,6 +94,9 @@ public class BookingService {
         this.activeLimit = activeLimit;
         this.clock = clock;
         this.sequences = sequences;
+        this.displays = displays;
+        this.quota = quota;
+        this.chains = chains;
     }
 
     public Receipt book(Establishment est, String cookie, Selection selection, UUID key) {
@@ -114,24 +137,130 @@ public class BookingService {
         if (context != null) {
             requireCustomerLimit(est.id(), context, window, now);
         }
-        UUID id = UUID.randomUUID();
         UUID chain = UUID.randomUUID();
-        UUID operation = UUID.randomUUID();
         jdbc.update("INSERT INTO replacement_chain (id,est_id) VALUES (?,?)", bytes(chain), bytes(est.id()));
-        long sequence = sequences.next(est.id(), SequenceAllocator.Kind.BOOKING, null);
+        return confirm(actor, context, window, chain, 0, null, key, fingerprint, now, nonce);
+    }
+
+    private Receipt confirm(Actor actor, UUID context, Window window, UUID chain, int ordinal,
+                            VisitChains.Member predecessor, UUID key, byte[] fingerprint, Instant now, Allocation nonce) {
+        UUID establishment = actor.establishment();
+        UUID id = UUID.randomUUID();
+        UUID operation = UUID.randomUUID();
+        long sequence = sequences.next(establishment, SequenceAllocator.Kind.BOOKING, null);
         UUID reference = UUID.randomUUID();
+        var display = window.mode() == BookingMode.SEQUENCE_BASED ? displays.issue(establishment, window.date(), now) : null;
+        Instant early = display == null ? window.start().minus(10, ChronoUnit.MINUTES) : window.start();
         jdbc.update("""
-                INSERT INTO reservation (id,est_id,inventory_id,chain_id,context_id,booking_sequence,booking_reference,
-                    status,booked_at,early_at,preference_at,claim_deadline)
-                VALUES (?,?,?,?,?,?,?,'CONFIRMED',?,?,?,?)
-                """, bytes(id), bytes(est.id()), bytes(window.id()), bytes(chain), context == null ? null : bytes(context),
-                sequence, bytes(reference), Timestamp.from(now), Timestamp.from(window.start().minus(10, ChronoUnit.MINUTES)),
-                Timestamp.from(window.start()), Timestamp.from(window.deadline()));
-        moveQuota(window.id(), id, operation, true, now);
+                INSERT INTO reservation (id,est_id,inventory_id,chain_id,chain_ordinal,predecessor_id,context_id,booking_sequence,
+                    booking_reference,status,booked_at,early_at,preference_at,claim_deadline,display_issue_id)
+                VALUES (?,?,?,?,?,?,?,?,?,'CONFIRMED',?,?,?,?,?)
+                """, bytes(id), bytes(establishment), bytes(window.id()), bytes(chain), ordinal,
+                predecessor == null ? null : bytes(predecessor.id()), context == null ? null : bytes(context),
+                sequence, bytes(reference), Timestamp.from(now), Timestamp.from(early),
+                Timestamp.from(window.start()), Timestamp.from(window.deadline()), display == null ? null : bytes(display.id()));
+        if (predecessor != null) {
+            chains.linkReplacement(establishment, predecessor, id);
+        }
+        quota.consume(window.id(), id, operation, now);
         Credentials credentials = authority.issue(id, context, now);
-        Status status = new Reservation(id, window.id(), reference, "CONFIRMED", window.deadline()).projection(now);
-        return complete(actor, "BOOK", key, operation, id, fingerprint, new SafeReceipt(status, null), 201,
-                context == null ? "VERIFIED_PRIVATE_HANDOFF" : "SELF_SERVICE", credentials, nonce, now);
+        Status status = new Reservation(id, window.id(), reference, "CONFIRMED", window.deadline(),
+                display == null ? null : display.number()).projection(now);
+        String reason = predecessor == null && context == null ? "VERIFIED_PRIVATE_HANDOFF" : "SELF_SERVICE";
+        if (predecessor == null) {
+            return complete(actor, "BOOK", key, operation, id, fingerprint, new SafeReceipt(status, null), 201,
+                    reason, credentials, nonce, now);
+        }
+        return complete(actor, "REPLACE", key, operation, id, fingerprint, new SafeReceipt(status, null), 201,
+                "CUSTOMER_REQUEST", Map.of("predecessorId", predecessor.id(), "chainOrdinal", ordinal,
+                        "bookingStatus", status.status()), credentials, nonce, now);
+    }
+
+    public boolean mayReplace(Establishment est, UUID id, Instant now) {
+        return reservation(est.id(), id, false).expired(now)
+                && chains.mayReplace(est.id(), chains.member(est.id(), id).chain(), now);
+    }
+
+    public ReplacementOptions replacementOptions(Establishment est, String cookie, UUID id, LocalDate date) {
+        Instant now = clock.instant();
+        Actor actor = customer(est, cookie, now);
+        authority.authorize(actor.id(), id, Scope.MANAGE, now);
+        var source = chains.member(est.id(), id);
+        if (!reservation(est.id(), id, false).expired(now) || !chains.mayReplace(est.id(), source.chain(), now)) {
+            throw VisitChains.unavailable();
+        }
+        return new ReplacementOptions(source.serviceCode(), inventory.sessions(est, source.serviceCode(), date, now).stream()
+                .map(session -> new RecoverySession(session,
+                        inventory.recoveryAvailability(est, session.id(), source.serviceCode(), date, now)))
+                .filter(session -> !session.options().isEmpty()).toList());
+    }
+
+    public Receipt replaceBooking(Establishment est, String cookie, UUID id, Selection selection, UUID key) {
+        return commands.execute(est.id(),
+                () -> prepare(customer(est, cookie, clock.instant()), "REPLACE", key), (now, nonce) -> {
+            Actor actor = customer(est, cookie, now);
+            authority.authorize(actor.id(), id, Scope.MANAGE, now);
+            var fingerprint = records.fingerprint(List.of(id, selection));
+            var existing = records.find(actor, "REPLACE", key);
+            if (existing.isPresent()) {
+                authority.authorize(actor.id(), existing.get().target(), Scope.MANAGE, now);
+                return replay(actor, existing.get(), fingerprint, now);
+            }
+            var source = chains.member(est.id(), id);
+            if (!reservation(est.id(), id, false).expired(now)) {
+                throw VisitChains.unavailable();
+            }
+            var destination = inventory.preview(est, selection.sessionId(), selection.inventoryId(), selection.service());
+            if (!source.service().equals(destination.service()) || !selection.date().equals(destination.date())) {
+                throw BusinessProblem.missing();
+            }
+            reconcileChainExpiry(est.id(), source.chain(), destination.id(), now);
+            var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+            inventory.requireBookable(est, window, now);
+            requireCustomerLimit(est.id(), actor.id(), window, now);
+            if (!chains.mayReplace(est.id(), source.chain(), now)) {
+                throw VisitChains.unavailable();
+            }
+            int ordinal = chains.allocateReplacement(est.id(), source.chain());
+            return confirm(actor, actor.id(), window, source.chain(), ordinal, source, key, fingerprint, now, nonce);
+        });
+    }
+
+    public Status declineRecovery(Establishment est, String cookie, UUID id, UUID key) {
+        return commands.execute(est.id(), now -> {
+            Actor actor = customer(est, cookie, now);
+            authority.authorize(actor.id(), id, Scope.MANAGE, now);
+            byte[] fingerprint = records.fingerprint(id);
+            var replay = records.find(actor, "DECLINE", key);
+            if (replay.isPresent()) {
+                return replay(actor, replay.get(), fingerprint, now).booking();
+            }
+            if (!reservation(est.id(), id, false).expired(now)) {
+                throw VisitChains.unavailable();
+            }
+            expireDue(est.id(), id, now);
+            jdbc.update("""
+                    UPDATE reservation SET recovery_declined_at=COALESCE(recovery_declined_at,?)
+                    WHERE est_id=? AND id=? AND status='EXPIRED'
+                    """, Timestamp.from(now), bytes(est.id()), bytes(id));
+            var status = reservation(est.id(), id, false).projection(now);
+            return complete(actor, "DECLINE", key, UUID.randomUUID(), id, fingerprint, new SafeReceipt(status, null), 200,
+                    "CUSTOMER_REQUEST", null, null, now).booking();
+        });
+    }
+
+    @org.springframework.transaction.annotation.Transactional(
+            propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void reconcileChainExpiry(UUID establishment, UUID chain, UUID additionalInventory, Instant now) {
+        var due = chains.expiredUnreconciled(establishment, chain, now);
+        var inventories = due.stream().map(VisitChains.Due::inventory);
+        if (additionalInventory != null) {
+            inventories = Stream.concat(inventories, Stream.of(additionalInventory));
+        }
+        inventories.distinct().sorted(java.util.Comparator.comparing(UUID::toString)).forEach(quota::lock);
+        for (var member : due) {
+            expireDue(establishment, member.reservation(), now);
+        }
     }
 
     public Status status(Establishment est, String cookie, UUID id, Instant now) {
@@ -185,14 +314,20 @@ public class BookingService {
 
     public void reconcile(Establishment est, UUID id) {
         commands.execute(est.id(), now -> {
-            Reservation candidate = reservation(est.id(), id, false);
-            if (candidate.status().equals("CONFIRMED") && !now.isBefore(candidate.deadline())) {
-                UUID key = UUID.nameUUIDFromBytes((id + "/" + candidate.deadline()).getBytes(StandardCharsets.UTF_8));
-                terminate(new Actor(est.id(), est.id(), "SYSTEM", "SYSTEM"), id,
-                        "EXPIRE", "EXPIRED", "CLAIM_DEADLINE_REACHED", key, now);
-            }
+            expireDue(est.id(), id, now);
             return null;
         });
+    }
+
+    @org.springframework.transaction.annotation.Transactional(
+            propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void expireDue(UUID establishment, UUID id, Instant now) {
+        Reservation candidate = reservation(establishment, id, false);
+        if (candidate.status().equals("CONFIRMED") && !now.isBefore(candidate.deadline())) {
+            UUID key = UUID.nameUUIDFromBytes((id + "/" + candidate.deadline()).getBytes(StandardCharsets.UTF_8));
+            terminate(new Actor(establishment, establishment, "SYSTEM", "SYSTEM"), id,
+                    "EXPIRE", "EXPIRED", "CLAIM_DEADLINE_REACHED", key, now);
+        }
     }
 
     private Receipt terminate(Actor actor, UUID id, String operation, String state, String reason, UUID key, Instant now) {
@@ -205,7 +340,7 @@ public class BookingService {
             return replay(actor, existing.get(), fingerprint, now);
         }
         Reservation snapshot = reservation(actor.establishment(), id, false);
-        jdbc.queryForObject("SELECT id FROM booking_inventory WHERE id=? FOR UPDATE", byte[].class, bytes(snapshot.inventory()));
+        quota.lock(snapshot.inventory());
         Reservation current = reservation(actor.establishment(), id, true);
         if (!current.status().equals("CONFIRMED")) {
             throw BusinessProblem.conflict("INVALID_STATE_TRANSITION", "This reservation is no longer unclaimed and confirmed.");
@@ -216,8 +351,11 @@ public class BookingService {
         UUID operationId = UUID.randomUUID();
         Instant terminalAt = operation.equals("EXPIRE") ? current.deadline() : now;
         jdbc.update("UPDATE reservation SET status=?,terminal_at=? WHERE id=?", state, Timestamp.from(terminalAt), bytes(id));
-        moveQuota(current.inventory(), id, operationId, false, now);
-        Status status = new Reservation(id, current.inventory(), current.reference(), state, current.deadline()).projection(now);
+        chains.releaseReplacement(actor.establishment(), id);
+        displays.retireReservationIssue(actor.establishment(), id, now);
+        quota.release(current.inventory(), id, operationId, now);
+        Status status = new Reservation(id, current.inventory(), current.reference(), state, current.deadline(),
+                current.displayNumber()).projection(now);
         return complete(actor, operation, key, operationId, id, fingerprint,
                 new SafeReceipt(status, null), 200, reason, null, null, now);
     }
@@ -229,8 +367,14 @@ public class BookingService {
 
     private Receipt complete(Actor actor, String operation, UUID key, UUID id, UUID target, byte[] fingerprint,
             SafeReceipt safe, int status, String reason, Credentials credentials, Allocation nonce, Instant now) {
+        return complete(actor, operation, key, id, target, fingerprint, safe, status, reason,
+                Map.of("bookingStatus", safe.booking().status()), credentials, nonce, now);
+    }
+
+    private Receipt complete(Actor actor, String operation, UUID key, UUID id, UUID target, byte[] fingerprint,
+            SafeReceipt safe, int status, String reason, Map<String, ?> facts, Credentials credentials, Allocation nonce, Instant now) {
         Outcome outcome = new Outcome(id, target, fingerprint, records.serialize(safe), status);
-        records.audit(actor, operation, id, target, reason, safe.booking().status(), now);
+        records.audit(actor, operation, id, "RESERVATION", target, reason, facts, now);
         records.write(actor, operation, key, outcome, now);
         if (credentials != null) {
             delivery.store(actor.establishment(), outcome, nonce, credentials, now);
@@ -249,9 +393,11 @@ public class BookingService {
 
     private Reservation reservation(UUID est, UUID id, boolean lock) {
         return jdbc.query("""
-                SELECT id,inventory_id,booking_reference,status,claim_deadline FROM reservation WHERE est_id=? AND id=?
+                SELECT r.id,r.inventory_id,r.booking_reference,r.status,r.claim_deadline,d.number,r.recovery_declined_at IS NOT NULL
+                FROM reservation r LEFT JOIN display_issue d ON d.id=r.display_issue_id
+                WHERE r.est_id=? AND r.id=?
                 """ + (lock ? " FOR UPDATE" : ""), (rs,row) -> new Reservation(fromBytes(rs.getBytes(1)),
-                fromBytes(rs.getBytes(2)), fromBytes(rs.getBytes(3)), rs.getString(4), rs.getTimestamp(5).toInstant()),
+                fromBytes(rs.getBytes(2)), fromBytes(rs.getBytes(3)), rs.getString(4), rs.getTimestamp(5).toInstant(), rs.getObject(6, Long.class), rs.getBoolean(7)),
                 bytes(est), bytes(id)).stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
 
@@ -285,21 +431,4 @@ public class BookingService {
         }
     }
 
-    private void moveQuota(UUID inventoryId, UUID reservationId, UUID operationId, boolean consume, Instant now) {
-        int writes = consume ? jdbc.update("""
-                UPDATE booking_inventory SET used_units=used_units+1 WHERE id=? AND used_units<unit_cap
-                """, bytes(inventoryId)) : jdbc.update("""
-                UPDATE booking_inventory SET used_units=used_units-1 WHERE id=? AND used_units>0
-                """, bytes(inventoryId));
-        if (writes != 1) {
-            if (consume) {
-                throw BusinessProblem.conflict("BOOKING_QUOTA_EXHAUSTED", "This booking window has no remaining quota.");
-            }
-            throw new IllegalStateException("Missing reserved quota");
-        }
-        jdbc.update("""
-                INSERT INTO quota_movement (reservation_id,inventory_id,kind,at,operation_id) VALUES (?,?,?,?,?)
-                """, bytes(reservationId), bytes(inventoryId), consume ? "CONSUME" : "RELEASE",
-                Timestamp.from(now), bytes(operationId));
-    }
 }

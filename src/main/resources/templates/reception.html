@@ -12,15 +12,46 @@
     <p id="lookup-result" class="mt-3" aria-live="polite"></p>
     <form id="claim-form" method="post" hidden>
       <label><input type="checkbox" id="claim-verified" required> I verified that the customer is physically present.</label>
-      <button class="btn btn-primary d-block mt-2">Check in</button>
+      <div id="early-consent" class="mt-2" hidden>
+        <label for="convert-session" class="form-label">Walk-in session for conversion</label>
+        <select id="convert-session" class="form-select mb-2"></select>
+        <label><input type="checkbox" id="convert-consent"> The customer consents to cancelling the reservation and joining as a walk-in.</label>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <button class="btn btn-primary" value="check-in">Check in</button>
+        <button class="btn btn-outline-primary" value="verify-early" hidden>Verify early arrival</button>
+        <button class="btn btn-outline-secondary" value="convert-early" hidden>Convert to walk-in</button>
+        <button class="btn btn-outline-primary" value="admit-late" hidden>Admit for late recovery</button>
+      </div>
     </form>
     <p id="claim-feedback" role="status" aria-live="polite"></p>
+  </section>
+  <section class="qn-panel mb-4" aria-labelledby="presence-title">
+    <h2 class="h4" id="presence-title">Record ticket presence</h2>
+    <form id="ticket-finder" class="d-flex gap-2 align-items-end flex-wrap">
+      <div><label class="form-label" for="presence-date">Business date</label>
+      <input class="form-control" type="date" id="presence-date" required></div>
+      <div><label class="form-label" for="presence-display">Display number</label>
+      <input class="form-control" type="number" min="1" id="presence-display" required></div>
+      <button class="btn btn-outline-primary">Find ticket</button>
+    </form>
+    <p id="presence-ticket" class="mt-2"></p>
+    <form id="presence-form" hidden>
+      <label><input type="checkbox" id="presence-verified"> I verified this change in physical presence.</label>
+      <div><label><input type="checkbox" id="withdraw-consent"> The customer explicitly consents to withdrawing this visit.</label></div>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <button class="btn btn-primary" value="return" hidden>Confirm return</button>
+        <button class="btn btn-outline-secondary" value="absence" hidden>Record absence</button>
+        <button class="btn btn-outline-danger" value="withdraw" hidden>Withdraw visit</button>
+      </div>
+    </form>
+    <p id="presence-feedback" role="status" aria-live="polite"></p>
   </section>
   <section class="qn-panel" aria-labelledby="admission-title">
     <h2 class="h4" id="admission-title">Admit a walk-in or book a visit</h2>
     <form id="selection" method="post">
       <label class="form-label" for="intake-mode">Reception action</label>
-      <select class="form-select mb-3" id="intake-mode"><option value="walk">Admit a walk-in</option><option value="book">Book a window</option></select>
+      <select class="form-select mb-3" id="intake-mode"><option value="walk">Admit a walk-in</option><option value="book">Book a visit</option></select>
       <div th:replace="~{journey-parts :: selection}"></div>
       <p id="window-note" class="mt-3" aria-live="polite"></p>
       <label><input type="checkbox" id="intake-verified" required> I verified that the customer is physically present.</label>

@@ -11,7 +11,17 @@
       <label><input type="checkbox" id="confirm-cancel" required> I confirm that I want to cancel this unclaimed booking.</label>
       <button class="btn btn-outline-danger d-block mt-2" id="cancel-submit">Cancel booking</button>
     </form>
+    <form id="replacement-form" method="post" class="mt-3" hidden>
+      <label class="form-label" for="replacement-date">New booking date</label>
+      <input class="form-control" type="date" id="replacement-date">
+      <button type="button" class="btn btn-outline-primary mt-2" id="browse-replacements">Show available bookings</button>
+      <label class="form-label mt-2" for="replacement-option">Replacement booking option</label>
+      <select id="replacement-option" class="form-select"></select>
+      <button class="btn btn-primary mt-2" value="replace" disabled>Confirm replacement</button>
+      <button class="btn btn-outline-secondary mt-2" value="decline">Decline recovery</button>
+    </form>
     <p th:replace="~{journey-parts :: feedback}"></p>
     <a th:href="@{/access}" id="restore-access" hidden>Use a private access credential</a>
   </section>
+  <section th:replace="~{journey-parts :: receipt}"></section>
 </main></html>

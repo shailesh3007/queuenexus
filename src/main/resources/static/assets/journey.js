@@ -173,7 +173,7 @@ function renderReceipt(value, customer) {
     const booking = Boolean(value.bookingId);
     const label = booking ? `Booking confirmed. Reference ${value.bookingReference}.` :
         `Walk-in admitted. Display number ${value.displayNumber}.`;
-    byId('receipt-summary').textContent = label + (booking ? ` Arrival deadline ${format(value.deadline)}.` : '');
+    byId('receipt-summary').textContent = label + (booking && value.displayNumber != null ? ` Display number ${value.displayNumber}.` : '') + (booking ? ` Arrival deadline ${format(value.deadline)}.` : '');
     fields(byId('receipt-credentials'), (value.delivery?.grants ?? []).map(grant =>
         [grant.scope === 'MANAGE' ? 'Management credential' : 'Status credential', grant.secret]));
     byId('receipt-help').textContent = value.delivery
@@ -206,6 +206,8 @@ function bookingSelection(reception) {
     let busy = false;
     let ready = false;
     let windows = [];
+    let sessions = [];
+    const sequenceMode = () => sessions.find(value => value.id === session.value)?.mode === 'SEQUENCE_BASED';
     const retry = retryAction(intent, result => renderReceipt(result, !reception));
     let context;
 
@@ -220,7 +222,8 @@ function bookingSelection(reception) {
     function describeWindow() {
         const selected = windows.find(window => window.inventoryId === windowField.value);
         byId('window-note').textContent = selected
-            ? `Selected ${format(selected.start)} to ${format(selected.end)}. Booking cutoff ${format(selected.cutoff)}.`
+            ? sequenceMode() ? `Arrival deadline ${format(selected.deadline)}. Booking cutoff ${format(selected.cutoff)}.`
+                : `Selected ${format(selected.start)} to ${format(selected.end)}. Booking cutoff ${format(selected.cutoff)}.`
             : '';
         setAllowed();
     }
@@ -245,8 +248,9 @@ function bookingSelection(reception) {
                 : '/catalog/sessions/' + encoded(session.value) + '/availability?' + query;
             windows = await request(route).then(value => revision === version ? value : windows);
             if (revision !== version) return;
-            optionList(windowField, windows.map(item => [item.inventoryId, `${format(item.start)} to ${format(item.end)}`]),
-                windows.length ? 'Select an available window' : 'No windows available');
+            optionList(windowField, windows.map(item => [item.inventoryId, sequenceMode()
+                ? 'Sequence reservation for this session' : `${format(item.start)} to ${format(item.end)}`]),
+                windows.length ? 'Select a booking option' : 'No booking options available');
             ready = true;
         } catch (error) {
             if (revision === version) showError(error);
@@ -267,6 +271,7 @@ function bookingSelection(reception) {
             const items = await request('/catalog/services/' + encoded(service.value) + '/sessions?' +
                 new URLSearchParams({date: date.value}));
             if (revision !== version) return;
+            sessions = items;
             optionList(session, items.map(value => [value.id, `${format(value.opensAt)} to ${format(value.scheduledEndAt)}`]),
                 items.length ? 'Select an operating session' : 'No sessions available');
         } catch (error) {
@@ -435,6 +440,7 @@ const messages = {
     FULFILLED: 'Your booked visit has been completed.',
     CANCELLED: 'This booking was cancelled.',
     EXPIRED: 'The original admission entitlement has ended.',
+    ABSENT: 'Reception has recorded a temporary absence. Confirm your return with staff.',
     SKIPPED: 'Your call was missed. Please contact staff.'
 };
 
@@ -445,6 +451,8 @@ function tracking() {
     const cancel = byId('cancel-form');
     const intent = new Intent();
     let submitting = false;
+    const recovery = booking ? replacementForm(endpoint, () => flow.refresh()) : null;
+    byId('receipt-close').addEventListener('click', clearReceipt);
     const flow = poll(endpoint, 10, value => {
         const ticket = booking ? value.ticket : value;
         fields(details, [
@@ -452,14 +460,20 @@ function tracking() {
             ['Booked window', value.start && `${format(value.start)} to ${format(value.end)}`],
             ['Arrival opens', value.early && format(value.early)], ['Arrival deadline', value.claimDeadline && format(value.claimDeadline)],
             ['Booking reference', value.bookingReference], ['Booking status', booking ? value.status : null],
-            ['Display number', ticket?.displayNumber], ['Ticket status', ticket?.status], ['Counter', ticket?.counter]
+            ['Display number', ticket?.displayNumber ?? value.displayNumber], ['Ticket status', ticket?.status], ['Counter', ticket?.counter]
         ]);
-        byId('visit-message').textContent = messages[ticket?.status ?? value.status] ?? '';
+        byId('visit-message').textContent = value.nextAction === 'RECOVERY_DECLINED'
+            ? 'Recovery was declined. You can still check for options if eligible.'
+            : value.lateArrivalWindowOpen ? 'The reservation expired. Reception can check whether late recovery is available.'
+            : messages[ticket?.status ?? value.status] ?? '';
+        recovery?.available(value.mayReplace);
         cancel.hidden = !(booking && value.manage && value.status === 'CONFIRMED');
         byId('restore-access').hidden = true;
-        return booking ? ['FULFILLED', 'CANCELLED', 'EXPIRED'].includes(value.status) : value.status === 'COMPLETED';
+        return ticket ? ['COMPLETED', 'CANCELLED'].includes(ticket.status) : booking && (['FULFILLED', 'CANCELLED'].includes(value.status)
+            || (value.status === 'EXPIRED' && !value.lateArrivalWindowOpen));
     }, (error, denied) => {
         cancel.hidden = true;
+        recovery?.available(false);
         if (denied) {
             details.replaceChildren();
             byId('visit-message').textContent = '';
@@ -489,33 +503,149 @@ function tracking() {
     request('/catalog/calendar').then(calendar => { zone = calendar.zone; }).catch(() => {}).finally(flow.refresh);
 }
 
+function replacementForm(endpoint, refresh) {
+    const form = byId('replacement-form');
+    const date = byId('replacement-date');
+    const options = byId('replacement-option');
+    const browse = byId('browse-replacements');
+    const confirm = form.querySelector('[value="replace"]');
+    const intent = new Intent();
+    let choices = [];
+    let busy = false;
+    function controls() {
+        confirm.disabled = busy || !options.value || intent.uncertain;
+        browse.disabled = busy || intent.uncertain;
+        date.disabled = busy || intent.uncertain;
+    }
+    function resolved(value) {
+        intent.reset();
+        if (value.bookingId) renderReceipt(value, true);
+        else say('Recovery declined.');
+        options.value = '';
+        controls();
+        refresh();
+    }
+    const retry = retryAction(intent, resolved);
+    request('/catalog/calendar').then(calendar => {
+        date.min = calendar.firstDate;
+        date.max = calendar.lastDate;
+        date.value = calendar.firstDate;
+    }).catch(() => {});
+    date.addEventListener('change', () => {
+        choices = [];
+        optionList(options, [], 'Show options for this date');
+        controls();
+    });
+    options.addEventListener('change', controls);
+    browse.addEventListener('click', async () => {
+        if (busy || !date.value || !date.reportValidity()) return;
+        busy = true;
+        controls();
+        try {
+            const result = await request(endpoint + '/replacement-options?' + new URLSearchParams({date: date.value}));
+            choices = result.sessions.flatMap(group => group.options.map(option => ({
+                sessionId: group.session.id, inventoryId: option.inventoryId, serviceCode: result.serviceCode,
+                businessDate: group.session.date, label: group.session.mode === 'SEQUENCE_BASED'
+                    ? `Sequence reservation · ${format(group.session.opensAt)}` : `${format(option.start)} to ${format(option.end)}`
+            })));
+            optionList(options, choices.map(option => [option.inventoryId, option.label]),
+                choices.length ? 'Select a booking option' : 'No options on this date');
+        } catch (error) {
+            choices = [];
+            optionList(options, [], 'Options unavailable');
+            showError(error);
+        } finally { busy = false; controls(); }
+    });
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const action = event.submitter?.value;
+        if (!action || busy || form.hidden || intent.uncertain) return;
+        const selected = choices.find(option => option.inventoryId === options.value);
+        if (action === 'replace' && !selected) return;
+        const payload = action === 'decline' ? {} : {
+            sessionId: selected.sessionId, inventoryId: selected.inventoryId,
+            serviceCode: selected.serviceCode, businessDate: selected.businessDate
+        };
+        busy = true;
+        controls();
+        try {
+            const result = await intent.submit(endpoint + '/' + action, payload);
+            if (result) resolved(result);
+        } catch (error) { showError(error); retry(); }
+        finally { busy = false; controls(); }
+    });
+    return {available(value) { form.hidden = !value; controls(); }};
+}
+
 function reception() {
     bookingSelection(true);
+    ticketPresence();
     const lookup = byId('lookup-form');
     const claim = byId('claim-form');
     const feedback = byId('claim-feedback');
     const intent = new Intent();
     let selected;
     let running = false;
-    function claimed(receipt) {
-        say(`Checked in. Display number ${receipt.displayNumber}. Status ${receipt.status}.`, feedback);
-        claim.hidden = true;
-        byId('lookup-result').textContent = 'Reservation claimed.';
+    let submittedAction;
+    const conversionSession = byId('convert-session');
+    let conversionDate;
+    function updateActions() {
+        claim.hidden = selected?.status !== 'CONFIRMED' && !selected?.mayAdmitLate;
+        claim.querySelector('[value="check-in"]').hidden = selected?.status !== 'CONFIRMED' || selected.veryEarly;
+        claim.querySelector('[value="admit-late"]').hidden = !selected?.mayAdmitLate;
+        claim.querySelector('[value="verify-early"]').hidden = !selected?.veryEarly || selected.earlyVerified;
+        claim.querySelector('[value="convert-early"]').hidden = !selected?.mayConvert;
+        claim.querySelector('[value="convert-early"]').disabled = !conversionSession.value;
+        byId('early-consent').hidden = !selected?.mayConvert;
     }
-    const retry = retryAction(intent, claimed, feedback);
+    function arrived(receipt) {
+        intent.reset();
+        if (receipt.verifiedAt) {
+            selected.earlyVerified = true;
+            updateActions();
+            say('Early arrival verified. Staff can call the customer when compatible capacity is spare.', feedback);
+        } else {
+            const converted = submittedAction === 'convert-early';
+            if (converted) renderReceipt(receipt, false);
+            const late = submittedAction === 'admit-late';
+            const label = converted ? 'Converted to a walk-in' : late ? 'Admitted for late recovery' : 'Checked in';
+            say(`${label}. Display number ${receipt.displayNumber}.`, feedback);
+            claim.hidden = true;
+            byId('lookup-result').textContent = converted ? 'Reservation cancelled.'
+                : late ? 'Late recovery ticket admitted.' : 'Reservation claimed.';
+        }
+    }
+    const retry = retryAction(intent, arrived, feedback);
+    conversionSession.addEventListener('change', updateActions);
+    async function loadConversionSessions() {
+        optionList(conversionSession, [], 'Select a walk-in session');
+        if (!selected.mayConvert) return;
+        const calendar = await request('/catalog/calendar');
+        conversionDate = calendar.firstDate;
+        const sessions = await request('/catalog/services/' + encoded(selected.serviceCode) + '/sessions?' +
+            new URLSearchParams({date: conversionDate}));
+        const now = Date.now();
+        const available = sessions.filter(value => Date.parse(value.opensAt) <= now && now < Date.parse(value.scheduledEndAt));
+        optionList(conversionSession, available.map(value => [value.id,
+            `${format(value.opensAt)} to ${format(value.scheduledEndAt)}`]),
+        available.length ? 'Select a walk-in session' : 'No walk-in session currently open');
+        if (available.some(value => value.id === selected.sessionId)) conversionSession.value = selected.sessionId;
+    }
     lookup.addEventListener('submit', async event => {
         event.preventDefault();
-        if (running) return;
+        if (running || intent.uncertain) return;
         running = true;
         claim.hidden = true;
         selected = null;
         byId('lookup-result').textContent = '';
         byId('claim-verified').checked = false;
+        byId('convert-consent').checked = false;
         try {
             selected = await request('/staff/bookings/lookup?' +
                 new URLSearchParams({reference: byId('booking-reference').value.trim()}));
             byId('lookup-result').textContent = `${selected.service} · ${selected.businessDate} · ${selected.status}. Arrival ${format(selected.early)} to ${format(selected.deadline)}.`;
-            claim.hidden = selected.status !== 'CONFIRMED';
+            await loadConversionSessions();
+            updateActions();
             say('', feedback);
         } catch (error) { showError(error, feedback); }
         finally { running = false; }
@@ -524,16 +654,82 @@ function reception() {
         event.preventDefault();
         if (running || !selected) return;
         running = true;
-        const button = claim.querySelector('button');
-        button.disabled = true;
+        const button = event.submitter;
+        const action = button?.value || 'check-in';
+        if (action === 'convert-early' && !byId('convert-consent').checked) {
+            running = false;
+            say('Confirm customer consent before converting this booking.', feedback, true);
+            return;
+        }
         try {
-            const receipt = await intent.submit('/staff/bookings/' + encoded(selected.id) + '/check-in', {
-                sessionId: selected.sessionId, serviceCode: selected.serviceCode, businessDate: selected.businessDate,
-                verifiedPresent: byId('claim-verified').checked
-            });
-            if (receipt) claimed(receipt);
+            const admission = {sessionId: selected.sessionId, serviceCode: selected.serviceCode,
+                businessDate: selected.businessDate, verifiedPresent: byId('claim-verified').checked};
+            if (action === 'convert-early') {
+                admission.sessionId = conversionSession.value;
+                admission.businessDate = conversionDate;
+                admission.consent = true;
+            }
+            if (!intent.uncertain) submittedAction = action;
+            const receipt = await intent.submit('/staff/bookings/' + encoded(selected.id) + '/' + action, admission);
+            if (receipt) arrived(receipt);
         } catch (error) { showError(error, feedback); retry(); }
-        finally { running = false; button.disabled = false; }
+        finally { running = false; }
+    });
+}
+
+function ticketPresence() {
+    const finder = byId('ticket-finder');
+    const form = byId('presence-form');
+    const feedback = byId('presence-feedback');
+    const intent = new Intent();
+    let selected;
+    let busy = false;
+    function render(ticket) {
+        selected = ticket;
+        const canReturn = ['SKIPPED', 'ABSENT'].includes(ticket.status);
+        const canMarkAbsent = ticket.status === 'WAITING';
+        form.hidden = !canReturn && !canMarkAbsent;
+        form.querySelector('[value="return"]').hidden = !canReturn;
+        form.querySelector('[value="absence"]').hidden = !canMarkAbsent;
+        form.querySelector('[value="withdraw"]').hidden = !canReturn && !canMarkAbsent;
+        byId('withdraw-consent').checked = false;
+        byId('presence-ticket').textContent = `Display number ${ticket.displayNumber} · ${ticket.status}`;
+        byId('presence-verified').checked = false;
+    }
+    function resolved(ticket) {
+        render({...ticket, id: ticket.ticketId});
+        intent.reset();
+        say('Presence recorded.', feedback);
+    }
+    const retry = retryAction(intent, resolved, feedback);
+    request('/catalog/calendar').then(calendar => { byId('presence-date').value = calendar.firstDate; })
+        .catch(error => showError(error, feedback));
+    finder.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (busy || intent.uncertain) return;
+        busy = true;
+        form.hidden = true;
+        byId('presence-ticket').textContent = '';
+        try {
+            const query = new URLSearchParams({date: byId('presence-date').value, displayNumber: byId('presence-display').value});
+            render(await request('/staff/tickets/lookup?' + query));
+            say('', feedback);
+        } catch (error) { showError(error, feedback); }
+        finally { busy = false; }
+    });
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (busy || !selected || !event.submitter) return;
+        busy = true;
+        try {
+            const action = event.submitter.value;
+            const verified = byId('presence-verified').checked;
+            const consent = byId('withdraw-consent').checked;
+            const ticket = await intent.submit('/staff/tickets/' + encoded(selected.id) + '/' + action,
+                action === 'withdraw' ? {consent} : {verified});
+            if (ticket) resolved(ticket);
+        } catch (error) { showError(error, feedback); retry(); }
+        finally { busy = false; }
     });
 }
 
@@ -542,11 +738,16 @@ const dispatchReasons = {
     FAIRNESS_PROTECTION: 'Fairness protection',
     VERIFIED_PRIORITY: 'Verified administrative priority',
     RESERVATION_PREFERENCE: 'Earned reservation preference',
+    EARLY_SERVICE_AVAILABLE_CAPACITY: 'Early service with spare capacity',
+    MISSED_TURN_RECOVERY: 'Missed-turn recovery',
+    LATE_ARRIVAL_RECOVERY: 'Late-arrival recovery',
     NO_ELIGIBLE_CUSTOMER: 'No eligible customer'
 };
 
 function counterList() {
     const list = byId('counter-list');
+    const remedy = byId('remedy-form');
+    if (remedy) remedyClaim(remedy);
     const form = byId('coordinate-form');
     const coordinate = form ? coordinateDispatch(form) : null;
     const flow = poll('/staff/dashboard', 5, value => {
@@ -571,6 +772,32 @@ function counterList() {
     });
     coordinate?.attach(flow);
     flow.refresh();
+}
+
+function remedyClaim(form) {
+    const feedback = byId('remedy-feedback');
+    const button = form.querySelector('button');
+    const intent = new Intent();
+    const retry = retryAction(intent, resolved, feedback);
+    function resolved(ticket) {
+        intent.reset();
+        form.reset();
+        say(`Check-in corrected. Display number ${ticket.displayNumber}.`, feedback);
+    }
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (button.disabled || intent.uncertain) return;
+        button.disabled = true;
+        try {
+            const ticket = await intent.submit('/staff/corrections', {
+                action: 'REMEDY', reservationId: byId('remedy-reservation').value.trim(),
+                expectedTicketId: byId('remedy-ticket').value.trim(),
+                verifiedPresent: byId('remedy-verified').checked, reason: 'ERRONEOUS_CHECK_IN'
+            });
+            if (ticket) resolved(ticket);
+        } catch (error) { showError(error, feedback); retry(); }
+        finally { button.disabled = false; }
+    });
 }
 
 function coordinateDispatch(form) {
@@ -634,7 +861,7 @@ function coordinateDispatch(form) {
 
 function counter() {
     const id = encoded(page.dataset.resource);
-    const buttons = ['call','start','complete'].map(byId);
+    const buttons = ['call','early-call','start','complete'].map(byId);
     const intent = new Intent();
     let busy = false;
     let current;
@@ -642,6 +869,7 @@ function counter() {
         const info = current?.counters[0];
         const active = current?.assignment;
         byId('call').hidden = !(current?.mayCall && info?.operational === 'OPEN' && info?.occupancy === 'IDLE');
+        byId('early-call').hidden = byId('call').hidden;
         byId('start').hidden = !(current?.mayServe && active?.status === 'CALLED');
         byId('complete').hidden = !(current?.mayServe && active?.status === 'IN_SERVICE');
         for (const button of buttons) button.disabled = busy || !current;
@@ -679,8 +907,8 @@ function counter() {
         controls();
         flow.invalidate();
         try {
-            const result = button.id === 'call'
-                ? await intent.submit(`/staff/counters/${id}/call-next`, {})
+            const result = ['call', 'early-call'].includes(button.id)
+                ? await intent.submit(`/staff/counters/${id}/${button.id === 'call' ? 'call-next' : 'early-call'}`, {})
                 : await intent.submit(`/staff/assignments/${encoded(assignment.id)}/${button.id}`,
                     {expectedState: button.id === 'start' ? 'CALLED' : 'IN_SERVICE'});
             if (result) outcome(result);

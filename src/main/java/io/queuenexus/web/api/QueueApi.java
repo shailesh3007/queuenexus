@@ -16,6 +16,8 @@ import io.queuenexus.queue.QueueService.AssignmentStatus;
 import io.queuenexus.queue.QueueService.CallResult;
 import io.queuenexus.queue.QueueService.CoordinatedCall;
 import io.queuenexus.queue.QueueService.ExpectedState;
+import io.queuenexus.queue.QueueService.RemedyReason;
+import io.queuenexus.queue.QueueService.EarlyVerification;
 import io.queuenexus.queue.QueueService.PriorityAction;
 import io.queuenexus.queue.QueueService.PriorityReason;
 import io.queuenexus.queue.QueueService.TicketStatus;
@@ -53,7 +55,23 @@ class QueueApi {
         }
     }
 
+    record ConversionRequest(@NotNull UUID sessionId, @NotNull LocalDate businessDate,
+                             @NotNull @Pattern(regexp = "[A-Za-z0-9_-]{1,32}") String serviceCode,
+                             boolean verifiedPresent, boolean consent) implements BookingApi.StrictRequest {
+        Admission admission() {
+            return new Admission(sessionId, serviceCode, businessDate, verifiedPresent);
+        }
+    }
+
     record CoordinateRequest(@NotEmpty List<@NotNull UUID> counterIds) implements BookingApi.StrictRequest { }
+
+    enum CorrectionAction { REMEDY }
+    record RemedyRequest(@NotNull CorrectionAction action, @NotNull UUID reservationId,
+                         @NotNull UUID expectedTicketId, boolean verifiedPresent, @NotNull RemedyReason reason)
+            implements BookingApi.StrictRequest { }
+    record Withdrawal(boolean consent) implements BookingApi.StrictRequest { }
+
+    record VerifiedPresence(boolean verified) implements BookingApi.StrictRequest { }
 
     record EmptyCall() implements BookingApi.StrictRequest { }
     record Transition(@NotNull ExpectedState expectedState) implements BookingApi.StrictRequest { }
@@ -80,6 +98,56 @@ class QueueApi {
     ResponseEntity<TicketResponse> claim(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid AdmissionRequest request) {
         return privateResponse(201, response(queue.claim(establishment(), caller, id, request.admission(), operationKey(key))));
+    }
+
+    @PostMapping("/staff/bookings/{id}/verify-early")
+    ResponseEntity<EarlyVerification> verifyEarly(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid AdmissionRequest request) {
+        return privateResponse(200, queue.verifyEarly(establishment(), caller, id, request.admission(), operationKey(key)));
+    }
+
+    @PostMapping("/staff/bookings/{id}/convert-early")
+    ResponseEntity<TicketResponse> convertEarly(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid ConversionRequest request) {
+        return privateResponse(201, response(queue.convertEarly(establishment(), caller, id, request.admission(),
+                request.consent(), operationKey(key))));
+    }
+
+    @PostMapping("/staff/bookings/{id}/admit-late")
+    ResponseEntity<TicketResponse> admitLate(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid AdmissionRequest request) {
+        return privateResponse(201, response(queue.admitLate(establishment(), caller, id, request.admission(), operationKey(key))));
+    }
+
+    @GetMapping("/staff/tickets/lookup")
+    ResponseEntity<WorkspaceQueries.ReceptionTicket> lookupTicket(@AuthenticationPrincipal StaffPrincipal caller,
+            @RequestParam LocalDate date, @RequestParam long displayNumber) {
+        return privateResponse(200, views.lookupTicket(caller, date, displayNumber));
+    }
+
+    @PostMapping("/staff/tickets/{id}/return")
+    ResponseEntity<TicketStatus> returnTicket(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody VerifiedPresence request) {
+        return privateResponse(200, queue.returnTicket(establishment(), caller, id, request.verified(), operationKey(key)));
+    }
+
+    @PostMapping("/staff/tickets/{id}/absence")
+    ResponseEntity<TicketStatus> markAbsent(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody VerifiedPresence request) {
+        return privateResponse(200, queue.markAbsent(establishment(), caller, id, request.verified(), operationKey(key)));
+    }
+
+    @PostMapping("/staff/tickets/{id}/withdraw")
+    ResponseEntity<TicketStatus> withdraw(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody Withdrawal request) {
+        return privateResponse(200, queue.withdraw(establishment(), caller, id, request.consent(), operationKey(key)));
+    }
+
+    @PostMapping("/staff/corrections")
+    ResponseEntity<TicketStatus> remedyClaim(@AuthenticationPrincipal StaffPrincipal caller,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid RemedyRequest request) {
+        return privateResponse(200, queue.remedyClaim(establishment(), caller, request.reservationId(),
+                request.expectedTicketId(), request.verifiedPresent(), request.reason(), operationKey(key)));
     }
 
     @PostMapping("/staff/walk-ins")
@@ -110,6 +178,12 @@ class QueueApi {
     ResponseEntity<CallResult> call(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody(required = false) EmptyCall empty) {
         return privateResponse(200, queue.callNext(establishment(), caller, id, operationKey(key)));
+    }
+
+    @PostMapping("/staff/counters/{id}/early-call")
+    ResponseEntity<CallResult> earlyCall(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+            @RequestHeader(OPERATION_KEY) UUID key, @RequestBody(required = false) EmptyCall empty) {
+        return privateResponse(200, queue.earlyCall(establishment(), caller, id, operationKey(key)));
     }
 
     @PostMapping("/staff/dispatch/coordinated")

@@ -18,7 +18,7 @@ public class SequenceAllocator {
         this.jdbc = jdbc;
     }
 
-    public enum Kind { BOOKING, DISPLAY, QUEUE, EPISODE, PRIORITY }
+    public enum Kind { BOOKING, DISPLAY, QUEUE, EPISODE, PRIORITY, EARLY_VERIFICATION }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public long next(UUID establishment, Kind kind, LocalDate businessDate) {

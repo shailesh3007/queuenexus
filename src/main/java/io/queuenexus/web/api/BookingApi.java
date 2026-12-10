@@ -81,7 +81,7 @@ class BookingApi {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record DeliveryResponse(UUID bookingId, String bookingReference, String status, Instant deadline,
-                            UUID credentialId, String credentialDelivery, Credentials delivery) { }
+                            UUID credentialId, String credentialDelivery, Credentials delivery, Long displayNumber) { }
 
     private final WindowInventory inventory;
     private final BookingService booking;
@@ -163,7 +163,7 @@ class BookingApi {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record LinkedBookingStatus(@JsonUnwrapped BookingService.Status booking, UUID ticketId,
                                String service, LocalDate date, Instant start, Instant end, Instant early,
-                               boolean manage, WorkspaceQueries.TicketView ticket) { }
+                               boolean manage, WorkspaceQueries.TicketView ticket, boolean lateArrivalWindowOpen, boolean mayReplace) { }
 
     @GetMapping("/bookings/{id}")
     ResponseEntity<LinkedBookingStatus> status(@PathVariable UUID id,
@@ -171,7 +171,35 @@ class BookingApi {
         throttle.checkCustomerStatus(cookie);
         var view = views.booking(id, cookie);
         return privateResponse(200, new LinkedBookingStatus(view.reservation(), view.ticketId(), view.service(),
-                view.date(), view.start(), view.end(), view.early(), view.manage(), view.ticket()));
+                view.date(), view.start(), view.end(), view.early(), view.manage(), view.ticket(), view.lateArrivalWindowOpen(), view.mayReplace()));
+    }
+
+    @GetMapping("/bookings/{id}/replacement-options")
+    ResponseEntity<BookingService.ReplacementOptions> replacementOptions(@PathVariable UUID id,
+            @RequestParam LocalDate date, @CookieValue(name = CONTEXT, required = false) String cookie) {
+        throttle.checkCustomerStatus(cookie);
+        return privateResponse(200, booking.replacementOptions(inventory.establishment(), cookie, id, date));
+    }
+
+    @PostMapping("/bookings/{id}/replace")
+    ResponseEntity<DeliveryResponse> replaceBooking(@PathVariable UUID id,
+            @CookieValue(name = CONTEXT, required = false) String cookie, @RequestHeader(OPERATION_KEY) UUID key,
+            @RequestBody @Valid Book request, HttpServletRequest http) {
+        Establishment est = inventory.establishment();
+        throttle.check(BOOKING_IP, http.getRemoteAddr());
+        customerLimit(est, cookie, MUTATION);
+        return delivered(booking.replaceBooking(est, cookie, id, request.selection(), operationKey(key)));
+    }
+
+    record Decline() implements StrictRequest { }
+
+    @PostMapping("/bookings/{id}/decline")
+    ResponseEntity<BookingService.Status> decline(@PathVariable UUID id,
+            @CookieValue(name = CONTEXT, required = false) String cookie, @RequestHeader(OPERATION_KEY) UUID key,
+            @RequestBody(required = false) Decline request) {
+        Establishment est = inventory.establishment();
+        customerLimit(est, cookie, MUTATION);
+        return privateResponse(200, booking.declineRecovery(est, cookie, id, operationKey(key)));
     }
 
     @PostMapping("/bookings/{id}/cancel")
@@ -239,7 +267,7 @@ class BookingApi {
         var result = receipt.booking();
         return privateResponse(receipt.httpStatus(), new DeliveryResponse(result.id(), result.bookingReference(),
                 result.status(), result.claimDeadline(), receipt.credentialId(),
-                receipt.delivery() == null ? "UNAVAILABLE" : "AVAILABLE", receipt.delivery()));
+                receipt.delivery() == null ? "UNAVAILABLE" : "AVAILABLE", receipt.delivery(), result.displayNumber()));
     }
 
     private static ResponseEntity<String> privatePaper(Receipt receipt) {
@@ -251,6 +279,9 @@ class BookingApi {
         page.append("<p>Booking reference: ").append(HtmlUtils.htmlEscape(booking.bookingReference())).append("</p>")
                 .append("<p>Booking ID: ").append(booking.id()).append("</p>")
                 .append("<p>Arrival deadline (UTC): ").append(booking.claimDeadline()).append("</p>");
+        if (booking.displayNumber() != null) {
+            page.append("<p>Display number: ").append(booking.displayNumber()).append("</p>");
+        }
         if (receipt.delivery() == null) {
             page.append("<p>Credential delivery is unavailable.</p>");
         } else {

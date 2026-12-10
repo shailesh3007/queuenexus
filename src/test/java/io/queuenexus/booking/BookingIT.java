@@ -19,10 +19,13 @@ import io.queuenexus.queue.QueueService.CoordinatedCall;
 import io.queuenexus.queue.QueueService.ExpectedState;
 import io.queuenexus.queue.QueueService.PriorityAction;
 import io.queuenexus.queue.QueueService.PriorityReason;
+import io.queuenexus.queue.QueueService.RemedyReason;
 import io.queuenexus.queue.QueueService.TicketReceipt;
 import io.queuenexus.booking.BookingService.*;
 import io.queuenexus.identity.customer.CredentialDelivery;
 import io.queuenexus.reliability.CommandRecords;
+import io.queuenexus.reliability.DisplayIssues;
+import io.queuenexus.reliability.SequenceAllocator;
 import io.queuenexus.reliability.CommandTransaction;
 import io.queuenexus.identity.StaffDirectory;
 import io.queuenexus.identity.customer.CustomerAuthority;
@@ -71,6 +74,7 @@ import org.testcontainers.containers.MySQLContainer;
 @ExtendWith(OutputCaptureExtension.class)
 @ActiveProfiles("local")
 class BookingIT {
+    private static final UUID ARRIVAL_FIXTURE_SESSION = UUID.fromString("7414aca1-fa01-4d7f-9ce9-cc5000000101");
     private static final LocalDate DAY = LocalDate.of(2050, 1, 2);
     private static final Instant BASE = Instant.parse("2050-01-02T02:00:00Z");
     private static final ZoneId DEMO_ZONE = ZoneId.of("Asia/Kolkata");
@@ -138,21 +142,30 @@ class BookingIT {
 
         private static void verifyV3Upgrade(MySQLContainer<?> mysql) {
             try (var before = launch(mysql, "--spring.flyway.target=3")) {
-                var commands = before.getBean(BookingService.class);
                 var inventory = before.getBean(WindowInventory.class);
                 var credentials = before.getBean(CustomerAuthority.class);
                 var jdbc = before.getBean(JdbcTemplate.class);
                 var est = inventory.establishment();
                 var session = inventory.sessions(est, "REGISTRATION", DAY, BASE).getFirst();
-                var slots = inventory.availability(est, session.id(), "REGISTRATION", DAY, BASE);
+                var slots = jdbc.query("""
+                        SELECT i.id FROM booking_inventory i JOIN session_service ss ON ss.id=i.session_service_id
+                        JOIN service s ON s.id=ss.service_id WHERE ss.session_id=? AND s.code='REGISTRATION'
+                        ORDER BY i.slot_start
+                        """, (rs, row) -> io.queuenexus.shared.BinaryUuid.fromBytes(rs.getBytes(1)), bytes(session.id()));
                 UUID intent = UUID.randomUUID();
-                String first = credentials.establish(est.id(), null, BASE).cookie();
-                var selection = new Selection(session.id(), slots.getFirst().inventoryId(), "REGISTRATION", DAY);
-                Receipt confirmed = commands.book(est, first, selection, intent);
-                String another = credentials.establish(est.id(), null, BASE).cookie();
-                Receipt second = commands.book(est, another,
-                        new Selection(session.id(), slots.get(1).inventoryId(), "REGISTRATION", DAY), UUID.randomUUID());
-                commands.cancel(est, another, null, second.booking().id(), CancellationReason.CUSTOMER_REQUEST, UUID.randomUUID());
+                var owner = credentials.establish(est.id(), null, BASE);
+                var selection = new Selection(session.id(), slots.getFirst(), "REGISTRATION", DAY);
+                Receipt confirmed = legacyBooking(before, est.id(), owner.id(), selection, intent);
+                var other = credentials.establish(est.id(), null, BASE);
+                var secondSelection = new Selection(session.id(), slots.get(1), "REGISTRATION", DAY);
+                Receipt second = legacyBooking(before, est.id(), other.id(), secondSelection, UUID.randomUUID());
+                before.getBean(CommandTransaction.class).execute(est.id(), now -> {
+                    jdbc.update("UPDATE reservation SET status='CANCELLED',terminal_at=? WHERE id=?",
+                            java.sql.Timestamp.from(now), bytes(second.booking().id()));
+                    before.getBean(QuotaLedger.class).release(secondSelection.inventoryId(), second.booking().id(),
+                            UUID.randomUUID(), now);
+                    return null;
+                });
                 var snapshot = upgradeSnapshot(jdbc);
                 assertThat(snapshot).hasSize(2).allSatisfy(row -> assertThat(row).doesNotContainValue(null));
 
@@ -160,18 +173,27 @@ class BookingIT {
                         .target("4").load().migrate();
                 assertThat(upgraded.migrationsExecuted).isOne();
                 assertThat(upgradeSnapshot(jdbc)).isEqualTo(snapshot);
-                assertThat(commands.book(est, first, selection, intent)).isEqualTo(confirmed);
-                assertThat(commands.status(est, another, second.booking().id(), BASE).status()).isEqualTo("CANCELLED");
 
-                UUID staffId = UUID.randomUUID();
-                jdbc.update("INSERT INTO staff_account (id,est_id,username,password_hash) VALUES (?,?,?,?)",
-                        bytes(staffId), bytes(est.id()), "v4-upgrade-reception", "synthetic-fixture");
-                jdbc.update("INSERT INTO staff_role (staff_id,role) VALUES (?,'RECEPTIONIST')", bytes(staffId));
-                var reception = before.getBean(StaffDirectory.class).loadUserByUsername("v4-upgrade-reception");
-                before.getBean(TestClock.class).set(inventory.window(est, session.id(), selection.inventoryId(), "REGISTRATION").start());
-                UUID ticket = before.getBean(QueueService.class)
-                        .claim(est.id(), reception, confirmed.booking().id(), admission(selection), UUID.randomUUID())
-                        .ticket().ticketId();
+                UUID ticket = before.getBean(CommandTransaction.class).execute(est.id(), now -> {
+                    var admittedAt = java.sql.Timestamp.from(session.opensAt());
+                    var display = before.getBean(DisplayIssues.class).issue(est.id(), DAY, session.opensAt());
+                    UUID id = UUID.randomUUID();
+                    var sequences = before.getBean(SequenceAllocator.class);
+                    jdbc.update("""
+                            INSERT INTO ticket (id,est_id,session_service_id,display_issue_id,status,presence,
+                                                queue_seq,admitted_at,preference_at)
+                            SELECT ?,?,i.session_service_id,?,'WAITING','PRESENT',?,?,i.slot_start
+                            FROM booking_inventory i WHERE i.id=?
+                            """, bytes(id), bytes(est.id()), bytes(display.id()), sequences.next(est.id(), SequenceAllocator.Kind.QUEUE, null),
+                            admittedAt, bytes(selection.inventoryId()));
+                    jdbc.update("INSERT INTO eligibility_episode (id,est_id,ticket_id,episode_seq,started_at) VALUES (?,?,?,?,?)",
+                            bytes(UUID.randomUUID()), bytes(est.id()), bytes(id),
+                            sequences.next(est.id(), SequenceAllocator.Kind.EPISODE, null), admittedAt);
+                    jdbc.update("UPDATE reservation SET status='CLAIMED' WHERE id=?", bytes(confirmed.booking().id()));
+                    jdbc.update("INSERT INTO claim_attempt (id,reservation_id,ticket_id,claimed_at) VALUES (?,?,?,?)",
+                            bytes(UUID.randomUUID()), bytes(confirmed.booking().id()), bytes(id), admittedAt);
+                    return id;
+                });
                 var age = jdbc.queryForMap("SELECT started_at,episode_seq FROM eligibility_episode WHERE active_ticket_id=?",
                         bytes(ticket));
                 var prePriority = upgradeSnapshot(jdbc);
@@ -193,7 +215,7 @@ class BookingIT {
                         SELECT ?,est_id,id,?,'FIFO','NO_ELIGIBLE_CUSTOMER',? FROM counter WHERE est_id=? AND code='C1'
                         """, bytes(dispatch), bytes(operation), java.sql.Timestamp.from(BASE), bytes(est.id()));
                 var fairnessUpgrade = Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(),
-                        mysql.getPassword()).load().migrate();
+                        mysql.getPassword()).target("6").load().migrate();
                 assertThat(fairnessUpgrade.migrationsExecuted).isOne();
                 assertThat(jdbc.queryForObject("""
                         SELECT COUNT(*) FROM dispatch_record WHERE id=? AND operation_id=? AND step_no=1
@@ -203,7 +225,59 @@ class BookingIT {
                         SELECT COUNT(*) FROM eligibility_episode WHERE active_ticket_id=?
                             AND ordinary_tally=0 AND protected_at IS NULL AND ordinary_archived_at IS NULL
                         """, Integer.class, bytes(ticket))).isOne();
+                var previous = upgradeSnapshot(jdbc);
+                assertThat(Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword())
+                        .target("7").load().migrate().migrationsExecuted).isOne();
+                assertThat(upgradeSnapshot(jdbc)).isEqualTo(previous);
+                assertThat(Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword())
+                        .target("8").load().migrate().migrationsExecuted).isOne();
+                assertThat(upgradeSnapshot(jdbc)).isEqualTo(previous);
+                assertThat(Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword())
+                        .load().migrate().migrationsExecuted).isOne();
+                assertThat(upgradeSnapshot(jdbc)).isEqualTo(previous);
+                var booking = before.getBean(BookingService.class);
+                assertThat(booking.book(est, owner.cookie(), selection, intent)).isEqualTo(confirmed);
+                assertThat(booking.status(est, other.cookie(), second.booking().id(), BASE).status()).isEqualTo("CANCELLED");
+                assertThat(jdbc.queryForObject("SELECT very_early FROM claim_attempt WHERE ticket_id=?", Boolean.class,
+                        bytes(ticket))).isFalse();
             }
+        }
+
+        // Construct V3 rows using the version's columns, then verify replay with the current application after V7.
+        private static Receipt legacyBooking(org.springframework.context.ApplicationContext app, UUID est, UUID context,
+                                             Selection input, UUID key) {
+            var jdbc = app.getBean(JdbcTemplate.class);
+            var delivery = app.getBean(CredentialDelivery.class);
+            var allocation = delivery.reserve();
+            return app.getBean(CommandTransaction.class).execute(est, now -> {
+                var records = app.getBean(CommandRecords.class);
+                var actor = new CommandRecords.Actor(est, context, "CUSTOMER", "ANONYMOUS_CUSTOMER");
+                UUID reservation = UUID.randomUUID();
+                UUID chain = UUID.randomUUID();
+                UUID reference = UUID.randomUUID();
+                UUID operation = UUID.randomUUID();
+                var sequence = app.getBean(SequenceAllocator.class).next(est, SequenceAllocator.Kind.BOOKING, null);
+                jdbc.update("INSERT INTO replacement_chain (id,est_id) VALUES (?,?)", bytes(chain), bytes(est));
+                jdbc.update("""
+                        INSERT INTO reservation (id,est_id,inventory_id,chain_id,context_id,booking_sequence,
+                            booking_reference,status,booked_at,early_at,preference_at,claim_deadline)
+                        SELECT ?,?,i.id,?,?,?,?,'CONFIRMED',?,i.slot_start-INTERVAL 10 MINUTE,i.slot_start,i.claim_deadline
+                        FROM booking_inventory i WHERE i.id=?
+                        """, bytes(reservation), bytes(est), bytes(chain), bytes(context), sequence, bytes(reference),
+                        java.sql.Timestamp.from(now), bytes(input.inventoryId()));
+                app.getBean(QuotaLedger.class).consume(input.inventoryId(), reservation, operation, now);
+                var credentials = app.getBean(CustomerAuthority.class).issue(reservation, context, now);
+                var deadline = jdbc.queryForObject("SELECT claim_deadline FROM reservation WHERE id=?",
+                        (rs, row) -> rs.getTimestamp(1).toInstant(), bytes(reservation));
+                var status = new BookingService.Status(reservation, "B-" + reference, "CONFIRMED", deadline,
+                        "ARRIVE_FOR_BOOKING", null);
+                var outcome = new CommandRecords.Outcome(operation, reservation, records.fingerprint(input),
+                        records.serialize(java.util.Map.of("booking", status)), 201);
+                records.audit(actor, "BOOK", operation, reservation, "SELF_SERVICE", "CONFIRMED", now);
+                records.write(actor, "BOOK", key, outcome, now);
+                delivery.store(est, outcome, allocation, credentials, now);
+                return new Receipt(status, null, credentials, 201);
+            });
         }
 
         private static List<java.util.Map<String, Object>> upgradeSnapshot(JdbcTemplate jdbc) {
@@ -262,12 +336,22 @@ class BookingIT {
         jdbc.update("DELETE FROM dispatch_record");
         jdbc.update("DELETE FROM claim_attempt");
         jdbc.update("DELETE FROM eligibility_episode");
+        jdbc.update("DELETE FROM missed_visit_recovery");
+        jdbc.update("DELETE FROM recovery_state");
+        jdbc.update("DELETE FROM reservation WHERE chain_ordinal=2");
+        jdbc.update("DELETE FROM reservation WHERE chain_ordinal=1");
+        jdbc.update("DELETE FROM reservation");
         jdbc.update("DELETE FROM ticket");
         jdbc.update("DELETE FROM display_issue");
         jdbc.update("UPDATE establishment SET policy='ARRIVAL_AWARE_FAIR'");
-        jdbc.update("DELETE FROM reservation");
         jdbc.update("DELETE FROM replacement_chain");
         jdbc.update("DELETE FROM anonymous_context");
+        jdbc.update("""
+                DELETE i FROM booking_inventory i JOIN session_service ss ON i.session_service_id=ss.id WHERE ss.session_id=?
+                """, bytes(ARRIVAL_FIXTURE_SESSION));
+        jdbc.update("DELETE FROM session_service WHERE session_id=?", bytes(ARRIVAL_FIXTURE_SESSION));
+        jdbc.update("DELETE FROM staffed_interval WHERE session_id=?", bytes(ARRIVAL_FIXTURE_SESSION));
+        jdbc.update("DELETE FROM operating_session WHERE id=?", bytes(ARRIVAL_FIXTURE_SESSION));
         jdbc.update("UPDATE booking_inventory SET used_units=0, suspended=false");
         jdbc.update("UPDATE counter SET operational_state='OPEN'");
     }
@@ -277,7 +361,7 @@ class BookingIT {
         assertThat(jdbc.queryForObject("SELECT VERSION()", String.class)).startsWith("8.4.13");
         assertThat(jdbc.queryForObject("SELECT @@transaction_isolation", String.class)).isEqualTo("READ-COMMITTED");
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank", String.class))
-                .containsExactly("1", "2", "3", "4", "5", "6");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
         assertThat(jdbc.queryForObject("SELECT HEX(id) FROM staff_account WHERE username='upgrade-probe'", String.class))
                 .isEqualTo("6714ACA1FA014D7F9CE9CC5000000010");
         assertThat(jdbc.queryForObject("SELECT enabled FROM staff_account WHERE username='upgrade-probe'", Boolean.class)).isFalse();
@@ -592,7 +676,7 @@ class BookingIT {
         String context = customer();
         UUID key = UUID.randomUUID();
         var absentDelivery = new CredentialDelivery(jdbc, records, transactionManager, "", "");
-        var unavailable = new BookingService(jdbc, inventory, authority, absentDelivery, staff, records, commands, clock, sequences, 3);
+        var unavailable = new BookingService(jdbc, inventory, authority, absentDelivery, staff, records, commands, clock, sequences, new DisplayIssues(jdbc, sequences), new QuotaLedger(jdbc), new VisitChains(jdbc), 3);
         assertProblem(503, () -> unavailable.book(est, context, option, key));
         assertThat(used(option)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM customer_credential", Integer.class)).isZero();
@@ -603,7 +687,7 @@ class BookingIT {
         other[0] = 1;
         var wrongDelivery = new CredentialDelivery(jdbc, records, transactionManager, "test",
                 "test:" + Base64.getEncoder().encodeToString(other));
-        var wrongKey = new BookingService(jdbc, inventory, authority, wrongDelivery, staff, records, commands, clock, sequences, 3);
+        var wrongKey = new BookingService(jdbc, inventory, authority, wrongDelivery, staff, records, commands, clock, sequences, new DisplayIssues(jdbc, sequences), new QuotaLedger(jdbc), new VisitChains(jdbc), 3);
         assertThat(wrongKey.book(est, context, option, key).delivery()).isNull();
         assertThat(used(option)).isOne();
         String audit = jdbc.queryForObject("SELECT safe_attributes FROM business_audit WHERE target_id=?",
@@ -800,6 +884,307 @@ class BookingIT {
     }
 
     @Test
+    void confirmedWindowClaimKeepsExclusiveGraceDuringControlledClosing() {
+        var selection = arrivalFixture("TIME_WINDOW_BASED", 30, 10);
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        UUID grace = booking.book(est, customer(), selection, UUID.randomUUID()).booking().id();
+        UUID atCutoff = booking.book(est, customer(), selection, UUID.randomUUID()).booking().id();
+        UUID counter = counter("C1");
+        var operator = principal("COUNTER_OPERATOR", counter);
+        var reception = principal("RECEPTIONIST");
+        clock.set(window.end().plusSeconds(1));
+        assertProblem(409, () -> queue.walk(est.id(), reception, admission(selection), UUID.randomUUID()));
+        var ticket = queue.claim(est.id(), reception, grace, admission(selection), UUID.randomUUID()).ticket();
+        var call = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
+        assertThat(call.outcome()).isEqualTo("RESERVATION_PREFERENCE");
+        assertThat(call.assignment().ticketId()).isEqualTo(ticket.ticketId());
+        clock.set(window.deadline());
+        assertProblem(409, () -> queue.claim(est.id(), reception, atCutoff, admission(selection), UUID.randomUUID()));
+        assertThat(used(selection)).isEqualTo(2);
+    }
+
+    @Test
+    void sequenceBookingUsesBookedDateNumbersAndSelectsPresentCustomersByOriginalBookingOrder() {
+        var selection = sequenceFixture();
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        clock.set(window.cutoff().minusNanos(1_000));
+        var absent = booking.book(est, customer(), selection, UUID.randomUUID());
+        var earlier = booking.book(est, customer(), selection, UUID.randomUUID());
+        var later = booking.book(est, customer(), selection, UUID.randomUUID());
+        String cancelledOwner = customer();
+        var cancelled = booking.book(est, cancelledOwner, selection, UUID.randomUUID());
+        assertThat(earlier.booking().displayNumber()).isGreaterThan(absent.booking().displayNumber());
+        assertThat(later.booking().displayNumber()).isGreaterThan(earlier.booking().displayNumber());
+        booking.cancel(est, cancelledOwner, null, cancelled.booking().id(), CancellationReason.CUSTOMER_REQUEST,
+                UUID.randomUUID());
+        assertThat(count("""
+                SELECT COUNT(*) FROM display_issue d JOIN reservation r ON r.display_issue_id=d.id
+                WHERE r.id=? AND d.business_date=? AND d.retired_at IS NOT NULL
+                """, bytes(cancelled.booking().id()), DAY)).isOne();
+        assertThat(used(selection)).isEqualTo(3);
+        String afterCutoff = customer();
+        clock.set(window.cutoff());
+        assertProblem(409, () -> booking.book(est, afterCutoff, selection, UUID.randomUUID()));
+
+        var reception = principal("RECEPTIONIST");
+        UUID counter = counter("C1");
+        UUID other = counter("C2");
+        var operator = principal("COUNTER_OPERATOR", counter, other);
+        clock.set(window.start().minusNanos(1_000));
+        assertProblem(409, () -> queue.claim(est.id(), reception, later.booking().id(), admission(selection), UUID.randomUUID()));
+        clock.set(window.start());
+        var lateInLine = queue.claim(est.id(), reception, later.booking().id(), admission(selection), UUID.randomUUID()).ticket();
+        clock.set(window.start().plusSeconds(1));
+        var earlyInLine = queue.claim(est.id(), reception, earlier.booking().id(), admission(selection), UUID.randomUUID()).ticket();
+        assertThat(earlyInLine.displayNumber()).isEqualTo(earlier.booking().displayNumber());
+        assertThat(lateInLine.displayNumber()).isEqualTo(later.booking().displayNumber());
+        fifo();
+        assertThat(queue.callNext(est.id(), operator, counter, UUID.randomUUID()).assignment().ticketId())
+                .isEqualTo(earlyInLine.ticketId());
+        assertThat(queue.callNext(est.id(), operator, other, UUID.randomUUID()).assignment().ticketId())
+                .isEqualTo(lateInLine.ticketId());
+        assertThat(count("SELECT COUNT(*) FROM reservation WHERE id=? AND status='CONFIRMED'", bytes(absent.booking().id())))
+                .isOne();
+        clock.set(window.deadline());
+        assertProblem(409, () -> queue.claim(est.id(), reception, absent.booking().id(), admission(selection), UUID.randomUUID()));
+        booking.reconcile(est, absent.booking().id());
+        assertThat(used(selection)).isEqualTo(2);
+    }
+
+    @Test
+    void mixedBookingModesShareCounterBudgetWithoutDoubleCounting() {
+        var sequence = sequenceFixture();
+        var session = inventory.window(est, sequence.sessionId(), sequence.inventoryId(), sequence.service());
+        UUID group = UUID.randomUUID();
+        UUID windowId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO session_service (id,session_id,service_id,mode,duration_minutes)
+                SELECT ?,?,id,'TIME_WINDOW_BASED',duration_minutes FROM service WHERE est_id=? AND code='COLLECTION'
+                """, bytes(group), bytes(sequence.sessionId()), bytes(est.id()));
+        Instant start = session.start();
+        jdbc.update("""
+                INSERT INTO booking_inventory (id,session_service_id,slot_start,slot_end,booking_cutoff,claim_deadline,unit_cap)
+                VALUES (?,?,?,?,?,?,1)
+                """, bytes(windowId), bytes(group), java.sql.Timestamp.from(start), java.sql.Timestamp.from(start.plusSeconds(1800)),
+                java.sql.Timestamp.from(start.minusSeconds(600)), java.sql.Timestamp.from(start.plusSeconds(2400)));
+        var window = new Selection(sequence.sessionId(), windowId, "COLLECTION", DAY);
+        jdbc.update("UPDATE counter SET operational_state='PAUSED' WHERE code='C2'");
+        booking.book(est, customer(), window, UUID.randomUUID());
+        for (int i = 0; i < 5; i++) {
+            booking.book(est, customer(), sequence, UUID.randomUUID());
+        }
+        assertProblem(409, () -> booking.book(est, customer(), sequence, UUID.randomUUID()));
+        assertThat(used(sequence)).isEqualTo(5);
+        assertThat(used(window)).isOne();
+    }
+
+    @Test
+    void sequenceConversionRetiresNumberAndUsesAnExplicitlyOpenWalkInSession() {
+        var sequence = sequenceFixture();
+        var target = option("REGISTRATION", 0);
+        var targetWindow = inventory.window(est, target.sessionId(), target.inventoryId(), target.service());
+        String owner = customer();
+        var booked = booking.book(est, owner, sequence, UUID.randomUUID()).booking();
+        var reception = principal("RECEPTIONIST");
+        clock.set(targetWindow.start());
+        assertProblem(409, () -> queue.convertEarly(est.id(), reception, booked.id(), admission(sequence), true, UUID.randomUUID()));
+        var result = queue.convertEarly(est.id(), reception, booked.id(), admission(target), true, UUID.randomUUID());
+        assertThat(result.ticket().displayNumber()).isGreaterThan(booked.displayNumber());
+        assertThat(used(sequence)).isZero();
+        assertThat(used(target)).isZero();
+        assertThat(count("""
+                SELECT COUNT(*) FROM reservation r JOIN display_issue d ON d.id=r.display_issue_id
+                JOIN ticket t ON t.id=r.converted_ticket_id JOIN session_service ss ON ss.id=t.session_service_id
+                WHERE r.id=? AND d.retired_at IS NOT NULL AND ss.session_id=? AND t.preference_at IS NULL
+                """, bytes(booked.id()), bytes(target.sessionId()))).isOne();
+    }
+
+    @Test
+    void earlyCallRespectsVerificationOrderCompatibilityAndDemandAndReleasesQuotaOnce() {
+        var selection = option("COLLECTION", 2);
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        UUID secondVerified = booking.book(est, customer(), selection, UUID.randomUUID()).booking().id();
+        // The restricted-service window has one unit. Use a later window for the second verified opportunity.
+        var later = option("COLLECTION", 3);
+        UUID firstVerified = booking.book(est, customer(), later, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        UUID flexible = counter("C1");
+        UUID narrow = counter("C2");
+        var operator = principal("COUNTER_OPERATOR", flexible, narrow);
+        clock.set(window.start().minusSeconds(1_200));
+        UUID verifyKey = UUID.randomUUID();
+        assertProblem(403, () -> queue.verifyEarly(est.id(), operator, firstVerified, admission(later), verifyKey));
+        var verified = queue.verifyEarly(est.id(), reception, firstVerified, admission(later), verifyKey);
+        assertThat(queue.verifyEarly(est.id(), reception, firstVerified, admission(later), verifyKey)).isEqualTo(verified);
+        queue.verifyEarly(est.id(), reception, secondVerified, admission(selection), UUID.randomUUID());
+        assertThat(count("SELECT COUNT(*) FROM ticket")).isZero();
+        assertThat(used(later)).isOne();
+        assertThat(queue.earlyCall(est.id(), operator, narrow, UUID.randomUUID()).outcome()).isEqualTo("NO_ELIGIBLE_CUSTOMER");
+
+        UUID ordinary = walkTicket(reception, selection);
+        assertThat(queue.earlyCall(est.id(), operator, flexible, UUID.randomUUID()).outcome()).isEqualTo("NO_ELIGIBLE_CUSTOMER");
+        var normal = queue.callNext(est.id(), operator, flexible, UUID.randomUUID());
+        assertThat(normal.assignment().ticketId()).isEqualTo(ordinary);
+        assertProblem(409, () -> queue.earlyCall(est.id(), operator, flexible, UUID.randomUUID()));
+        finishCall(operator, normal.assignment());
+
+        UUID earlyKey = UUID.randomUUID();
+        // Model progress awaiting normalization after its last demand ended.
+        jdbc.update("""
+                INSERT INTO recovery_state (service_id,est_id,missed_progress,gate_open)
+                SELECT id,est_id,1,FALSE FROM service WHERE est_id=? AND code='COLLECTION'
+                """, bytes(est.id()));
+        jdbc.execute("""
+                ALTER TABLE business_audit ADD CONSTRAINT test_reject_early_selection
+                CHECK (action <> 'EARLY' OR reason <> 'EARLY_SERVICE_AVAILABLE_CAPACITY')
+                """);
+        try {
+            assertThatThrownBy(() -> queue.earlyCall(est.id(), operator, flexible, earlyKey))
+                    .isInstanceOf(org.springframework.dao.DataAccessException.class);
+        } finally {
+            jdbc.execute("ALTER TABLE business_audit DROP CHECK test_reject_early_selection");
+        }
+        assertThat(used(later)).isOne();
+        assertThat(count("SELECT COUNT(*) FROM claim_attempt")).isZero();
+        assertThat(count("SELECT COUNT(*) FROM assignment WHERE active_counter_id IS NOT NULL")).isZero();
+        assertRecovery("COLLECTION", 1, 0, false, false);
+        var early = queue.earlyCall(est.id(), operator, flexible, earlyKey);
+        assertThat(early.outcome()).isEqualTo("EARLY_SERVICE_AVAILABLE_CAPACITY");
+        assertRecovery("COLLECTION", 0, 0, true, false);
+        assertThat(queue.earlyCall(est.id(), operator, flexible, earlyKey)).isEqualTo(early);
+        assertThat(count("SELECT COUNT(*) FROM claim_attempt WHERE reservation_id=? AND very_early", bytes(firstVerified)))
+                .isOne();
+        assertThat(count("SELECT COUNT(*) FROM quota_movement WHERE reservation_id=? AND kind='RELEASE'", bytes(firstVerified)))
+                .isOne();
+        assertThat(used(later)).isZero();
+        assertThat(used(selection)).isOne();
+        assertThat(count("SELECT COUNT(*) FROM bypass_event")).isZero();
+        clock.set(early.assignment().startBefore());
+        queue.reconcile(est.id(), early.assignment().assignmentId());
+        clock.set(window.start().minusSeconds(600));
+        assertThat(queue.earlyCall(est.id(), operator, flexible, UUID.randomUUID()).outcome()).isEqualTo("NO_ELIGIBLE_CUSTOMER");
+        assertProblem(409, () -> queue.claim(est.id(), reception, firstVerified, admission(later), UUID.randomUUID()));
+        assertThat(queue.claim(est.id(), reception, secondVerified, admission(selection), UUID.randomUUID()).ticket().status())
+                .isEqualTo("WAITING");
+        assertThat(count("SELECT COUNT(*) FROM reservation WHERE id=? AND status='CLAIMED'", bytes(firstVerified))).isOne();
+        assertThat(used(later)).isZero();
+    }
+
+    @Test
+    void earlyAndOrdinaryAssignmentsSerializeWithOneClaimAndRelease() throws Exception {
+        var selection = option("REGISTRATION", 2);
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        UUID id = booking.book(est, customer(), selection, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        UUID counter = counter("C1");
+        var operator = principal("COUNTER_OPERATOR", counter);
+        clock.set(window.start().minusSeconds(1_200));
+        queue.verifyEarly(est.id(), reception, id, admission(selection), UUID.randomUUID());
+        var results = race(() -> queue.earlyCall(est.id(), operator, counter, UUID.randomUUID()),
+                () -> queue.callNext(est.id(), operator, counter, UUID.randomUUID()));
+        assertThat(results).anySatisfy(result -> assertThat(result).isInstanceOfSatisfying(CallResult.class,
+                call -> assertThat(call.outcome()).isEqualTo("EARLY_SERVICE_AVAILABLE_CAPACITY")));
+        assertThat(count("SELECT COUNT(*) FROM assignment WHERE active_counter_id IS NOT NULL")).isOne();
+        assertThat(count("SELECT COUNT(*) FROM claim_attempt")).isOne();
+        assertThat(count("SELECT COUNT(*) FROM quota_movement WHERE kind='RELEASE'")).isOne();
+    }
+
+    @Test
+    void voluntaryConversionRequiresConsentAndCreatesLinkedOrdinaryVisitWithRollbackAndReplay() {
+        var selection = option("REGISTRATION", 2);
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        String owner = customer();
+        UUID id = booking.book(est, owner, selection, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        var operator = principal("COUNTER_OPERATOR");
+        clock.set(window.start().minusSeconds(1_200));
+        UUID key = UUID.randomUUID();
+        assertProblem(403, () -> queue.convertEarly(est.id(), operator, id, admission(selection), true, key));
+        assertProblem(400, () -> queue.convertEarly(est.id(), reception, id, admission(selection), false, key));
+        auditFailure("CONVERT", () -> queue.convertEarly(est.id(), reception, id, admission(selection), true, key));
+        assertThat(booking.status(est, owner, id, clock.instant()).status()).isEqualTo("CONFIRMED");
+        assertThat(used(selection)).isOne();
+        assertThat(count("SELECT COUNT(*) FROM ticket")).isZero();
+
+        var receipt = queue.convertEarly(est.id(), reception, id, admission(selection), true, key);
+        assertThat(receipt.delivery()).isNotNull();
+        assertThat(queue.convertEarly(est.id(), reception, id, admission(selection), true, key)).isEqualTo(receipt);
+        UUID ticket = receipt.ticket().ticketId();
+        assertThat(count("""
+                SELECT COUNT(*) FROM reservation r JOIN ticket t ON t.id=r.converted_ticket_id
+                JOIN eligibility_episode e ON e.active_ticket_id=t.id WHERE r.id=? AND r.status='CANCELLED'
+                  AND t.id=? AND t.preference_at IS NULL AND e.ordinary_tally=0
+                """, bytes(id), bytes(ticket))).isOne();
+        assertThat(count("SELECT COUNT(*) FROM claim_attempt")).isZero();
+        assertThat(used(selection)).isZero();
+        assertProblem(404, () -> queue.status(est.id(), owner, ticket));
+        assertProblem(409, () -> queue.convertEarly(est.id(), reception, id, admission(selection), true, UUID.randomUUID()));
+        clock.set(window.start());
+        assertProblem(409, () -> queue.claim(est.id(), reception, id, admission(selection), UUID.randomUUID()));
+    }
+
+    @Test
+    void arrivalRoutesRequireCsrfAndCurrentStaffScope() throws Exception {
+        var selection = option("REGISTRATION", 2);
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        UUID id = booking.book(est, customer(), selection, UUID.randomUUID()).booking().id();
+        UUID counter = counter("C2");
+        var reception = principal("RECEPTIONIST");
+        var operator = principal("COUNTER_OPERATOR", counter);
+        String password = UUID.randomUUID().toString();
+        for (var member : List.of(reception, operator)) {
+            jdbc.update("UPDATE staff_account SET password_hash=? WHERE id=?", passwords.encode(password), bytes(member.id()));
+        }
+        clock.set(window.start().minusSeconds(1_200));
+        var staffSession = signIn(reception.getUsername(), password);
+        var operatorSession = signIn(operator.getUsername(), password);
+        String payload = json.writeValueAsString(admission(selection));
+        UUID key = UUID.randomUUID();
+        String verifyRoute = "/api/v1/staff/bookings/{id}/verify-early";
+        mvc.perform(post(verifyRoute, id).session(staffSession).header("Idempotency-Key", key)
+                .contentType("application/json").content(payload)).andExpect(status().isForbidden());
+        mvc.perform(post(verifyRoute, id).session(operatorSession).with(csrf()).header("Idempotency-Key", key)
+                .contentType("application/json").content(payload)).andExpect(status().isForbidden());
+        mvc.perform(post(verifyRoute, id).session(staffSession).with(csrf()).header("Idempotency-Key", key)
+                .contentType("application/json").content(payload)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.reservationId").value(id.toString()));
+        mvc.perform(post("/api/v1/staff/counters/{id}/early-call", counter).session(operatorSession).with(csrf())
+                .header("Idempotency-Key", UUID.randomUUID()).contentType("application/json").content("{}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.outcome").value("EARLY_SERVICE_AVAILABLE_CAPACITY"));
+    }
+
+    private Selection sequenceFixture() {
+        return arrivalFixture("SEQUENCE_BASED", 60, 0);
+    }
+
+    private Selection arrivalFixture(String mode, long minutes, long graceMinutes) {
+        Instant open = DAY.atTime(14, 0).atZone(DEMO_ZONE).toInstant();
+        Instant end = open.plusSeconds(minutes * 60);
+        var supportUntil = java.sql.Timestamp.from(end.plusSeconds(graceMinutes * 60));
+        var startAt = java.sql.Timestamp.from(open);
+        var endAt = java.sql.Timestamp.from(end);
+        UUID group = UUID.randomUUID();
+        UUID inventoryId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO operating_session (id,est_id,business_date,zone,open_at,scheduled_end_at,grace_support_until)
+                VALUES (?,?,?,?,?,?,?)
+                """, bytes(ARRIVAL_FIXTURE_SESSION), bytes(est.id()), DAY, DEMO_ZONE.getId(), startAt, endAt, supportUntil);
+        jdbc.update("""
+                INSERT INTO session_service (id,session_id,service_id,mode,duration_minutes)
+                SELECT ?,?,id,?,duration_minutes FROM service WHERE est_id=? AND code='REGISTRATION'
+                """, bytes(group), bytes(ARRIVAL_FIXTURE_SESSION), mode, bytes(est.id()));
+        jdbc.update("""
+                INSERT INTO staffed_interval (id,session_id,counter_id,starts_at,ends_at)
+                SELECT UUID_TO_BIN(UUID()),?,id,?,? FROM counter WHERE est_id=?
+                """, bytes(ARRIVAL_FIXTURE_SESSION), startAt, supportUntil, bytes(est.id()));
+        jdbc.update("""
+                INSERT INTO booking_inventory (id,session_service_id,slot_start,slot_end,booking_cutoff,claim_deadline,unit_cap)
+                VALUES (?,?,?,?,?,?,?)
+                """, bytes(inventoryId), bytes(group), startAt, endAt, java.sql.Timestamp.from(open.minusSeconds(600)), supportUntil, 6);
+        return new Selection(ARRIVAL_FIXTURE_SESSION, inventoryId, "REGISTRATION", DAY);
+    }
+
+    @Test
     void claimRacesWithCancellationAndExpiry() throws Exception {
         var selected = option("REGISTRATION", 0);
         String owner = customer();
@@ -935,6 +1320,780 @@ class BookingIT {
         assertThat(count("SELECT COUNT(*) FROM business_audit WHERE action='MISS' AND actor_kind='SYSTEM'")).isOne();
         assertThat(used(selected)).isOne();
         assertThat(queue.callNext(est.id(), operator, call.counterId(), UUID.randomUUID()).assignment()).isNull();
+    }
+
+    @Test
+    void verifiedMissedReturnRetainsClaimAndTokenThenConsumesExactlyOnePreference() {
+        var selection = option("REGISTRATION", 0);
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        String owner = customer();
+        UUID bookingId = booking.book(est, owner, selection, UUID.randomUUID()).booking().id();
+        UUID counter = counter("C1");
+        var reception = principal("RECEPTIONIST");
+        var operator = principal("COUNTER_OPERATOR", counter);
+        clock.set(window.start());
+        var claimed = queue.claim(est.id(), reception, bookingId, admission(selection), UUID.randomUUID()).ticket();
+        UUID ticket = claimed.ticketId();
+        var first = queue.callNext(est.id(), operator, counter, UUID.randomUUID()).assignment();
+        var oldAge = episodeSequence(ticket);
+        for (int i = 0; i < 3; i++) {
+            walkTicket(reception, selection);
+        }
+        clock.set(first.startBefore().minusNanos(1_000));
+        queue.reconcile(est.id(), first.assignmentId());
+        assertProblem(409, () -> queue.returnTicket(est.id(), reception, ticket, true, UUID.randomUUID()));
+        clock.set(first.startBefore());
+        assertProblem(409, () -> queue.start(est.id(), operator, first.assignmentId(), ExpectedState.CALLED, UUID.randomUUID()));
+        queue.reconcile(est.id(), first.assignmentId());
+        queue.reconcile(est.id(), first.assignmentId());
+        assertProblem(403, () -> queue.returnTicket(est.id(), operator, ticket, true, UUID.randomUUID()));
+        assertProblem(400, () -> queue.returnTicket(est.id(), reception, ticket, false, UUID.randomUUID()));
+        UUID key = UUID.randomUUID();
+        var returned = queue.returnTicket(est.id(), reception, ticket, true, key);
+        assertThat(queue.returnTicket(est.id(), reception, ticket, true, key)).isEqualTo(returned);
+        assertThat(returned.displayNumber()).isEqualTo(claimed.displayNumber());
+        assertThat(episodeSequence(ticket)).isGreaterThan(oldAge);
+        assertThat(booking.status(est, owner, bookingId, clock.instant()).status()).isEqualTo("CLAIMED");
+
+        for (int progress = 1; progress <= 2; progress++) {
+            var ordinary = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
+            assertThat(ordinary.outcome()).isEqualTo("FIFO_ORDER");
+            assertRecovery("REGISTRATION", progress, 0, true, false);
+            finishCall(operator, ordinary.assignment());
+        }
+        var recovery = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
+        assertThat(recovery.outcome()).isEqualTo("MISSED_TURN_RECOVERY");
+        assertThat(recovery.assignment().ticketId()).isEqualTo(ticket);
+        assertThat(count("SELECT COUNT(*) FROM dispatch_record WHERE preferential_recovery AND ticket_id=?", bytes(ticket))).isOne();
+        assertThat(count("SELECT COUNT(*) FROM bypass_event")).isOne();
+        clock.set(recovery.assignment().startBefore());
+        queue.reconcile(est.id(), recovery.assignment().assignmentId());
+        queue.returnTicket(est.id(), reception, ticket, true, UUID.randomUUID());
+        assertThat(count("SELECT COUNT(*) FROM ticket WHERE id=? AND missed_preference_used AND recovery_kind IS NULL",
+                bytes(ticket))).isOne();
+        var older = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
+        assertThat(older.assignment().ticketId()).isNotEqualTo(ticket);
+        finishCall(operator, older.assignment());
+        var backInLine = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
+        assertThat(backInLine.outcome()).isEqualTo("FIFO_ORDER");
+        assertThat(backInLine.assignment().ticketId()).isEqualTo(ticket);
+        finishCall(operator, backInLine.assignment());
+        assertThat(booking.status(est, owner, bookingId, clock.instant()).status()).isEqualTo("FULFILLED");
+        assertThat(used(selection)).isOne();
+    }
+
+    @Test
+    void missedEarlyClaimKeepsItsOriginalWindowPreferenceAndReleasedQuota() {
+        var selection = option("REGISTRATION", 2);
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        String owner = customer();
+        UUID id = booking.book(est, owner, selection, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        UUID counter = counter("C1");
+        var operator = principal("COUNTER_OPERATOR", counter);
+        clock.set(window.start().minusSeconds(1_200));
+        queue.verifyEarly(est.id(), reception, id, admission(selection), UUID.randomUUID());
+        var early = queue.earlyCall(est.id(), operator, counter, UUID.randomUUID()).assignment();
+        clock.set(early.startBefore());
+        queue.reconcile(est.id(), early.assignmentId());
+        assertThat(queue.returnTicket(est.id(), reception, early.ticketId(), true, UUID.randomUUID()).displayNumber())
+                .isEqualTo(early.displayNumber());
+        clock.set(window.start());
+        var call = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
+        assertThat(call.outcome()).isEqualTo("RESERVATION_PREFERENCE");
+        assertThat(call.assignment().ticketId()).isEqualTo(early.ticketId());
+        assertThat(count("SELECT COUNT(*) FROM ticket WHERE id=? AND NOT missed_preference_used",
+                bytes(early.ticketId()))).isOne();
+        finishCall(operator, call.assignment());
+        assertThat(booking.status(est, owner, id, clock.instant()).status()).isEqualTo("FULFILLED");
+        assertThat(used(selection)).isZero();
+        assertThat(count("SELECT COUNT(*) FROM quota_movement WHERE kind='RELEASE' AND reservation_id=?", bytes(id))).isOne();
+    }
+
+    @Test
+    void lateAdmissionUsesExclusiveCutoffsAndAtomicExpiryAndCannotRepeat() {
+        var select = option("REGISTRATION", 0);
+        var window = inventory.window(est, select.sessionId(), select.inventoryId(), select.service());
+        String owner = customer();
+        UUID late = booking.book(est, owner, select, UUID.randomUUID()).booking().id();
+        UUID tooLate = booking.book(est, customer(), select, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        var operator = principal("COUNTER_OPERATOR");
+        UUID key = UUID.randomUUID();
+        clock.set(window.deadline().minusNanos(1_000));
+        assertProblem(409, () -> queue.admitLate(est.id(), reception, late, admission(select), key));
+        clock.set(window.deadline());
+        assertProblem(403, () -> queue.admitLate(est.id(), operator, late, admission(select), key));
+        auditFailure("LATE", () -> queue.admitLate(est.id(), reception, late, admission(select), key));
+        assertThat(used(select)).isEqualTo(2);
+        assertThat(count("SELECT COUNT(*) FROM reservation WHERE id=? AND status='CONFIRMED'", bytes(late))).isOne();
+        assertThat(count("SELECT COUNT(*) FROM missed_visit_recovery")).isZero();
+        var receipt = queue.admitLate(est.id(), reception, late, admission(select), key);
+        assertThat(queue.admitLate(est.id(), reception, late, admission(select), key)).isEqualTo(receipt);
+        assertThat(queue.status(est.id(), owner, receipt.ticket().ticketId())).isEqualTo(receipt.ticket());
+        assertProblem(404, () -> queue.status(est.id(), customer(), receipt.ticket().ticketId()));
+        assertProblem(409, () -> queue.admitLate(est.id(), reception, late, admission(select), UUID.randomUUID()));
+        assertProblem(409, () -> queue.claim(est.id(), reception, late, admission(select), UUID.randomUUID()));
+        assertThat(booking.status(est, owner, late, clock.instant()).status()).isEqualTo("EXPIRED");
+        assertThat(count("SELECT COUNT(*) FROM quota_movement WHERE reservation_id=? AND kind='RELEASE'", bytes(late))).isOne();
+        assertThat(count("SELECT COUNT(*) FROM ticket WHERE id=? AND preference_at IS NULL", bytes(receipt.ticket().ticketId())))
+                .isOne();
+        clock.set(window.deadline().plusSeconds(3600));
+        assertProblem(409, () -> queue.admitLate(est.id(), reception, tooLate, admission(select), UUID.randomUUID()));
+        jdbc.update("UPDATE operating_session SET late_recovery_cutoff_at=? WHERE id=?",
+                java.sql.Timestamp.from(window.deadline().plusSeconds(60)), bytes(select.sessionId()));
+        try {
+            clock.set(window.deadline().plusSeconds(60));
+            assertProblem(409, () -> queue.admitLate(est.id(), reception, tooLate, admission(select), UUID.randomUUID()));
+        } finally {
+            jdbc.update("UPDATE operating_session SET late_recovery_cutoff_at=NULL WHERE id=?", bytes(select.sessionId()));
+        }
+    }
+
+    @Test
+    void concurrentLateAdmissionAndCallHaveOneVisitAndNoRestoredQuota() throws Exception {
+        var select = option("REGISTRATION", 0);
+        var window = inventory.window(est, select.sessionId(), select.inventoryId(), select.service());
+        UUID id = booking.book(est, customer(), select, UUID.randomUUID()).booking().id();
+        UUID concurrentId = booking.book(est, customer(), select, UUID.randomUUID()).booking().id();
+        var first = principal("RECEPTIONIST");
+        var second = principal("RECEPTIONIST");
+        UUID counter = counter("C1");
+        var operator = principal("COUNTER_OPERATOR", counter);
+        clock.set(window.deadline());
+        var admissions = race(() -> queue.admitLate(est.id(), first, id, admission(select), UUID.randomUUID()),
+                () -> queue.admitLate(est.id(), second, id, admission(select), UUID.randomUUID()));
+        assertThat(admissions).contains("INVALID_STATE_TRANSITION");
+        assertThat(admissions.stream().filter(TicketReceipt.class::isInstance)).hasSize(1);
+        assertThat(count("SELECT COUNT(*) FROM missed_visit_recovery")).isOne();
+        assertThat(used(select)).isOne();
+
+        var calls = race(() -> queue.callNext(est.id(), operator, counter, UUID.randomUUID()),
+                () -> queue.admitLate(est.id(), second, id, admission(select), UUID.randomUUID()));
+        assertThat(calls).contains("INVALID_STATE_TRANSITION");
+        var called = (CallResult) calls.getFirst();
+        assertThat(called.outcome()).isEqualTo("LATE_ARRIVAL_RECOVERY");
+        assertThat(count("SELECT COUNT(*) FROM assignment WHERE active_ticket_id IS NOT NULL")).isOne();
+        assertThat(count("SELECT COUNT(*) FROM bypass_event")).isZero();
+        finishCall(operator, called.assignment());
+        assertThat(count("SELECT COUNT(*) FROM missed_visit_recovery WHERE late_completed AND active_recovery_ticket_id IS NULL"))
+                .isOne();
+        assertThat(count("SELECT COUNT(*) FROM reservation WHERE id=? AND status='EXPIRED'", bytes(id))).isOne();
+        assertThat(used(select)).isOne();
+
+        var concurrent = race(() -> queue.callNext(est.id(), operator, counter, UUID.randomUUID()),
+                () -> queue.admitLate(est.id(), first, concurrentId, admission(select), UUID.randomUUID()));
+        var bookedDuringCall = (TicketReceipt) concurrent.getLast();
+        var callDuringAdmission = (CallResult) concurrent.getFirst();
+        if (callDuringAdmission.assignment() == null) {
+            assertThat(callDuringAdmission.outcome()).isEqualTo("NO_ELIGIBLE_CUSTOMER");
+            callDuringAdmission = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
+        }
+        assertThat(callDuringAdmission.assignment().ticketId()).isEqualTo(bookedDuringCall.ticket().ticketId());
+        assertThat(count("SELECT COUNT(*) FROM assignment WHERE active_counter_id IS NOT NULL")).isOne();
+        assertThat(count("SELECT COUNT(*) FROM missed_visit_recovery")).isEqualTo(2);
+        assertThat(used(select)).isZero();
+    }
+
+    @Test
+    void coordinatedRecoverySharesGateRespectsServiceIsolationAndRollsBackEveryEffect() {
+        var registration = option("REGISTRATION", 0);
+        var collection = option("COLLECTION", 0);
+        var window = inventory.window(est, registration.sessionId(), registration.inventoryId(), registration.service());
+        UUID booked = booking.book(est, customer(), registration, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        var supervisor = principal("SUPERVISOR");
+        UUID c1 = counter("C1");
+        UUID c2 = counter("C2");
+        var operator = principal("COUNTER_OPERATOR", c1, c2);
+        clock.set(window.deadline().minusSeconds(100));
+        UUID missed = walkTicket(reception, registration);
+        var original = queue.callNext(est.id(), operator, c2, UUID.randomUUID());
+        clock.set(window.deadline());
+        UUID late = queue.admitLate(est.id(), reception, booked, admission(registration), UUID.randomUUID()).ticket().ticketId();
+
+        // Collection's strictly older ordinary ticket can only be served by the flexible counter.
+        walkTicket(reception, collection);
+        finishCall(operator, queue.callNext(est.id(), operator, c1, UUID.randomUUID()).assignment());
+        assertThat(count("""
+                SELECT COUNT(*) FROM recovery_state r JOIN service s ON s.id=r.service_id
+                WHERE s.code='REGISTRATION' AND r.late_progress>0
+                """)).isZero();
+        for (int i = 1; i <= 3; i++) {
+            UUID ordinary = walkTicket(reception, registration);
+            var call = queue.callNext(est.id(), operator, c1, UUID.randomUUID());
+            assertThat(call.assignment().ticketId()).isEqualTo(ordinary);
+            finishCall(operator, call.assignment());
+            assertRecovery("REGISTRATION", 0, i, true, false);
+        }
+        clock.set(original.assignment().startBefore());
+        queue.reconcile(est.id(), original.assignment().assignmentId());
+        queue.returnTicket(est.id(), reception, missed, true, UUID.randomUUID());
+        UUID protectedOrdinary = walkTicket(reception, registration);
+        clock.set(clock.instant().plusSeconds(1));
+        for (int i = 0; i < 2; i++) {
+            grantPriority(supervisor, walkTicket(reception, registration));
+            var preferred = queue.callNext(est.id(), operator, c1, UUID.randomUUID());
+            assertThat(preferred.outcome()).isEqualTo("VERIFIED_PRIORITY");
+            finishCall(operator, preferred.assignment());
+            assertRecovery("REGISTRATION", 0, 3, true, false);
+        }
+        var protection = queue.callNext(est.id(), operator, c1, UUID.randomUUID());
+        assertThat(protection.outcome()).isEqualTo("FAIRNESS_PROTECTION");
+        assertThat(protection.assignment().ticketId()).isEqualTo(protectedOrdinary);
+        finishCall(operator, protection.assignment());
+        assertRecovery("REGISTRATION", 1, 4, true, false);
+        UUID countedOrdinary = walkTicket(reception, registration);
+        var next = queue.callNext(est.id(), operator, c1, UUID.randomUUID());
+        assertThat(next.assignment().ticketId()).isEqualTo(countedOrdinary);
+        finishCall(operator, next.assignment());
+        assertRecovery("REGISTRATION", 2, 5, true, false);
+        UUID ordinary = walkTicket(reception, registration);
+        UUID key = UUID.randomUUID();
+        var counters = List.of(c1, c2);
+        jdbc.execute("""
+                ALTER TABLE business_audit ADD CONSTRAINT test_reject_recovery_step
+                CHECK (action <> 'COORDINATE' OR reason <> 'FIFO_ORDER')
+                """);
+        try {
+            assertThatThrownBy(() -> queue.coordinate(est.id(), supervisor, counters, key))
+                    .isInstanceOf(org.springframework.dao.DataAccessException.class);
+        } finally {
+            jdbc.execute("ALTER TABLE business_audit DROP CHECK test_reject_recovery_step");
+        }
+        assertRecovery("REGISTRATION", 2, 5, true, false);
+        assertThat(count("SELECT COUNT(*) FROM assignment WHERE active_counter_id IS NOT NULL")).isZero();
+        assertThat(count("SELECT COUNT(*) FROM operation_outcome WHERE operation='COORDINATE'")).isZero();
+
+        var coordinated = queue.coordinate(est.id(), supervisor, counters, key);
+        assertThat(coordinated).extracting(CoordinatedCall::outcome)
+                .containsExactly("LATE_ARRIVAL_RECOVERY", "FIFO_ORDER");
+        assertThat(coordinated).extracting(call -> call.assignment().ticketId()).containsExactly(late, ordinary);
+        assertRecovery("REGISTRATION", 2, 0, true, false);
+        assertThat(queue.coordinate(est.id(), supervisor, counters.reversed(), key)).isEqualTo(coordinated);
+        assertRecovery("REGISTRATION", 2, 0, true, false);
+        finishCall(operator, coordinated.getLast().assignment());
+        var last = queue.callNext(est.id(), operator, c1, UUID.randomUUID());
+        assertThat(last.outcome()).isEqualTo("MISSED_TURN_RECOVERY");
+        assertThat(last.assignment().ticketId()).isEqualTo(missed);
+        assertRecovery("REGISTRATION", 0, 0, true, false);
+        assertThat(count("SELECT COUNT(*) FROM dispatch_record WHERE preferential_recovery")).isEqualTo(2);
+    }
+
+    @Test
+    void voluntaryAbsenceResetsUnusedProgressUnlessTheServiceIsFrozen() {
+        var select = option("REGISTRATION", 0);
+        var window = inventory.window(est, select.sessionId(), select.inventoryId(), select.service());
+        UUID id = booking.book(est, customer(), select, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        UUID counter = counter("C1");
+        var operator = principal("COUNTER_OPERATOR", counter);
+        clock.set(window.deadline());
+        UUID late = queue.admitLate(est.id(), reception, id, admission(select), UUID.randomUUID()).ticket().ticketId();
+        walkTicket(reception, select);
+        finishCall(operator, queue.callNext(est.id(), operator, counter, UUID.randomUUID()).assignment());
+        assertRecovery("REGISTRATION", 0, 1, true, false);
+
+        queue.markAbsent(est.id(), reception, late, true, UUID.randomUUID());
+        assertRecovery("REGISTRATION", 0, 0, true, false);
+        walkTicket(reception, select);
+        finishCall(operator, queue.callNext(est.id(), operator, counter, UUID.randomUUID()).assignment());
+        assertRecovery("REGISTRATION", 0, 0, true, false);
+        queue.returnTicket(est.id(), reception, late, true, UUID.randomUUID());
+        walkTicket(reception, select);
+        finishCall(operator, queue.callNext(est.id(), operator, counter, UUID.randomUUID()).assignment());
+        assertRecovery("REGISTRATION", 0, 1, true, false);
+        jdbc.update("UPDATE counter SET operational_state='PAUSED'");
+        try {
+            queue.markAbsent(est.id(), reception, late, true, UUID.randomUUID());
+            queue.returnTicket(est.id(), reception, late, true, UUID.randomUUID());
+            assertRecovery("REGISTRATION", 0, 1, true, true);
+            assertProblem(409, () -> queue.callNext(est.id(), operator, counter, UUID.randomUUID()));
+        } finally {
+            jdbc.update("UPDATE counter SET operational_state='OPEN'");
+        }
+        var spare = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
+        assertThat(spare.outcome()).isEqualTo("LATE_ARRIVAL_RECOVERY");
+        assertThat(spare.assignment().ticketId()).isEqualTo(late);
+        assertThat(count("SELECT COUNT(*) FROM dispatch_record WHERE preferential_recovery")).isZero();
+        assertRecovery("REGISTRATION", 0, 0, true, false);
+    }
+
+    @Test
+    void sequenceLateRecoveryReusesItsDisplayAndLinksPrivateStatusAfterExpiry() throws Exception {
+        var selection = sequenceFixture();
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        String owner = customer();
+        var bookingReceipt = booking.book(est, owner, selection, UUID.randomUUID()).booking();
+        var reception = principal("RECEPTIONIST");
+        clock.set(window.deadline());
+        mvc.perform(get("/api/v1/bookings/{id}", bookingReceipt.id()).cookie(new Cookie("QN_CUSTOMER", owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.lateArrivalWindowOpen").value(true));
+        var late = queue.admitLate(est.id(), reception, bookingReceipt.id(), admission(selection), UUID.randomUUID()).ticket();
+        assertThat(late.displayNumber()).isEqualTo(bookingReceipt.displayNumber());
+        assertThat(used(selection)).isZero();
+        mvc.perform(get("/api/v1/bookings/{id}", bookingReceipt.id()).cookie(new Cookie("QN_CUSTOMER", owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("EXPIRED"))
+                .andExpect(jsonPath("$.ticketId").value(late.ticketId().toString()))
+                .andExpect(jsonPath("$.ticket.status").value("WAITING"))
+                .andExpect(jsonPath("$.lateArrivalWindowOpen").value(false));
+    }
+
+    @Test
+    void sameServiceOrdinaryDispatchAcrossAnotherSessionAdvancesDrainingRecoveryDemand() {
+        var later = sequenceFixture();
+        var earlier = option("REGISTRATION", 0);
+        var earlyWindow = inventory.window(est, earlier.sessionId(), earlier.inventoryId(), earlier.service());
+        var laterWindow = inventory.window(est, later.sessionId(), later.inventoryId(), later.service());
+        UUID id = booking.book(est, customer(), earlier, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        UUID c1 = counter("C1");
+        var operator = principal("COUNTER_OPERATOR", c1);
+        clock.set(earlyWindow.deadline());
+        UUID late = queue.admitLate(est.id(), reception, id, admission(earlier), UUID.randomUUID()).ticket().ticketId();
+        clock.set(laterWindow.start());
+        UUID ordinary = walkTicket(reception, later);
+        var call = queue.callNext(est.id(), operator, c1, UUID.randomUUID());
+        assertThat(call.assignment().ticketId()).isEqualTo(ordinary);
+        assertRecovery("REGISTRATION", 0, 1, true, false);
+        finishCall(operator, call.assignment());
+        assertThat(queue.callNext(est.id(), operator, c1, UUID.randomUUID()).assignment().ticketId()).isEqualTo(late);
+    }
+
+    @Test
+    void recoveryHttpUsesReceptionCsrfAndFifoPreservesOrdinaryOrder() throws Exception {
+        var select = option("REGISTRATION", 0);
+        var window = inventory.window(est, select.sessionId(), select.inventoryId(), select.service());
+        UUID id = booking.book(est, customer(), select, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        UUID counter = counter("C1");
+        var operator = principal("COUNTER_OPERATOR", counter);
+        String password = UUID.randomUUID().toString();
+        for (var member : List.of(reception, operator)) {
+            jdbc.update("UPDATE staff_account SET password_hash=? WHERE id=?", passwords.encode(password), bytes(member.id()));
+        }
+        clock.set(window.deadline());
+        var staffSession = signIn(reception.getUsername(), password);
+        var operatorSession = signIn(operator.getUsername(), password);
+        var lateRoute = "/api/v1/staff/bookings/{id}/admit-late";
+        String body = json.writeValueAsString(admission(select));
+        mvc.perform(post(lateRoute, id).session(staffSession).header("Idempotency-Key", UUID.randomUUID())
+                .contentType("application/json").content(body)).andExpect(status().isForbidden());
+        mvc.perform(post(lateRoute, id).session(operatorSession).with(csrf()).header("Idempotency-Key", UUID.randomUUID())
+                .contentType("application/json").content(body)).andExpect(status().isForbidden());
+        var result = mvc.perform(post(lateRoute, id).session(staffSession).with(csrf()).header("Idempotency-Key", UUID.randomUUID())
+                .contentType("application/json").content(body)).andExpect(status().isCreated()).andReturn();
+        UUID late = UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("ticketId").asText());
+        fifo();
+        UUID ordinary = walkTicket(reception, select);
+        var first = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
+        assertThat(first.outcome()).isEqualTo("FIFO_ORDER");
+        assertThat(first.assignment().ticketId()).isEqualTo(late);
+        var absenceRoute = "/api/v1/staff/tickets/{id}/absence";
+        mvc.perform(post(absenceRoute, ordinary).session(staffSession).header("Idempotency-Key", UUID.randomUUID())
+                .contentType("application/json").content("{\"verified\":true}")).andExpect(status().isForbidden());
+        mvc.perform(post(absenceRoute, ordinary).session(staffSession).header("Idempotency-Key", UUID.randomUUID()).with(csrf())
+                .contentType("application/json").content("{\"verified\":true}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ABSENT"));
+        mvc.perform(post("/api/v1/staff/tickets/{id}/return", ordinary).session(staffSession)
+                .header("Idempotency-Key", UUID.randomUUID()).with(csrf())
+                .contentType("application/json").content("{\"verified\":true}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("WAITING"));
+        assertThat(count("SELECT COUNT(*) FROM ticket WHERE id=? AND recovery_kind IS NULL", bytes(ordinary))).isOne();
+        assertThat(count("SELECT COUNT(*) FROM dispatch_record WHERE preferential_recovery")).isZero();
+    }
+
+    private long episodeSequence(UUID ticket) {
+        return jdbc.queryForObject("SELECT episode_seq FROM eligibility_episode WHERE active_ticket_id=?",
+                Long.class, bytes(ticket));
+    }
+
+    private void assertRecovery(String service, int missed, int late, boolean gate, boolean frozen) {
+        var state = jdbc.queryForObject("""
+                SELECT r.missed_progress,r.late_progress,r.gate_open,r.frozen FROM recovery_state r
+                JOIN service s ON s.id=r.service_id WHERE r.est_id=? AND s.code=?
+                """, (rs, row) -> new io.queuenexus.policy.Recovery.State(rs.getInt(1), rs.getInt(2),
+                rs.getBoolean(3), rs.getBoolean(4)), bytes(est.id()), service);
+        assertThat(state).isEqualTo(new io.queuenexus.policy.Recovery.State(missed, late, gate, frozen));
+    }
+
+    @Test
+    void lastVoluntaryAbsenceResetsCategoryCreditsButOnlyGenuineEndReopensTheGate() {
+        var selection = option("REGISTRATION", 0);
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        UUID firstReservation = booking.book(est, customer(), selection, UUID.randomUUID()).booking().id();
+        UUID secondReservation = booking.book(est, customer(), selection, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        UUID counter = counter("C1");
+        var operator = principal("COUNTER_OPERATOR", counter);
+        clock.set(window.deadline().minusSeconds(130));
+        UUID missed = walkTicket(reception, selection);
+        var first = queue.callNext(est.id(), operator, counter, UUID.randomUUID()).assignment();
+        clock.set(first.startBefore());
+        queue.reconcile(est.id(), first.assignmentId());
+        queue.returnTicket(est.id(), reception, missed, true, UUID.randomUUID());
+        clock.set(window.deadline());
+        UUID firstLate = queue.admitLate(est.id(), reception, firstReservation, admission(selection), UUID.randomUUID())
+                .ticket().ticketId();
+        UUID secondLate = queue.admitLate(est.id(), reception, secondReservation, admission(selection), UUID.randomUUID())
+                .ticket().ticketId();
+        walkTicket(reception, selection);
+        finishCall(operator, queue.callNext(est.id(), operator, counter, UUID.randomUUID()).assignment());
+        assertRecovery("REGISTRATION", 1, 1, true, false);
+        var spare = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
+        assertThat(spare.assignment().ticketId()).isEqualTo(missed);
+        assertThat(spare.outcome()).isEqualTo("MISSED_TURN_RECOVERY");
+        finishCall(operator, spare.assignment());
+        assertRecovery("REGISTRATION", 0, 1, false, false);
+        queue.markAbsent(est.id(), reception, firstLate, true, UUID.randomUUID());
+        assertRecovery("REGISTRATION", 0, 1, false, false);
+        queue.markAbsent(est.id(), reception, secondLate, true, UUID.randomUUID());
+        assertRecovery("REGISTRATION", 0, 0, false, false);
+        queue.withdraw(est.id(), reception, firstLate, true, UUID.randomUUID());
+        assertRecovery("REGISTRATION", 0, 0, false, false);
+        queue.withdraw(est.id(), reception, secondLate, true, UUID.randomUUID());
+        assertRecovery("REGISTRATION", 0, 0, true, false);
+    }
+
+    @Test
+    void expiredOptionsAreReadOnlyAndReplacementLimitSurvivesCancellationAndExpiry() {
+        var original = option("REGISTRATION", 0);
+        var sameDay = option("REGISTRATION", 3);
+        var nextDay = option("REGISTRATION", DAY.plusDays(1), 0);
+        var thirdDay = option("REGISTRATION", DAY.plusDays(2), 0);
+        var oldWindow = inventory.window(est, original.sessionId(), original.inventoryId(), original.service());
+        String owner = customer();
+        var booked = booking.book(est, owner, original, UUID.randomUUID()).booking();
+        UUID id = booked.id();
+        assertProblem(409, () -> booking.replacementOptions(est, owner, id, DAY));
+        clock.set(oldWindow.deadline());
+        var options = booking.replacementOptions(est, owner, id, DAY);
+        assertThat(options.sessions().stream().flatMap(group -> group.options().stream())
+                .map(WindowInventory.Option::inventoryId)).contains(sameDay.inventoryId());
+        assertProblem(400, () -> booking.replacementOptions(est, owner, id, DAY.plusDays(7)));
+        assertProblem(404, () -> booking.replacementOptions(est, customer(), id, DAY));
+        assertThat(used(original)).isOne(); // The read did not run the due expiry.
+        assertThat(used(sameDay)).isZero();
+        assertThat(count("SELECT COUNT(*) FROM reservation")).isOne();
+        assertThat(count("SELECT COUNT(*) FROM ticket")).isZero();
+
+        UUID firstKey = UUID.randomUUID();
+        auditFailure("REPLACE", () -> booking.replaceBooking(est, owner, id, sameDay, firstKey));
+        assertThat(used(original)).isOne();
+        assertThat(used(sameDay)).isZero();
+        assertThat(chainCount(id)).isZero();
+        assertThat(count("SELECT COUNT(*) FROM reservation WHERE id=? AND status='CONFIRMED'", bytes(id))).isOne();
+
+        var first = booking.replaceBooking(est, owner, id, sameDay, firstKey);
+        assertThat(first.booking().id()).isNotEqualTo(id);
+        assertThat(first.delivery().grants()).hasSize(2);
+        assertThat(booking.replaceBooking(est, owner, id, sameDay, firstKey)).isEqualTo(first);
+        assertProblem(409, () -> booking.replaceBooking(est, owner, id, nextDay, firstKey));
+        assertThat(used(original)).isZero();
+        assertThat(used(sameDay)).isOne();
+        assertThat(chainCount(id)).isOne();
+        assertThat(count("""
+                SELECT COUNT(*) FROM reservation r JOIN missed_visit_recovery m ON m.active_replacement_id=r.id
+                WHERE r.id=? AND r.predecessor_id=? AND r.chain_ordinal=1 AND m.missed_reservation_id=r.predecessor_id
+                """, bytes(first.booking().id()), bytes(id))).isOne();
+
+        booking.cancel(est, owner, null, first.booking().id(), CancellationReason.CUSTOMER_REQUEST, UUID.randomUUID());
+        assertThat(used(sameDay)).isZero();
+        assertThat(chainCount(id)).isOne();
+        assertThat(count("SELECT COUNT(*) FROM missed_visit_recovery WHERE active_replacement_id IS NOT NULL")).isZero();
+        var second = booking.replaceBooking(est, owner, id, nextDay, UUID.randomUUID());
+        assertThat(chainCount(id)).isEqualTo(2);
+        clock.set(second.booking().claimDeadline());
+        booking.reconcile(est, second.booking().id());
+        assertThat(used(nextDay)).isZero();
+        assertThat(chainCount(id)).isEqualTo(2);
+        assertThat(booking.status(est, owner, first.booking().id(), clock.instant()).status()).isEqualTo("CANCELLED");
+        assertThat(booking.status(est, owner, second.booking().id(), clock.instant()).status()).isEqualTo("EXPIRED");
+        assertProblem(409, () -> booking.replaceBooking(est, owner, id, thirdDay, UUID.randomUUID()));
+        assertThat(used(thirdDay)).isZero();
+    }
+
+    @Test
+    void replacementRejectsExactCutoffAndHorizonAndDeclineNeverReservesAnything() {
+        var original = option("REGISTRATION", 0);
+        var candidate = option("REGISTRATION", 3);
+        var oldWindow = inventory.window(est, original.sessionId(), original.inventoryId(), original.service());
+        var nextWindow = inventory.window(est, candidate.sessionId(), candidate.inventoryId(), candidate.service());
+        String owner = customer();
+        UUID id = booking.book(est, owner, original, UUID.randomUUID()).booking().id();
+        clock.set(oldWindow.deadline());
+        booking.reconcile(est, id);
+        UUID key = UUID.randomUUID();
+        var declined = booking.declineRecovery(est, owner, id, key);
+        assertThat(declined.status()).isEqualTo("EXPIRED");
+        assertThat(declined.nextAction()).isEqualTo("RECOVERY_DECLINED");
+        assertThat(booking.declineRecovery(est, owner, id, key)).isEqualTo(declined);
+        assertThat(count("SELECT COUNT(*) FROM reservation")).isOne();
+        assertThat(chainCount(id)).isZero();
+        assertThat(used(original)).isZero();
+        assertThat(used(candidate)).isZero();
+
+        clock.set(nextWindow.cutoff());
+        assertProblem(409, () -> booking.replaceBooking(est, owner, id, candidate, UUID.randomUUID()));
+        assertProblem(400, () -> booking.replacementOptions(est, owner, id, DAY.plusDays(7)));
+        assertThat(chainCount(id)).isZero();
+        var lastDay = option("REGISTRATION", DAY.plusDays(6), 0);
+        assertThat(booking.replaceBooking(est, owner, id, lastDay, UUID.randomUUID()).booking().status()).isEqualTo("CONFIRMED");
+    }
+
+    @Test
+    void concurrentReplacementVersusOnsiteAdmissionLeavesOneLiveAlternative() throws Exception {
+        var original = option("REGISTRATION", 0);
+        var target = option("REGISTRATION", 3);
+        var expiry = inventory.window(est, original.sessionId(), original.inventoryId(), original.service()).deadline();
+        String owner = customer();
+        UUID id = booking.book(est, owner, original, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        clock.set(expiry);
+        var claims = race(() -> booking.replaceBooking(est, owner, id, target, UUID.randomUUID()),
+                () -> queue.admitLate(est.id(), reception, id, admission(original), UUID.randomUUID()));
+        assertThat(claims).contains("INVALID_STATE_TRANSITION");
+        assertThat(count("SELECT COUNT(*) FROM missed_visit_recovery WHERE active_chain_id IS NOT NULL")).isOne();
+        assertThat(count("""
+                SELECT COUNT(*) FROM missed_visit_recovery
+                WHERE active_replacement_id IS NOT NULL AND active_recovery_ticket_id IS NOT NULL
+                """)).isZero();
+        assertThat(used(original)).isZero();
+
+        if (claims.getFirst() instanceof Receipt replacement) {
+            assertThat(chainCount(id)).isOne();
+            booking.cancel(est, owner, null, replacement.booking().id(), CancellationReason.CUSTOMER_REQUEST, UUID.randomUUID());
+            assertThat(queue.admitLate(est.id(), reception, id, admission(original), UUID.randomUUID()).ticket().status())
+                    .isEqualTo("WAITING");
+        } else {
+            assertThat(chainCount(id)).isZero();
+            var onsite = (TicketReceipt) claims.getLast();
+            queue.withdraw(est.id(), reception, onsite.ticket().ticketId(), true, UUID.randomUUID());
+            assertThat(booking.replaceBooking(est, owner, id, target, UUID.randomUUID()).booking().status()).isEqualTo("CONFIRMED");
+        }
+        assertThat(count("SELECT COUNT(*) FROM missed_visit_recovery WHERE active_chain_id IS NOT NULL")).isOne();
+    }
+
+    @Test
+    void differentChainsRaceForAReplacementQuotaUnitAndSameChainCannotDuplicate() throws Exception {
+        var original = option("REGISTRATION", 0);
+        var target = option("REGISTRATION", 3);
+        var expiry = inventory.window(est, original.sessionId(), original.inventoryId(), original.service()).deadline();
+        String firstOwner = customer();
+        String secondOwner = customer();
+        UUID first = booking.book(est, firstOwner, original, UUID.randomUUID()).booking().id();
+        UUID second = booking.book(est, secondOwner, original, UUID.randomUUID()).booking().id();
+        int cap = jdbc.queryForObject("SELECT unit_cap FROM booking_inventory WHERE id=?", Integer.class, bytes(target.inventoryId()));
+        jdbc.update("UPDATE booking_inventory SET unit_cap=1 WHERE id=?", bytes(target.inventoryId()));
+        try {
+            clock.set(expiry);
+            var results = race(() -> booking.replaceBooking(est, firstOwner, first, target, UUID.randomUUID()),
+                    () -> booking.replaceBooking(est, secondOwner, second, target, UUID.randomUUID()));
+            assertThat(results).contains("BOOKING_QUOTA_EXHAUSTED");
+            assertThat(results.stream().filter(Receipt.class::isInstance)).hasSize(1);
+            assertThat(chainCount(first) + chainCount(second)).isOne();
+            assertThat(used(target)).isOne();
+
+            UUID winner = results.getFirst() instanceof Receipt ? first : second;
+            String winnerOwner = winner.equals(first) ? firstOwner : secondOwner;
+            var other = option("REGISTRATION", 4);
+            var another = option("REGISTRATION", 5);
+            var attempts = race(() -> booking.replaceBooking(est, winnerOwner, winner, other, UUID.randomUUID()),
+                    () -> booking.replaceBooking(est, winnerOwner, winner, another, UUID.randomUUID()));
+            assertThat(attempts).containsExactly("INVALID_STATE_TRANSITION", "INVALID_STATE_TRANSITION");
+            assertThat(chainCount(winner)).isOne();
+        } finally {
+            jdbc.update("UPDATE booking_inventory SET unit_cap=? WHERE id=?", cap, bytes(target.inventoryId()));
+        }
+    }
+
+    @Test
+    void withdrawingAnOnsiteVisitDoesNotRestoreAdmissionAndCompletionBarsReplacement() {
+        var original = option("REGISTRATION", 0);
+        var target = option("REGISTRATION", 3);
+        var expiry = inventory.window(est, original.sessionId(), original.inventoryId(), original.service()).deadline();
+        String owner = customer();
+        String secondOwner = customer();
+        UUID withdrawn = booking.book(est, owner, original, UUID.randomUUID()).booking().id();
+        UUID completed = booking.book(est, secondOwner, original, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        UUID counter = counter("C1");
+        var operator = principal("COUNTER_OPERATOR", counter);
+        clock.set(expiry);
+        var ticket = queue.admitLate(est.id(), reception, withdrawn, admission(original), UUID.randomUUID()).ticket();
+        var key = UUID.randomUUID();
+        assertProblem(400, () -> queue.withdraw(est.id(), reception, ticket.ticketId(), false, key));
+        auditFailure("WITHDRAW", () -> queue.withdraw(est.id(), reception, ticket.ticketId(), true, key));
+        assertThat(count("SELECT COUNT(*) FROM missed_visit_recovery WHERE active_recovery_ticket_id=?", bytes(ticket.ticketId())))
+                .isOne();
+        var terminal = queue.withdraw(est.id(), reception, ticket.ticketId(), true, key);
+        assertThat(queue.withdraw(est.id(), reception, ticket.ticketId(), true, key)).isEqualTo(terminal);
+        assertThat(queue.status(est.id(), owner, ticket.ticketId()).status()).isEqualTo("CANCELLED");
+        assertProblem(409, () -> queue.admitLate(est.id(), reception, withdrawn, admission(original), UUID.randomUUID()));
+        assertThat(booking.replaceBooking(est, owner, withdrawn, target, UUID.randomUUID()).booking().status())
+                .isEqualTo("CONFIRMED");
+
+        var done = queue.admitLate(est.id(), reception, completed, admission(original), UUID.randomUUID()).ticket();
+        var call = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
+        assertThat(call.assignment().ticketId()).isEqualTo(done.ticketId());
+        finishCall(operator, call.assignment());
+        assertProblem(409, () -> booking.replaceBooking(est, secondOwner, completed, target, UUID.randomUUID()));
+        assertThat(booking.status(est, secondOwner, completed, clock.instant()).status()).isEqualTo("EXPIRED");
+        assertThat(used(original)).isZero();
+    }
+
+    @Test
+    void withdrawingAClaimedReplacementKeepsItsQuotaAndConsumedChainOrdinal() {
+        var original = option("REGISTRATION", 0);
+        var target = option("REGISTRATION", 3);
+        var next = option("REGISTRATION", 5);
+        var expiry = inventory.window(est, original.sessionId(), original.inventoryId(), original.service()).deadline();
+        String owner = customer();
+        UUID originalId = booking.book(est, owner, original, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        clock.set(expiry);
+        var child = booking.replaceBooking(est, owner, originalId, target, UUID.randomUUID()).booking();
+        clock.set(inventory.window(est, target.sessionId(), target.inventoryId(), target.service()).start());
+        var claimed = queue.claim(est.id(), reception, child.id(), admission(target), UUID.randomUUID()).ticket();
+        queue.withdraw(est.id(), reception, claimed.ticketId(), true, UUID.randomUUID());
+        assertThat(booking.status(est, owner, child.id(), clock.instant()).status()).isEqualTo("WITHDRAWN");
+        assertThat(used(target)).isOne();
+        assertThat(chainCount(originalId)).isOne();
+        assertThat(count("SELECT COUNT(*) FROM missed_visit_recovery WHERE active_chain_id IS NOT NULL")).isZero();
+        assertThat(booking.replaceBooking(est, owner, originalId, next, UUID.randomUUID()).booking().status())
+                .isEqualTo("CONFIRMED");
+        assertThat(chainCount(originalId)).isEqualTo(2);
+    }
+
+    @Test
+    void remedialClaimPreservesDisplayAndQuotaAndKeepsOneValidAttempt() {
+        var selection = sequenceFixture();
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        String owner = customer();
+        var booked = booking.book(est, owner, selection, UUID.randomUUID()).booking();
+        var reception = principal("RECEPTIONIST");
+        var supervisor = principal("SUPERVISOR");
+        clock.set(window.start());
+        UUID id = booked.id();
+        var original = queue.claim(est.id(), reception, id, admission(selection), UUID.randomUUID()).ticket();
+        UUID key = UUID.randomUUID();
+        var reason = RemedyReason.ERRONEOUS_CHECK_IN;
+        assertProblem(403, () -> queue.remedyClaim(est.id(), reception, id, original.ticketId(), true, reason, key));
+        assertProblem(400, () -> queue.remedyClaim(est.id(), supervisor, id, original.ticketId(), false, reason, key));
+        auditFailure("REMEDY", () -> queue.remedyClaim(est.id(), supervisor, id, original.ticketId(), true, reason, key));
+        assertThat(queue.ticketForAuthorizedReservation(est.id(), id)).isEqualTo(original.ticketId());
+        assertThat(count("SELECT COUNT(*) FROM claim_attempt WHERE reservation_id=?", bytes(id))).isOne();
+
+        clock.set(window.start().plusSeconds(1));
+        var corrected = queue.remedyClaim(est.id(), supervisor, id, original.ticketId(), true, reason, key);
+        assertThat(corrected.ticketId()).isNotEqualTo(original.ticketId());
+        assertThat(corrected.displayNumber()).isEqualTo(booked.displayNumber());
+        assertThat(queue.remedyClaim(est.id(), supervisor, id, original.ticketId(), true, reason, key)).isEqualTo(corrected);
+        assertThat(queue.status(est.id(), owner, corrected.ticketId()).status()).isEqualTo("WAITING");
+        assertThat(queue.ticketForAuthorizedReservation(est.id(), id)).isEqualTo(corrected.ticketId());
+        assertThat(count("""
+                SELECT COUNT(*) FROM ticket old_ticket JOIN ticket new_ticket ON new_ticket.display_issue_id=old_ticket.display_issue_id
+                JOIN claim_attempt ca ON ca.ticket_id=old_ticket.id
+                WHERE old_ticket.id=? AND old_ticket.status='CANCELLED' AND ca.invalidated_at IS NOT NULL AND new_ticket.id=?
+                """, bytes(original.ticketId()), bytes(corrected.ticketId()))).isOne();
+        assertThat(count("SELECT COUNT(*) FROM claim_attempt WHERE live_reservation_id=? AND attempt_kind='REMEDIAL'", bytes(id)))
+                .isOne();
+        assertThat(count("SELECT COUNT(*) FROM quota_movement WHERE reservation_id=?", bytes(id))).isOne();
+        assertThat(used(selection)).isOne();
+        assertProblem(409, () -> queue.remedyClaim(est.id(), supervisor, id, corrected.ticketId(), true, reason, UUID.randomUUID()));
+        jdbc.update("DELETE FROM staff_role WHERE staff_id=? AND role='SUPERVISOR'", bytes(supervisor.id()));
+        assertProblem(403, () -> queue.remedyClaim(est.id(), supervisor, id, original.ticketId(), true, reason, key));
+    }
+
+    @Test
+    void remedialClaimRejectsAssignedStartedAndExpiredClaims() {
+        var selection = option("REGISTRATION", 0);
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        UUID first = booking.book(est, customer(), selection, UUID.randomUUID()).booking().id();
+        UUID second = booking.book(est, customer(), selection, UUID.randomUUID()).booking().id();
+        var reception = principal("RECEPTIONIST");
+        var supervisor = principal("SUPERVISOR");
+        UUID counter = counter("C1");
+        var operator = principal("COUNTER_OPERATOR", counter);
+        clock.set(window.start());
+        UUID assigned = queue.claim(est.id(), reception, first, admission(selection), UUID.randomUUID()).ticket().ticketId();
+        UUID unassigned = queue.claim(est.id(), reception, second, admission(selection), UUID.randomUUID()).ticket().ticketId();
+        var call = queue.callNext(est.id(), operator, counter, UUID.randomUUID()).assignment();
+        var reason = RemedyReason.ERRONEOUS_CHECK_IN;
+        assertThat(call.ticketId()).isEqualTo(assigned);
+        assertProblem(409, () -> queue.remedyClaim(est.id(), supervisor, first, assigned, true, reason, UUID.randomUUID()));
+        queue.start(est.id(), operator, call.assignmentId(), ExpectedState.CALLED, UUID.randomUUID());
+        assertProblem(409, () -> queue.remedyClaim(est.id(), supervisor, first, assigned, true, reason, UUID.randomUUID()));
+        clock.set(window.deadline());
+        assertProblem(409, () -> queue.remedyClaim(est.id(), supervisor, second, unassigned, true, reason, UUID.randomUUID()));
+        assertThat(count("SELECT COUNT(*) FROM claim_attempt WHERE invalidated_at IS NOT NULL")).isZero();
+    }
+
+    @Test
+    void recoveryHttpRequiresCurrentManagementCsrfAndScopedSupervisor() throws Exception {
+        var selection = option("REGISTRATION", 0);
+        var destination = option("REGISTRATION", 3);
+        var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
+        String owner = customer();
+        var original = booking.book(est, owner, selection, UUID.randomUUID());
+        String viewOnly = customerWith(original, Scope.VIEW);
+        UUID id = original.booking().id();
+        var reception = principal("RECEPTIONIST");
+        var supervisor = principal("SUPERVISOR");
+        String password = UUID.randomUUID().toString();
+        for (var member : List.of(reception, supervisor)) {
+            jdbc.update("UPDATE staff_account SET password_hash=? WHERE id=?", passwords.encode(password), bytes(member.id()));
+        }
+        clock.set(window.deadline());
+        var lookup = "/api/v1/bookings/{id}/replacement-options";
+        mvc.perform(get(lookup, id).cookie(new Cookie("QN_CUSTOMER", viewOnly)).param("date", DAY.toString()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(lookup, id).cookie(new Cookie("QN_CUSTOMER", owner)).param("date", DAY.toString()))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
+                .andExpect(jsonPath("$.sessions[0].options").isArray());
+        String selectionJson = json.writeValueAsString(new BookingApiPayload(destination));
+        String route = "/api/v1/bookings/{id}/replace";
+        UUID key = UUID.randomUUID();
+        mvc.perform(post(route, id).cookie(new Cookie("QN_CUSTOMER", owner)).header("Idempotency-Key", key)
+                .contentType("application/json").content(selectionJson)).andExpect(status().isForbidden());
+        var response = mvc.perform(post(route, id).cookie(new Cookie("QN_CUSTOMER", owner)).with(csrf())
+                .header("Idempotency-Key", key).contentType("application/json").content(selectionJson))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.delivery.grants.length()").value(2)).andReturn();
+        UUID replacement = UUID.fromString(json.readTree(response.getResponse().getContentAsString()).get("bookingId").asText());
+        UUID ownerContext = authority.require(est.id(), owner, clock.instant()).id();
+        jdbc.update("""
+                DELETE g FROM context_grant g JOIN customer_credential c ON c.id=g.credential_id
+                WHERE g.context_id=? AND c.reservation_id=? AND c.authority='MANAGE'
+                """, bytes(ownerContext), bytes(replacement));
+        assertProblem(404, () -> booking.replaceBooking(est, owner, id, destination, key));
+        assertThat(chainCount(id)).isOne();
+
+        var next = inventory.window(est, destination.sessionId(), destination.inventoryId(), destination.service());
+        clock.set(next.start());
+        var staffSession = signIn(reception.getUsername(), password);
+        var supervisorSession = signIn(supervisor.getUsername(), password);
+        UUID ticket = queue.claim(est.id(), reception, replacement, admission(destination), UUID.randomUUID()).ticket().ticketId();
+        String repair = json.writeValueAsString(java.util.Map.of("action", "REMEDY", "reservationId", replacement,
+                "expectedTicketId", ticket, "verifiedPresent", true, "reason", "ERRONEOUS_CHECK_IN"));
+        mvc.perform(post("/api/v1/staff/corrections").session(supervisorSession).header("Idempotency-Key", UUID.randomUUID())
+                .contentType("application/json").content(repair)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/staff/corrections").session(staffSession).with(csrf()).header("Idempotency-Key", UUID.randomUUID())
+                .contentType("application/json").content(repair)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/staff/corrections").session(supervisorSession).with(csrf()).header("Idempotency-Key", UUID.randomUUID())
+                .contentType("application/json").content(repair)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("WAITING"));
+    }
+
+    private record BookingApiPayload(UUID sessionId, UUID inventoryId, String serviceCode, LocalDate businessDate) {
+        BookingApiPayload(Selection selection) {
+            this(selection.sessionId(), selection.inventoryId(), selection.service(), selection.date());
+        }
+    }
+
+    private int chainCount(UUID reservation) {
+        return jdbc.queryForObject("""
+                SELECT c.confirmed_replacements FROM replacement_chain c JOIN reservation r ON r.chain_id=c.id WHERE r.id=?
+                """, Integer.class, bytes(reservation));
     }
 
     @Test
@@ -1494,13 +2653,17 @@ class BookingIT {
     }
 
     private Selection option(String service, int index) {
-        var session = inventory.sessions(est, service, DAY, BASE).getFirst();
+        return option(service, DAY, index);
+    }
+
+    private Selection option(String service, LocalDate date, int index) {
+        var session = inventory.sessions(est, service, date, BASE).getFirst();
         // Read the exact fixture slot even when its quota is exhausted.
         UUID option = jdbc.query("""
                 SELECT i.id FROM booking_inventory i JOIN session_service ss ON i.session_service_id=ss.id
                 JOIN service s ON s.id=ss.service_id WHERE ss.session_id=? AND s.code=? ORDER BY i.slot_start
                 """, (rs,row) -> io.queuenexus.shared.BinaryUuid.fromBytes(rs.getBytes(1)), bytes(session.id()), service).get(index);
-        return new Selection(session.id(), option, service, DAY);
+        return new Selection(session.id(), option, service, date);
     }
 
     private int used(Selection selection) {

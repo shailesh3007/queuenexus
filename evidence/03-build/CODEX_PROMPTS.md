@@ -20986,3 +20986,19 @@ The owner authorized eight productive hours within the existing 22-hour S02 allo
 ## Official Prompt 19 · S02 final engineering acceptance
 
 The owner authorized six productive hours within the existing 22-hour S02 allocation for complete S02 review, in-scope fixes, clean Ryuk-enabled MySQL verification, isolated Compose and Chrome acceptance, and an unstaged publication candidate. GitHub access and publication remained outside the authorization. [Acceptance and evidence](STAGE_SUMMARY.md#official-prompt-19--s02-final-engineering-acceptance)
+
+## Official Prompt 20 · S03 arrival lifecycle and early service
+
+The owner authorized eight productive hours within the existing 26-hour S03 allocation for normal arrival in sequence and window modes, verified spare-capacity early service, and consent-based early conversion. Implementation used the local PR #8 merge and excluded GitHub verification, publication and later recovery work. [Implementation and verification](STAGE_SUMMARY.md#official-prompt-20--s03-arrival-lifecycle-and-early-service)
+
+## Official Prompt 21 · S03 missed-turn and late-arrival recovery
+
+The owner authorized eight productive hours within the existing 26-hour S03 allocation for verified return and late admission, shared per-service progress and gate, durable visit exclusivity, and focused recovery verification on real MySQL. Full replacement, disruption and replay workflows remained outside the work package. [Implementation and verification](STAGE_SUMMARY.md#official-prompt-21--s03-missed-turn-and-late-arrival-recovery)
+
+## Official Prompt 22 · S03 replacement and remedial correction
+
+The owner authorized six productive hours within the existing 26-hour S03 allocation for the absence-accounting clarification, private recovery options and linked replacement, visit-chain exclusivity, and narrow supervisor remedial claim correction. Prompt 23 retains S03 acceptance. [Implementation and verification](STAGE_SUMMARY.md#official-prompt-22--s03-replacement-and-remedial-correction)
+
+## Official Prompt 23 · S03 final engineering acceptance
+
+The owner authorized four productive hours within the existing 26-hour S03 allocation to review and fix S03, run clean MySQL, Chrome and isolated Compose acceptance, append the existing evidence, and prepare exact publication artifacts outside the repository. The owner reserved all Git publication and authorization of S04–S06. The required baseline was feature/s03-arrival-recovery at 9120a219c0917f75f166690d2b094f70dad953cd with tree 0d48d26b483e4316ee3188d71eade9d7309af0f9 and an empty index. [Acceptance and verification](STAGE_SUMMARY.md#official-prompt-23--s03-final-engineering-acceptance)
