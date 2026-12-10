@@ -24,9 +24,11 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class WorkspaceQueries {
-    public record TicketView(long displayNumber, String status, String service, LocalDate date, String counter) { }
+    public record TicketView(long displayNumber, String status, String service, LocalDate date, String counter,
+                             boolean capacityReduced) { }
     public record BookingView(BookingService.Status reservation, String service, LocalDate date, Instant start, Instant end,
-                              Instant early, boolean manage, UUID ticketId, TicketView ticket, boolean lateArrivalWindowOpen, boolean mayReplace) { }
+                              Instant early, boolean manage, UUID ticketId, TicketView ticket, boolean lateArrivalWindowOpen,
+                              boolean mayReplace, boolean capacityReduced) { }
     public record ReceptionBooking(UUID id, UUID sessionId, String serviceCode, String service, LocalDate businessDate,
                                    String status, Instant early, Instant deadline, boolean veryEarly, boolean earlyVerified, boolean mayConvert,
                                    boolean mayAdmitLate) { }
@@ -35,7 +37,8 @@ public class WorkspaceQueries {
     public record Assignment(UUID id, long displayNumber, String service, String status, Instant calledAt,
                              Instant startBefore, Instant startedAt) { }
     public record Dashboard(String policy, List<Counter> counters, Assignment assignment, String lastOutcome,
-                            String lastDispatchReason, boolean mayCall, boolean mayServe) { }
+                            String lastDispatchReason, boolean mayCall, boolean mayServe, boolean mayManageCounter,
+                            boolean mayResolve) { }
     private record DispatchStatus(String outcome, String reason) { }
 
     private final JdbcTemplate jdbc;
@@ -68,7 +71,7 @@ public class WorkspaceQueries {
         boolean mayReplace = manage && booking.status().equals("EXPIRED") && bookings.mayReplace(est, id, now);
         return jdbc.query("""
                 SELECT s.label,o.business_date,i.slot_start,i.slot_end,r.early_at,
-                       COALESCE(o.late_recovery_cutoff_at,o.scheduled_end_at),o.open_at,o.zone
+                       COALESCE(o.late_recovery_cutoff_at,o.scheduled_end_at),o.open_at,o.zone,o.id,s.id
                 FROM reservation r JOIN booking_inventory i ON i.id=r.inventory_id
                 JOIN session_service ss ON ss.id=i.session_service_id JOIN service s ON s.id=ss.service_id
                 JOIN operating_session o ON o.id=ss.session_id WHERE r.est_id=? AND r.id=?
@@ -76,7 +79,8 @@ public class WorkspaceQueries {
                 time(rs,3), time(rs,4), time(rs,5), manage, ticket, ticketDetails,
                 ticket == null && booking.status().equals("EXPIRED") && !now.isBefore(time(rs, 7))
                     && now.isBefore(time(rs, 6)) && now.isBefore(booking.claimDeadline().plus(Recovery.LATE_ADMISSION_LIMIT))
-                    && rs.getObject(2, LocalDate.class).equals(now.atZone(java.time.ZoneId.of(rs.getString(8))).toLocalDate()), mayReplace),
+                    && rs.getObject(2, LocalDate.class).equals(now.atZone(java.time.ZoneId.of(rs.getString(8))).toLocalDate()), mayReplace,
+                inventory.capacityReduced(est.id(), fromBytes(rs.getBytes(9)), fromBytes(rs.getBytes(10)))),
                 bytes(est.id()), bytes(id)).stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
 
@@ -98,14 +102,16 @@ public class WorkspaceQueries {
 
     private TicketView ticketView(UUID est, UUID id) {
         return jdbc.query("""
-                SELECT d.number,IF(t.status='WAITING' AND t.presence='ABSENT','ABSENT',t.status),s.label,o.business_date,c.code
+                SELECT d.number,IF(t.status='WAITING' AND t.presence='ABSENT','ABSENT',t.status),s.label,o.business_date,c.code,
+                       o.id,s.id
                 FROM ticket t JOIN display_issue d ON d.id=t.display_issue_id
                 JOIN session_service ss ON ss.id=t.session_service_id JOIN service s ON s.id=ss.service_id
                 JOIN operating_session o ON o.id=ss.session_id
                 LEFT JOIN assignment a ON a.active_ticket_id=t.id LEFT JOIN counter c ON c.id=a.counter_id
                 WHERE t.est_id=? AND t.id=?
                 """, (rs,n) -> new TicketView(rs.getLong(1), rs.getString(2), rs.getString(3),
-                rs.getObject(4,LocalDate.class), rs.getString(5)), bytes(est), bytes(id))
+                rs.getObject(4,LocalDate.class), rs.getString(5),
+                inventory.capacityReduced(est, fromBytes(rs.getBytes(6)), fromBytes(rs.getBytes(7)))), bytes(est), bytes(id))
                 .stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
 
@@ -175,7 +181,7 @@ public class WorkspaceQueries {
                 """, (rs,n) -> new Counter(fromBytes(rs.getBytes(1)),rs.getString(2),rs.getString(3),rs.getString(4),
                 rs.getString(5)), bytes(est.id()), supervisor, bytes(staffMember.id()));
         String policy = jdbc.queryForObject("SELECT policy FROM establishment WHERE id=?", String.class, bytes(est.id()));
-        if (counterId == null) return new Dashboard(policy,counters,null,null,null,false,false);
+        if (counterId == null) return new Dashboard(policy,counters,null,null,null,false,false,false,supervisor);
         Counter counter = counters.stream().filter(value -> value.id().equals(counterId))
                 .findFirst().orElseThrow(BusinessProblem::forbidden);
         boolean granted = (operator || reception) && staff.mayOperateCounter(staffMember,counterId);
@@ -184,7 +190,7 @@ public class WorkspaceQueries {
                 FROM assignment a JOIN ticket t ON t.id=a.ticket_id JOIN display_issue d ON d.id=t.display_issue_id
                 JOIN session_service ss ON ss.id=t.session_service_id JOIN service s ON s.id=ss.service_id
                 WHERE a.est_id=? AND a.active_counter_id=?
-                """, (rs,n) -> new Assignment(granted ? fromBytes(rs.getBytes(1)) : null,rs.getLong(2),
+                """, (rs,n) -> new Assignment(granted || supervisor ? fromBytes(rs.getBytes(1)) : null,rs.getLong(2),
                 rs.getString(3),rs.getString(4),time(rs,5),time(rs,6),time(rs,7)),bytes(est.id()),bytes(counterId))
                 .stream().findFirst().orElse(null);
         DispatchStatus latest = jdbc.query("""
@@ -194,7 +200,8 @@ public class WorkspaceQueries {
                 ORDER BY (a.active_counter_id IS NOT NULL) DESC,d.decided_at DESC,d.id DESC LIMIT 1
                 """, (rs,n) -> new DispatchStatus(rs.getString(1), rs.getString(2)), bytes(est.id()),bytes(counterId))
                 .stream().findFirst().orElse(new DispatchStatus(null, null));
-        return new Dashboard(policy,List.of(counter),assignment,latest.outcome(),latest.reason(),granted,granted && operator);
+        return new Dashboard(policy,List.of(counter),assignment,latest.outcome(),latest.reason(),granted,granted && operator,
+                supervisor || (granted && operator && !counter.operational().equals("CLOSED")),supervisor);
     }
 
     private WindowInventory.Establishment current(StaffPrincipal principal) {

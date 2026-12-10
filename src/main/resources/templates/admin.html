@@ -1,9 +1,15 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Counter configuration', ~{::main})}">
-<main class="container py-4">
+<main class="container py-4" data-page="admin">
 <h1>Counter configuration</h1>
 <table class="table"><thead><tr><th scope="col">Counter</th><th scope="col">Service</th></tr></thead>
 <tbody><tr th:each="capability : ${capabilities}"><td th:text="${capability.counter}"></td><td th:text="${capability.service}"></td></tr></tbody></table>
+<section class="qn-panel mb-3" aria-labelledby="retention-title">
+  <h2 class="h4" id="retention-title">Retention preview</h2>
+  <button type="button" class="btn btn-outline-primary" id="retention-preview">Preview eligible records</button>
+  <dl class="qn-details mt-3" id="retention-counts"></dl>
+  <p id="retention-feedback" role="status"></p>
+</section>
 <a th:href="@{/staff}">Back to staff workspace</a>
 </main>
 </html>

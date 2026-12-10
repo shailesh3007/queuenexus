@@ -211,6 +211,34 @@ class DispatchPolicyTest {
         assertThat(state.normalize(empty)).isEqualTo(Recovery.State.INITIAL);
     }
 
+    @Test
+    void reopeningKeepsRecoveryGateClosedUntilProtectedOrdinaryDispatch() {
+        var kind = Recovery.Kind.MISSED;
+        var unavailable = new Recovery.Demand(false, Set.of(), Set.of(kind));
+        var restored = new Recovery.Demand(true, Set.of(kind), Set.of(kind));
+        var state = new Recovery.State(2, 0, false, false).ordinary(unavailable);
+        var protectedTicket = candidate(7, WINDOW, -30, null, null, true);
+        var ordinary = candidate(8, WINDOW, -15, null, null, false);
+        var returned = withRecovery(candidate(9, WINDOW, -10, null, null, false), kind);
+        var candidates = List.of(protectedTicket, ordinary, returned);
+        var service = WINDOW.serviceId();
+        var duringClosure = Map.of(service, new Recovery.Service(state, unavailable));
+        assertThat(policy.select(new Input(ARRIVAL_AWARE_FAIR, NOW, false, candidates, duringClosure)).reason())
+                .isEqualTo(NO_ELIGIBLE_CUSTOMER);
+        var reopened = state.normalize(restored);
+        assertThat(reopened).isEqualTo(new Recovery.State(2, 0, false, false));
+        var beforeOrdinary = Map.of(service, new Recovery.Service(reopened, restored));
+        var head = policy.select(new Input(ARRIVAL_AWARE_FAIR, NOW, true, candidates, beforeOrdinary));
+        assertThat(head.ticketId()).isEqualTo(protectedTicket.ticketId());
+        assertThat(head.reason()).isEqualTo(FAIRNESS_PROTECTION);
+        assertThat(head.bypasses()).isEmpty();
+
+        var afterOrdinary = Map.of(service, new Recovery.Service(reopened.ordinary(restored), restored));
+        var next = policy.select(new Input(ARRIVAL_AWARE_FAIR, NOW, true, List.of(ordinary, returned), afterOrdinary));
+        assertThat(next.reason()).isEqualTo(MISSED_TURN_RECOVERY);
+        assertThat(next.recoveryUse().preferential()).isTrue();
+    }
+
     private static Candidate withRecovery(Candidate candidate, Recovery.Kind kind) {
         return new Candidate(candidate.ticketId(), candidate.serviceSession(), candidate.queueSequence(), candidate.age(),
                 candidate.ordinaryEntry(), candidate.waiting(), candidate.present(), candidate.compatible(),

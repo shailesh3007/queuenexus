@@ -1,0 +1,9 @@
+ALTER TABLE offline_observation
+    DROP CHECK offline_observation_chk_2,
+    DROP CHECK offline_observation_chk_3,
+    ADD CONSTRAINT chk_offline_outcome_v13 CHECK (outcome IN (
+        'COMPLETED','WAITING','STARTED','INTERRUPTED','OFFLINE_COMPLETED','OFFLINE_NOT_COMPLETED',
+        'CONFLICT','CONFLICT_CLEARED','VERIFIED_IN_SERVICE','VERIFIED_INTERRUPTION')),
+    ADD CONSTRAINT chk_offline_resolution_v13 CHECK (resolves_id IS NULL OR (
+        resolves_id<>id AND outcome IN ('COMPLETED','WAITING','INTERRUPTED','OFFLINE_COMPLETED',
+            'OFFLINE_NOT_COMPLETED','CONFLICT_CLEARED','VERIFIED_IN_SERVICE','VERIFIED_INTERRUPTION')));

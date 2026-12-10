@@ -41,6 +41,17 @@ class QueueAuthority {
         return new Actor(establishment, current.id(), "STAFF", operator ? "COUNTER_OPERATOR" : "RECEPTIONIST");
     }
 
+    Actor counterMode(UUID establishment, StaffPrincipal principal, UUID counter, boolean supervisorRequired) {
+        StaffPrincipal current = current(establishment, principal);
+        if (role(current, "SUPERVISOR")) {
+            return new Actor(establishment, current.id(), "STAFF", "SUPERVISOR");
+        }
+        if (supervisorRequired || !role(current, "COUNTER_OPERATOR") || !staff.mayOperateCounter(current, counter)) {
+            throw BusinessProblem.forbidden();
+        }
+        return new Actor(establishment, current.id(), "STAFF", "COUNTER_OPERATOR");
+    }
+
     private StaffPrincipal current(UUID establishment, StaffPrincipal principal) {
         if (principal == null || !establishment.equals(principal.establishmentId())) {
             throw BusinessProblem.forbidden();

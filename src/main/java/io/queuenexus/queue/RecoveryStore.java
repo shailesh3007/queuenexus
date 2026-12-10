@@ -29,7 +29,8 @@ class RecoveryStore {
     Map<UUID, Recovery.Service> project(UUID establishment, Instant now) {
         var rows = jdbc.query("""
                 SELECT s.id,EXISTS(SELECT 1 FROM counter_service cs JOIN counter c ON c.id=cs.counter_id
-                    WHERE cs.est_id=s.est_id AND cs.service_id=s.id AND c.operational_state='OPEN'),
+                    WHERE cs.est_id=s.est_id AND cs.service_id=s.id AND c.operational_state='OPEN')
+                    AND NOT EXISTS(SELECT 1 FROM reconciliation_incident i WHERE i.active_est_id=s.est_id),
                     r.missed_progress,r.late_progress,r.gate_open,r.frozen,r.service_id IS NOT NULL
                 FROM service s LEFT JOIN recovery_state r ON r.service_id=s.id
                 WHERE s.est_id=? ORDER BY s.id

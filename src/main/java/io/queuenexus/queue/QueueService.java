@@ -2,6 +2,7 @@ package io.queuenexus.queue;
 
 import io.queuenexus.booking.BookingService;
 import io.queuenexus.booking.QuotaLedger;
+import io.queuenexus.booking.SessionPhase;
 import io.queuenexus.booking.VisitChains;
 import io.queuenexus.identity.StaffPrincipal;
 import io.queuenexus.identity.customer.CredentialDelivery;
@@ -15,6 +16,7 @@ import io.queuenexus.policy.DispatchPolicy.Reason;
 import io.queuenexus.policy.DispatchPolicy.Mode;
 import io.queuenexus.policy.Recovery;
 import io.queuenexus.reliability.CommandRecords;
+import io.queuenexus.reliability.ReconciliationGate;
 import io.queuenexus.reliability.CommandRecords.Actor;
 import io.queuenexus.reliability.CommandRecords.Outcome;
 import io.queuenexus.reliability.CommandTransaction;
@@ -48,34 +50,266 @@ public class QueueService {
     public enum PriorityReason { VERIFIED_ADMINISTRATIVE_PRIORITY, PRIORITY_NO_LONGER_APPLIES, ERRONEOUS_PRIORITY }
     public enum RemedyReason { ERRONEOUS_CHECK_IN }
     public enum ExpectedState { CALLED, IN_SERVICE }
+    public enum CounterMode { OPEN, PAUSED, CLOSED }
+    public enum DisruptionReason {
+        PLANNED_PAUSE, OPERATION_RESTORED, OPERATIONAL_DISRUPTION, ERRONEOUS_ASSIGNMENT,
+        SAME_ATTEMPT_SAFE, ACTUAL_COMPLETION_VERIFIED, NEW_ATTEMPT_SAFE, SERVICE_ABORTED
+    }
+    public enum Resolution { RESUME, COMPLETE, REQUEUE, ABORT }
+    public record CounterStatus(UUID counterId, CounterMode operational, String occupancy) { }
+    public enum SessionReason { SESSION_WORK_RESOLVED, LEFT_BEFORE_SERVICE, SERVICE_UNAVAILABLE }
+    public enum CorrectionKind {
+        ABSENCE_RECORDED_IN_ERROR, MISSED_TURN_RECORDED_IN_ERROR, WRONG_SERVICE,
+        START_RECORDED_IN_ERROR, RECOVERY_WRONGLY_CONSUMED
+    }
+    public record Correction(CorrectionKind reason, boolean verified, UUID assignmentId, UUID destinationSessionId,
+                             String destinationService) { }
+    public record SessionStatus(UUID sessionId, LocalDate businessDate, Instant opensAt, Instant scheduledEndAt,
+                                SessionPhase phase, Instant finalizedAt, int entitlements, int unresolvedTickets,
+                                int activeAssignments, int activeAlternatives, boolean reconciliationHold) { }
 
     private final QueueStore store;
     private final QueueAuthority staff;
     private final CustomerAuthority customer;
     private final CredentialDelivery delivery;
     private final CommandTransaction commands;
+    private final ReconciliationGate gate;
     private final CommandRecords records;
     private final Clock clock;
     private final QuotaLedger quota;
     private final BookingService bookings;
     private final RecoveryStore recoveries;
     private final VisitChains chains;
+    private final SessionStore sessions;
     private final DispatchPolicy policy = new DispatchPolicy();
 
     QueueService(QueueStore store, QueueAuthority staff, CustomerAuthority customer, CredentialDelivery delivery,
                  CommandTransaction commands, CommandRecords records, Clock clock, QuotaLedger quota,
-                 BookingService bookings, RecoveryStore recoveries, VisitChains chains) {
+                 BookingService bookings, RecoveryStore recoveries, VisitChains chains, SessionStore sessions, ReconciliationGate gate) {
         this.store = store;
         this.staff = staff;
         this.customer = customer;
         this.delivery = delivery;
         this.commands = commands;
+        this.gate = gate;
         this.records = records;
         this.clock = clock;
         this.quota = quota;
         this.bookings = bookings;
         this.recoveries = recoveries;
         this.chains = chains;
+        this.sessions = sessions;
+    }
+
+    public List<SessionStatus> sessions(UUID establishment, StaffPrincipal principal, LocalDate date) {
+        staff.supervisor(establishment, principal);
+        Instant now = clock.instant();
+        return sessions.sessions(establishment, date).stream().map(session -> sessionStatus(establishment, session, now)).toList();
+    }
+
+    public List<TicketStatus> unservedCandidates(UUID establishment, StaffPrincipal principal, UUID id) {
+        staff.supervisor(establishment, principal);
+        if (sessions.session(establishment, id).effective(clock.instant()) != SessionPhase.CLOSING) {
+            throw invalidState("Only a closing session can resolve unserved tickets.");
+        }
+        return sessions.unservedCandidates(establishment, id);
+    }
+
+    public void reconcileSessions(UUID establishment) {
+        commands.execute(establishment, now -> {
+            for (var session : sessions.transitions(establishment, now)) {
+                advanceSession(establishment, session, now);
+            }
+            return null;
+        });
+    }
+
+    private void advanceSession(UUID establishment, SessionStore.Session session, Instant now) {
+        var phase = session.effective(now);
+        if (phase.ordinal() > session.recorded().ordinal()) {
+            sessions.changePhase(establishment, session.id(), phase, now);
+            auditSessionClock(establishment, session, phase, now);
+        }
+    }
+
+    private void auditSessionClock(UUID establishment, SessionStore.Session session, SessionPhase phase, Instant now) {
+        var actor = new Actor(establishment, establishment, "SYSTEM", "SYSTEM");
+        var operation = UUID.nameUUIDFromBytes((session.id() + "/" + phase).getBytes(StandardCharsets.UTF_8));
+        records.audit(actor, "SESSION_CLOCK", operation, "SESSION", session.id(), "SCHEDULE_BOUNDARY",
+                Map.of("before", session.recorded(), "after", phase), now);
+    }
+
+    public SessionStatus finalizeSession(UUID establishment, StaffPrincipal principal, UUID id, SessionReason reason, UUID key) {
+        return commands.execute(establishment, now -> {
+            Actor actor = staff.supervisor(establishment, principal);
+            byte[] fingerprint = records.fingerprint(List.of(id, reason));
+            var replay = records.find(actor, "FINALIZE", key);
+            if (replay.isPresent()) return read(replay.get(), fingerprint, SessionStatus.class);
+            gate.requireAvailable(establishment);
+            var session = sessions.session(establishment, id);
+            if (session.effective(now) != SessionPhase.CLOSING || now.isBefore(session.ends())) {
+                throw invalidState("Only a closing session can be finalized.");
+            }
+            if (sessions.guards(establishment, session, now).blocked()) {
+                throw invalidState("Resolve outstanding admission, visits, assignments and holds before finalizing.");
+            }
+            if (reason != SessionReason.SESSION_WORK_RESOLVED) {
+                throw invalidState("Confirm that session work is resolved.");
+            }
+            for (UUID expired : sessions.due(establishment, id, now)) {
+                bookings.expireDue(establishment, expired, now);
+            }
+            sessions.changePhase(establishment, id, SessionPhase.FINALIZED, now);
+            if (session.recorded() != SessionPhase.CLOSING) {
+                auditSessionClock(establishment, session, SessionPhase.CLOSING, now);
+            }
+            var result = sessionStatus(establishment, sessions.session(establishment, id), now);
+            save(actor, "FINALIZE", key, UUID.randomUUID(), "SESSION", id, fingerprint, result, 200, reason.name(),
+                    Map.of("before", SessionPhase.CLOSING, "after", SessionPhase.FINALIZED), now);
+            return result;
+        });
+    }
+
+    public SessionStatus resolveUnserved(UUID establishment, StaffPrincipal principal, UUID id, UUID ticket,
+                                         SessionReason reason, UUID key) {
+        return commands.execute(establishment, now -> {
+            Actor actor = staff.supervisor(establishment, principal);
+            byte[] fingerprint = records.fingerprint(List.of(id, ticket, reason));
+            var replay = records.find(actor, "UNSERVED", key);
+            if (replay.isPresent()) return read(replay.get(), fingerprint, SessionStatus.class);
+            var session = sessions.session(establishment, id);
+            if (session.effective(now) != SessionPhase.CLOSING || reason == SessionReason.SESSION_WORK_RESOLVED) {
+                throw invalidState("Record why a visit in this closing session could not be served.");
+            }
+            var target = store.presenceTarget(establishment, ticket);
+            if (!store.ticketTerms(establishment, ticket).session().equals(id)) throw BusinessProblem.missing();
+            if (target.occupied() || !List.of("WAITING", "SKIPPED").contains(target.ticket().status())) {
+                throw invalidState("Resolve any active assignment before recording an unserved visit.");
+            }
+            store.withdraw(establishment, ticket, now, "EXPIRED");
+            if (target.ticket().reservation() != null) chains.releaseReplacement(establishment, target.ticket().reservation());
+            recoveries.project(establishment, now);
+            advanceSession(establishment, session, now);
+            var result = sessionStatus(establishment, session, now);
+            save(actor, "UNSERVED", key, UUID.randomUUID(), "TICKET", ticket, fingerprint, result, 200, reason.name(),
+                    Map.of("sessionId", id, "before", target.ticket().status(), "after", "EXPIRED"), now);
+            return result;
+        });
+    }
+
+    private SessionStatus sessionStatus(UUID establishment, SessionStore.Session session, Instant now) {
+        var guards = sessions.guards(establishment, session, now);
+        return new SessionStatus(session.id(), session.date(), session.opens(), session.ends(), session.effective(now),
+                session.finalized(), guards.confirmed(), guards.unresolvedTickets(), guards.activeAssignments(),
+                guards.activeAlternatives(), guards.hold() || gate.blocked(establishment));
+    }
+
+    public TicketStatus correct(UUID establishment, StaffPrincipal principal, UUID id, Correction correction, UUID key) {
+        return commands.execute(establishment, now -> {
+            Actor actor = staff.supervisor(establishment, principal);
+            byte[] fingerprint = records.fingerprint(List.of(id, correction));
+            var replay = records.find(actor, "CORRECT", key);
+            if (replay.isPresent()) return read(replay.get(), fingerprint, TicketStatus.class);
+            if (!correction.verified() || correction.reason() == null) {
+                throw invalidState("Verify the physical facts and choose the correction reason.");
+            }
+            boolean serviceChange = correction.reason() == CorrectionKind.WRONG_SERVICE;
+            boolean assignmentProof = switch (correction.reason()) {
+                case MISSED_TURN_RECORDED_IN_ERROR, START_RECORDED_IN_ERROR, RECOVERY_WRONGLY_CONSUMED -> true;
+                default -> false;
+            };
+            if (assignmentProof != (correction.assignmentId() != null)
+                    || serviceChange != (correction.destinationSessionId() != null)
+                    || serviceChange != (correction.destinationService() != null)) {
+                throw invalidState("Supply only the references required for this correction.");
+            }
+            var target = store.presenceTarget(establishment, id);
+            var terms = store.ticketTerms(establishment, id);
+            if (terms.finalized()) throw invalidState("This visit belongs to a finalized session.");
+            var assignment = assignmentProof ? store.assignment(establishment, correction.assignmentId()) : null;
+            if (assignment != null && !id.equals(assignment.ticket())) throw BusinessProblem.missing();
+            var facts = new java.util.HashMap<String, Object>();
+            facts.put("ticketId", id);
+            facts.put("before", target.ticket().status());
+            facts.put("presenceBefore", target.presence());
+            if (assignment != null) facts.put("assignmentId", assignment.id());
+            QueueStore.Ticket result;
+            switch (correction.reason()) {
+                case ABSENCE_RECORDED_IN_ERROR, MISSED_TURN_RECORDED_IN_ERROR -> {
+                    boolean missed = assignment != null;
+                    boolean eligible = missed ? assignment.state().equals("MISSED") && target.ticket().status().equals("SKIPPED")
+                            : target.ticket().status().equals("WAITING") && target.presence().equals("ABSENT");
+                    if (target.occupied() || !eligible) throw invalidState("This presence or missed-turn error is no longer correctable.");
+                    var episode = store.endedEpisode(establishment, id);
+                    if (!store.recordedEpisodeEnd(establishment, missed ? assignment.id() : id,
+                            missed ? "MISS" : "ABSENCE", episode.ended())) {
+                        throw invalidState("The recorded event does not match the ended episode.");
+                    }
+                    facts.put("priorEpisode", episode);
+                    store.restoreEpisode(establishment, id, episode);
+                    result = store.ticket(establishment, id);
+                }
+                case WRONG_SERVICE -> {
+                    gate.requireAvailable(establishment);
+                    requireCorrectableWaiting(target);
+                    if (store.assignedBefore(establishment, id) || target.recovery() != null) {
+                        throw invalidState("A service change here requires a never-assigned visit without active recovery preference.");
+                    }
+                    var destination = store.session(establishment, correction.destinationSessionId(), correction.destinationService());
+                    if (!terms.date().equals(destination.date()) || terms.serviceCode().equals(destination.serviceCode())) {
+                        throw invalidState("Choose another service on the same business date.");
+                    }
+                    requireWalkAdmission(destination, now);
+                    facts.put("previousSessionId", terms.session());
+                    facts.put("previousService", terms.serviceCode());
+                    facts.put("destinationSessionId", destination.session());
+                    facts.put("destinationService", destination.serviceCode());
+                    if (target.ticket().reservation() == null) {
+                        store.correctWalkIn(establishment, id, destination, now);
+                        result = store.ticket(establishment, id);
+                    } else {
+                        var reservation = store.reservation(establishment, target.ticket().reservation());
+                        if (!reservation.status().equals("CLAIMED")) throw invalidState("Resolve the claimed visit first.");
+                        store.lockReservation(establishment, reservation.id());
+                        store.withdraw(establishment, id, now);
+                        chains.releaseReplacement(establishment, reservation.id());
+                        result = store.admit(establishment, destination, now);
+                        store.linkCorrection(establishment, reservation.id(), result.id());
+                        facts.put("withdrawnReservationId", reservation.id());
+                        facts.put("alternativeTicketId", result.id());
+                    }
+                }
+                case START_RECORDED_IN_ERROR -> {
+                    requireAssignmentState(assignment, "INTERRUPTED");
+                    if (!target.occupied() || !target.presence().equals("PRESENT")) {
+                        throw invalidState("The held visit must be present and available to requeue.");
+                    }
+                    facts.put("invalidRecordedStart", assignment.started());
+                    store.moveAssignment(assignment, "RELEASED", "WAITING", now);
+                    result = store.ticket(establishment, id);
+                }
+                case RECOVERY_WRONGLY_CONSUMED -> {
+                    requireCorrectableWaiting(target);
+                    var kind = store.releasedRecovery(establishment, assignment);
+                    store.restoreRecovery(establishment, id, kind);
+                    facts.put("restoredRecovery", kind);
+                    result = store.ticket(establishment, id);
+                }
+                default -> throw new IllegalStateException("Unsupported correction.");
+            }
+            recoveries.project(establishment, now);
+            facts.put("after", result.status());
+            var receipt = status(result);
+            save(actor, "CORRECT", key, UUID.randomUUID(), assignment == null ? "TICKET" : "ASSIGNMENT",
+                    assignment == null ? id : assignment.id(), fingerprint, receipt, 200, correction.reason().name(), facts, now);
+            return receipt;
+        });
+    }
+
+    private static void requireCorrectableWaiting(QueueStore.PresenceTarget target) {
+        if (target.occupied() || !target.ticket().status().equals("WAITING") || !target.presence().equals("PRESENT")) {
+            throw invalidState("The ticket must be present, waiting and unassigned.");
+        }
     }
 
     public TicketReceipt claim(UUID establishment, StaffPrincipal principal, UUID reservationId, Admission input, UUID key) {
@@ -87,6 +321,7 @@ public class QueueService {
             if (replay.isPresent()) {
                 return new TicketReceipt(read(replay.get(), fingerprint, TicketStatus.class), null);
             }
+            gate.requireAvailable(establishment);
             var reservation = store.reservation(establishment, reservationId);
             requireMatch(reservation.terms(), input);
             if (reservation.status().equals("CLAIMED") || reservation.status().equals("FULFILLED")) {
@@ -96,7 +331,7 @@ public class QueueService {
                     && !now.isBefore(reservation.deadline()))) {
                 throw BusinessProblem.conflict("RESERVATION_EXPIRED", "The reservation admission window has ended.");
             }
-            if (!reservation.status().equals("CONFIRMED") || now.isBefore(reservation.early())) {
+            if (reservation.terms().finalized() || !reservation.status().equals("CONFIRMED") || now.isBefore(reservation.early())) {
                 throw invalidState("This booking cannot be checked in now.");
             }
             var admitted = store.claim(establishment, reservation, false, now);
@@ -120,6 +355,7 @@ public class QueueService {
             if (replay.isPresent()) {
                 return replayTicket(establishment, replay.get(), fingerprint, now);
             }
+            gate.requireAvailable(establishment);
             var terms = store.session(establishment, input.sessionId(), input.serviceCode());
             requireMatch(terms, input);
             requireWalkAdmission(terms, now);
@@ -142,6 +378,7 @@ public class QueueService {
             if (replay.isPresent()) {
                 return read(replay.get(), fingerprint, EarlyVerification.class);
             }
+            gate.requireAvailable(establishment);
             var reservation = requireVeryEarly(establishment, id, input, now);
             if (reservation.verification() != null) {
                 throw invalidState("This arrival is already verified.");
@@ -170,6 +407,7 @@ public class QueueService {
             if (replay.isPresent()) {
                 return replayTicket(establishment, replay.get(), fingerprint, now);
             }
+            gate.requireAvailable(establishment);
             var reservation = store.reservation(establishment, id);
             if (!reservation.status().equals("CONFIRMED") || !now.isBefore(reservation.early())) {
                 throw invalidState("Only an unclaimed reservation before its admission window can be converted.");
@@ -228,6 +466,7 @@ public class QueueService {
             if (replay.isPresent()) {
                 return read(replay.get(), fingerprint, CallResult.class);
             }
+            gate.requireAvailable(establishment);
             var counter = store.counter(establishment, counterId);
             requireAvailable(counter);
             Mode mode = store.policy(establishment);
@@ -264,6 +503,7 @@ public class QueueService {
             if (replay.isPresent()) {
                 return new TicketReceipt(read(replay.get(), fingerprint, TicketStatus.class), null);
             }
+            gate.requireAvailable(establishment);
 
             var reservation = store.reservation(establishment, id);
             requireMatch(reservation.terms(), input);
@@ -271,10 +511,9 @@ public class QueueService {
             boolean expired = reservation.status().equals("EXPIRED")
                     || (reservation.status().equals("CONFIRMED") && elapsed);
             if (!expired || !elapsed || !now.isBefore(reservation.deadline().plus(Recovery.LATE_ADMISSION_LIMIT))
-                    || !now.isBefore(reservation.terms().lateCutoff())) {
+                    || !reservation.terms().admitsLate(now) || !store.staffed(reservation.terms(), now)) {
                 throw invalidState("This reservation is outside its late-recovery admission window.");
             }
-            requireWalkAdmission(reservation.terms(), now);
             // Resolve expired alternatives before checking the durable chain latch.
             bookings.reconcileChainExpiry(establishment, reservation.chain(), null, now);
             store.lockReservation(establishment, id);
@@ -332,6 +571,7 @@ public class QueueService {
             if (replay.isPresent()) {
                 return read(replay.get(), fingerprint, TicketStatus.class);
             }
+            gate.requireAvailable(establishment);
             var target = store.presenceTarget(establishment, id);
             String state = target.ticket().status();
             if (target.occupied() || !(state.equals("WAITING") || state.equals("SKIPPED"))) {
@@ -370,6 +610,7 @@ public class QueueService {
             if (replay.isPresent()) {
                 return read(replay.get(), fingerprint, TicketStatus.class);
             }
+            gate.requireAvailable(establishment);
             var target = store.presenceTarget(establishment, id);
             boolean missed = target.ticket().status().equals("SKIPPED") && target.hadMiss();
             boolean waiting = target.ticket().status().equals("WAITING");
@@ -428,6 +669,7 @@ public class QueueService {
             if (replay.isPresent()) {
                 return read(replay.get(), fingerprint, CallResult.class);
             }
+            gate.requireAvailable(establishment);
             var counter = store.counter(establishment, counterId);
             requireAvailable(counter);
             UUID operation = UUID.randomUUID();
@@ -451,6 +693,7 @@ public class QueueService {
             if (replay.isPresent()) {
                 return read(replay.get(), fingerprint, CoordinatedOutcome.class).calls();
             }
+            gate.requireAvailable(establishment);
             var counters = canonical.stream().map(id -> store.counter(establishment, id))
                     .sorted(Comparator.comparingInt(QueueStore.Counter::flexibility)
                             .thenComparing(QueueStore.Counter::code))
@@ -549,6 +792,180 @@ public class QueueService {
         return transition(establishment, principal, assignment, expected, key, false);
     }
 
+    public CounterStatus counterMode(UUID establishment, StaffPrincipal principal, UUID id, CounterMode expected,
+                                     CounterMode target, DisruptionReason reason, UUID key) {
+        return commands.execute(establishment, now -> {
+            Actor actor = staff.counterMode(establishment, principal, id,
+                    target == CounterMode.CLOSED || expected == CounterMode.CLOSED);
+            byte[] fingerprint = records.fingerprint(java.util.Arrays.asList(id, expected, target, reason));
+            var replay = records.find(actor, "COUNTER_MODE", key);
+            if (replay.isPresent()) {
+                return read(replay.get(), fingerprint, CounterStatus.class);
+            }
+            if (expected == null || target == null || expected == target || reason != switch (target) {
+                case OPEN -> DisruptionReason.OPERATION_RESTORED;
+                case PAUSED -> DisruptionReason.PLANNED_PAUSE;
+                case CLOSED -> DisruptionReason.OPERATIONAL_DISRUPTION;
+            }) {
+                throw invalidState("Choose a valid counter transition and reason.");
+            }
+            var counter = store.counter(establishment, id);
+            if (!counter.state().equals(expected.name()) || (expected == CounterMode.CLOSED && target != CounterMode.OPEN)) {
+                throw invalidState("The counter changed or requires an explicit restore.");
+            }
+            var active = store.activeAssignment(establishment, id);
+            String occupancy = active == null ? "IDLE" : active.state();
+            UUID operation = UUID.randomUUID();
+            store.counterState(establishment, id, target.name());
+            String assignmentAction = target == CounterMode.CLOSED ? switch (occupancy) {
+                case "CALLED" -> "RELEASE";
+                case "IN_SERVICE" -> "INTERRUPT";
+                default -> null;
+            } : null;
+            boolean released = "RELEASE".equals(assignmentAction);
+            String assignmentAfter = released ? "RELEASED" : "INTERRUPTED";
+            String ticketAfter = released ? "WAITING" : "INTERRUPTED";
+            if (assignmentAction != null) {
+                store.moveAssignment(active, assignmentAfter, ticketAfter, released ? now : null);
+                occupancy = released ? "IDLE" : "INTERRUPTED";
+            }
+            recoveries.project(establishment, now);
+            if (assignmentAction != null) {
+                records.audit(actor, assignmentAction, operation, "ASSIGNMENT", active.id(), reason.name(),
+                        transitionFacts(active, assignmentAfter, ticketAfter), now);
+            }
+            var result = new CounterStatus(id, target, occupancy);
+            save(actor, "COUNTER_MODE", key, operation, "COUNTER", id, fingerprint, result, 200, reason.name(),
+                    Map.of("before", expected, "after", target, "occupancy", occupancy), now);
+            return result;
+        });
+    }
+
+    public AssignmentStatus interrupt(UUID establishment, StaffPrincipal principal, UUID id,
+                                      DisruptionReason reason, UUID key) {
+        return operationalAssignment(establishment, principal, id, "INTERRUPT", reason, null, false, null, key);
+    }
+
+    public AssignmentStatus release(UUID establishment, StaffPrincipal principal, UUID id,
+                                    DisruptionReason reason, UUID key) {
+        return operationalAssignment(establishment, principal, id, "RELEASE", reason, null, false, null, key);
+    }
+
+    public AssignmentStatus resolve(UUID establishment, StaffPrincipal principal, UUID id, Resolution resolution,
+                                    DisruptionReason reason, boolean verified, Instant actualCompletion, UUID key) {
+        if (resolution == null) {
+            throw invalidState("Choose an interruption resolution.");
+        }
+        return operationalAssignment(establishment, principal, id, "RESOLVE", reason, resolution, verified,
+                actualCompletion, key);
+    }
+
+    private AssignmentStatus operationalAssignment(UUID establishment, StaffPrincipal principal, UUID id, String operation,
+            DisruptionReason reason, Resolution resolution, boolean verified, Instant actualCompletion, UUID key) {
+        return commands.execute(establishment, now -> {
+            boolean operatorReport = operation.equals("INTERRUPT");
+            Actor supervisor = operatorReport ? null : staff.supervisor(establishment, principal);
+            QueueStore.Assignment assignment;
+            try {
+                assignment = store.assignment(establishment, id);
+            } catch (BusinessProblem problem) {
+                if (operatorReport && problem.status() == 404) {
+                    throw BusinessProblem.forbidden();
+                }
+                throw problem;
+            }
+            Actor actor = operatorReport ? staff.counter(establishment, principal, assignment.counter(), true) : supervisor;
+            var fingerprint = records.fingerprint(java.util.Arrays.asList(id, reason, resolution, verified, actualCompletion));
+            var replay = records.find(actor, operation, key);
+            if (replay.isPresent()) {
+                return read(replay.get(), fingerprint, AssignmentStatus.class);
+            }
+            var counter = store.counter(establishment, assignment.counter());
+            UUID outcome = UUID.randomUUID();
+            var facts = new java.util.HashMap<String, Object>();
+            boolean pauseForDisruption = counter.state().equals("OPEN") && reason == DisruptionReason.OPERATIONAL_DISRUPTION
+                    && (operation.equals("INTERRUPT") || operation.equals("RELEASE"));
+            if (pauseForDisruption) {
+                store.counterState(establishment, counter.id(), "PAUSED");
+            }
+            switch (operation) {
+                case "INTERRUPT" -> {
+                    requireAssignmentState(assignment, "IN_SERVICE");
+                    if (reason != DisruptionReason.OPERATIONAL_DISRUPTION) throw invalidState("Record an operational disruption.");
+                    store.moveAssignment(assignment, "INTERRUPTED", "INTERRUPTED", null);
+                }
+                case "RELEASE" -> {
+                    requireAssignmentState(assignment, "CALLED");
+                    if (reason != DisruptionReason.OPERATIONAL_DISRUPTION && reason != DisruptionReason.ERRONEOUS_ASSIGNMENT) {
+                        throw invalidState("Record the reason for the controlled release.");
+                    }
+                    store.moveAssignment(assignment, "RELEASED", "WAITING", now);
+                }
+                case "RESOLVE" -> {
+                    requireAssignmentState(assignment, "INTERRUPTED");
+                    resolveInterrupted(establishment, assignment, counter, resolution, reason, verified, actualCompletion, now);
+                    facts.put("resolution", resolution);
+                    if (resolution == Resolution.COMPLETE) {
+                        facts.put("actualCompletion", actualCompletion == null ? now : actualCompletion);
+                    }
+                }
+                default -> throw new IllegalStateException("Unsupported operational assignment command");
+            }
+            recoveries.project(establishment, now);
+            if (pauseForDisruption) {
+                records.audit(actor, "COUNTER_MODE", outcome, "COUNTER", counter.id(), reason.name(),
+                        Map.of("before", "OPEN", "after", "PAUSED", "assignmentId", id), now);
+            }
+            var after = store.assignment(establishment, id);
+            facts.putAll(transitionFacts(assignment, after.state(), after.ticketState()));
+            var result = project(after);
+            save(actor, operation, key, outcome, "ASSIGNMENT", id, fingerprint, result, 200, reason.name(), facts, now);
+            return result;
+        });
+    }
+
+    private void resolveInterrupted(UUID establishment, QueueStore.Assignment assignment, QueueStore.Counter counter,
+            Resolution resolution, DisruptionReason reason, boolean verified, Instant actualCompletion, Instant now) {
+        if (!verified || reason != switch (resolution) {
+            case RESUME -> DisruptionReason.SAME_ATTEMPT_SAFE;
+            case COMPLETE -> DisruptionReason.ACTUAL_COMPLETION_VERIFIED;
+            case REQUEUE -> DisruptionReason.NEW_ATTEMPT_SAFE;
+            case ABORT -> DisruptionReason.SERVICE_ABORTED;
+        } || (resolution != Resolution.COMPLETE && actualCompletion != null)) {
+            throw invalidState("Confirm the physical facts and give the reason for the resolution.");
+        }
+        switch (resolution) {
+            case RESUME -> {
+                gate.requireAvailable(establishment);
+                if (!counter.state().equals("OPEN") || !assignment.presence().equals("PRESENT")) {
+                    throw invalidState("Restore the counter and verify presence before resuming.");
+                }
+                store.moveAssignment(assignment, "IN_SERVICE", "IN_SERVICE", null);
+            }
+            case COMPLETE -> {
+                Instant completed = actualCompletion == null ? now : actualCompletion;
+                if (completed.isBefore(assignment.started()) || completed.isAfter(now)) {
+                    throw invalidState("The verified completion must be between the original start and the present.");
+                }
+                store.finish(assignment, now, true, completed);
+            }
+            case REQUEUE -> {
+                if (!assignment.presence().equals("PRESENT")) throw invalidState("Verify presence before requeueing.");
+                store.moveAssignment(assignment, "RELEASED", "WAITING", now);
+            }
+            case ABORT -> store.abort(assignment, now);
+        }
+        if (assignment.reservation() != null && (resolution == Resolution.COMPLETE || resolution == Resolution.ABORT)) {
+            chains.releaseReplacement(establishment, assignment.reservation());
+        }
+    }
+
+    private static void requireAssignmentState(QueueStore.Assignment assignment, String expected) {
+        if (!expected.equals(assignment.state()) || !expected.equals(assignment.ticketState())) {
+            throw invalidState("The assignment is not in the required state.");
+        }
+    }
+
     public AssignmentStatus complete(UUID establishment, StaffPrincipal principal, UUID assignment,
                                      ExpectedState expected, UUID key) {
         return transition(establishment, principal, assignment, expected, key, true);
@@ -565,6 +982,7 @@ public class QueueService {
             if (replay.isPresent()) {
                 return read(replay.get(), fingerprint, AssignmentStatus.class);
             }
+            gate.requireAvailable(establishment);
             String required = completed ? "IN_SERVICE" : "CALLED";
             if (!required.equals(expected.name()) || !required.equals(assignment.state())
                     || !required.equals(assignment.ticketState())) {
@@ -594,6 +1012,7 @@ public class QueueService {
 
     public void reconcile(UUID establishment, UUID id) {
         commands.execute(establishment, now -> {
+            if (gate.blocked(establishment)) return null;
             var assignment = store.assignment(establishment, id);
             if (!assignment.state().equals("CALLED") || !assignment.ticketState().equals("CALLED")
                     || now.isBefore(assignment.deadline())
@@ -661,8 +1080,11 @@ public class QueueService {
     }
 
     private static Map<String, ?> transitionFacts(QueueStore.Assignment assignment, String state, String ticketState) {
-        return Map.of("counterId", assignment.counter(), "assignmentId", assignment.id(), "ticketId", assignment.ticket(),
-                "before", assignment.state(), "after", state, "ticketBefore", assignment.ticketState(), "ticketAfter", ticketState);
+        var facts = new java.util.HashMap<String, Object>(Map.of(
+                "counterId", assignment.counter(), "assignmentId", assignment.id(), "ticketId", assignment.ticket(),
+                "before", assignment.state(), "after", state, "ticketBefore", assignment.ticketState(), "ticketAfter", ticketState));
+        if (assignment.started() != null) facts.put("startedAt", assignment.started());
+        return facts;
     }
 
     private static TicketStatus status(QueueStore.Ticket ticket) {

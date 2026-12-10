@@ -31,7 +31,8 @@ public class WindowInventory {
     }
 
     public record CatalogService(String code, String label) { }
-    public record Session(UUID id, LocalDate date, Instant opensAt, Instant scheduledEndAt, String mode) { }
+    public record Session(UUID id, LocalDate date, Instant opensAt, Instant scheduledEndAt, String mode,
+                          boolean capacityReduced) { }
     public record Option(UUID inventoryId, Instant start, Instant end, Instant cutoff, Instant deadline) { }
     public record Window(UUID id, UUID session, UUID service, String serviceCode, LocalDate date, Instant start,
                          Instant end, Instant cutoff, Instant deadline, int cap, int used, int duration,
@@ -44,12 +45,19 @@ public class WindowInventory {
             SELECT i.id,os.id,s.id,s.code,os.business_date,i.slot_start,i.slot_end,
                    IF(ss.mode='SEQUENCE_BASED',COALESCE(ss.sequence_booking_cutoff,os.open_at-INTERVAL 10 MINUTE),i.booking_cutoff),
                    IF(ss.mode='SEQUENCE_BASED',COALESCE(ss.sequence_admission_cutoff,os.scheduled_end_at-INTERVAL 15 MINUTE),i.claim_deadline),
-                   i.unit_cap,i.used_units,ss.duration_minutes,s.enabled,i.suspended,
+                   i.unit_cap,i.used_units,ss.duration_minutes,s.enabled,(i.suspended OR os.phase IN ('CLOSING','FINALIZED')),
                    os.open_at,os.scheduled_end_at,os.grace_support_until,os.reservation_percent,ss.mode
             FROM booking_inventory i JOIN session_service ss ON ss.id=i.session_service_id
               JOIN operating_session os ON os.id=ss.session_id JOIN service s ON s.id=ss.service_id
             WHERE os.est_id=? AND s.est_id=os.est_id
               AND (ss.mode='TIME_WINDOW_BASED' OR (i.slot_start=os.open_at AND i.slot_end=os.scheduled_end_at))
+            """;
+
+    private static final String CAPACITY_REDUCED = """
+            EXISTS(SELECT 1 FROM staffed_interval si JOIN counter c ON c.id=si.counter_id
+                JOIN counter_service cs ON cs.counter_id=c.id AND cs.est_id=c.est_id
+                WHERE si.session_id=os.id AND c.est_id=os.est_id AND cs.service_id=s.id
+                  AND c.operational_state<>'OPEN')
             """;
 
     private final JdbcTemplate jdbc;
@@ -84,15 +92,24 @@ public class WindowInventory {
             throw BusinessProblem.missing();
         }
         return jdbc.query("""
-                SELECT os.id,os.business_date,os.open_at,os.scheduled_end_at,ss.mode
+                SELECT os.id,os.business_date,os.open_at,os.scheduled_end_at,ss.mode,
+                """ + CAPACITY_REDUCED + """
                 FROM operating_session os JOIN session_service ss ON ss.session_id=os.id
                 JOIN service s ON s.id=ss.service_id AND s.est_id=os.est_id
                 WHERE os.est_id=? AND os.business_date=? AND s.code=? AND s.enabled
-                  AND os.scheduled_end_at>?
+                  AND os.phase NOT IN ('CLOSING','FINALIZED') AND os.scheduled_end_at>?
                 ORDER BY os.open_at
                 """, (rs,row) -> new Session(fromBytes(rs.getBytes(1)), rs.getObject(2, LocalDate.class),
-                rs.getTimestamp(3).toInstant(), rs.getTimestamp(4).toInstant(), rs.getString(5)),
+                rs.getTimestamp(3).toInstant(), rs.getTimestamp(4).toInstant(), rs.getString(5), rs.getBoolean(6)),
                 bytes(est.id()), date, service, Timestamp.from(now));
+    }
+
+    public boolean capacityReduced(UUID establishment, UUID session, UUID service) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT " + CAPACITY_REDUCED + """
+                FROM operating_session os JOIN session_service ss ON ss.session_id=os.id
+                JOIN service s ON s.id=ss.service_id AND s.est_id=os.est_id
+                WHERE os.est_id=? AND os.id=? AND s.id=?
+                """, Boolean.class, bytes(establishment), bytes(session), bytes(service)));
     }
 
     public List<Option> availability(Establishment est, UUID session, String service, LocalDate date, Instant now) {
@@ -152,7 +169,8 @@ public class WindowInventory {
     }
 
     private static boolean open(Window window, Instant now) {
-        return window.enabled() && !window.suspended() && now.isBefore(window.cutoff())
+        return window.enabled() && !window.suspended() && now.isBefore(window.scheduledEnd())
+                && now.isBefore(window.cutoff())
                 && !window.start().isBefore(window.opensAt()) && !window.end().isAfter(window.scheduledEnd())
                 && !window.deadline().isAfter(window.graceUntil())
                 && (window.mode() == BookingMode.TIME_WINDOW_BASED

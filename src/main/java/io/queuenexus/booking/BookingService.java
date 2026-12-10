@@ -13,6 +13,7 @@ import io.queuenexus.identity.customer.CredentialDelivery.Credentials;
 import io.queuenexus.identity.customer.CustomerAuthority;
 import io.queuenexus.identity.customer.CustomerAuthority.Scope;
 import io.queuenexus.reliability.CommandRecords;
+import io.queuenexus.reliability.ReconciliationGate;
 import io.queuenexus.reliability.CommandRecords.Actor;
 import io.queuenexus.reliability.CommandRecords.Outcome;
 import io.queuenexus.reliability.CommandTransaction;
@@ -70,6 +71,7 @@ public class BookingService {
     private final StaffDirectory staff;
     private final CommandRecords records;
     private final CommandTransaction commands;
+    private final ReconciliationGate gate;
     private final int activeLimit;
     private final Clock clock;
     private final SequenceAllocator sequences;
@@ -79,7 +81,7 @@ public class BookingService {
 
     public BookingService(JdbcTemplate jdbc, WindowInventory inventory, CustomerAuthority authority,
             CredentialDelivery delivery, StaffDirectory staff, CommandRecords records, CommandTransaction commands, Clock clock,
-            SequenceAllocator sequences, DisplayIssues displays, QuotaLedger quota, VisitChains chains,
+            SequenceAllocator sequences, DisplayIssues displays, QuotaLedger quota, VisitChains chains, ReconciliationGate gate,
             @Value("${queuenexus.booking.active-context-limit:3}") int activeLimit) {
         if (activeLimit < 1) {
             throw new IllegalArgumentException("Active booking limit must be positive");
@@ -91,6 +93,7 @@ public class BookingService {
         this.staff = staff;
         this.records = records;
         this.commands = commands;
+        this.gate = gate;
         this.activeLimit = activeLimit;
         this.clock = clock;
         this.sequences = sequences;
@@ -129,6 +132,7 @@ public class BookingService {
             }
             return replay(actor, outcome, fingerprint, now);
         }
+        gate.requireAvailable(est.id());
         Window window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
         if (!window.date().equals(selection.date())) {
             throw BusinessProblem.missing();
@@ -206,6 +210,7 @@ public class BookingService {
                 authority.authorize(actor.id(), existing.get().target(), Scope.MANAGE, now);
                 return replay(actor, existing.get(), fingerprint, now);
             }
+            gate.requireAvailable(est.id());
             var source = chains.member(est.id(), id);
             if (!reservation(est.id(), id, false).expired(now)) {
                 throw VisitChains.unavailable();
@@ -235,6 +240,7 @@ public class BookingService {
             if (replay.isPresent()) {
                 return replay(actor, replay.get(), fingerprint, now).booking();
             }
+            gate.requireAvailable(est.id());
             if (!reservation(est.id(), id, false).expired(now)) {
                 throw VisitChains.unavailable();
             }
@@ -300,6 +306,7 @@ public class BookingService {
                 authority.authorize(actor.id(), existing.get().target(), Scope.MANAGE, now);
                 return replay(actor, existing.get(), fingerprint, now);
             }
+            gate.requireAvailable(est.id());
             if (!credential.equals(expected)) {
                 throw BusinessProblem.conflict("CREDENTIAL_VERSION_CONFLICT", "The credential has changed.");
             }
@@ -314,7 +321,7 @@ public class BookingService {
 
     public void reconcile(Establishment est, UUID id) {
         commands.execute(est.id(), now -> {
-            expireDue(est.id(), id, now);
+            if (!gate.blocked(est.id())) expireDue(est.id(), id, now);
             return null;
         });
     }
@@ -339,6 +346,7 @@ public class BookingService {
             }
             return replay(actor, existing.get(), fingerprint, now);
         }
+        if (operation.equals("CANCEL")) gate.requireAvailable(actor.establishment());
         Reservation snapshot = reservation(actor.establishment(), id, false);
         quota.lock(snapshot.inventory());
         Reservation current = reservation(actor.establishment(), id, true);

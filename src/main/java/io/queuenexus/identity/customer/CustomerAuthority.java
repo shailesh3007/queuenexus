@@ -15,6 +15,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -30,7 +31,19 @@ public class CustomerAuthority {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final JdbcTemplate jdbc;
 
-    public CustomerAuthority(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    private final Duration trackingRetention;
+
+    public CustomerAuthority(JdbcTemplate jdbc, @Value("${queuenexus.retention.tracking:7d}") Duration trackingRetention) {
+        this.jdbc = jdbc;
+        if (trackingRetention.isZero() || trackingRetention.isNegative()) {
+            throw new IllegalArgumentException("Tracking retention must be positive");
+        }
+        this.trackingRetention = trackingRetention;
+    }
+
+    private Timestamp trackingCutoff(Instant now) {
+        return Timestamp.from(now.minus(trackingRetention));
+    }
 
     public Context establish(UUID establishment, String cookie, Instant now) {
         Optional<Context> context = find(establishment, cookie, now);
@@ -93,11 +106,11 @@ public class CustomerAuthority {
                 LEFT JOIN reservation r ON r.id=c.reservation_id LEFT JOIN ticket t ON t.id=c.ticket_id
                 WHERE COALESCE(r.est_id,t.est_id)=? AND c.secret_digest=? AND c.authority=? AND c.revoked_at IS NULL
                   AND ((r.id IS NOT NULL AND (r.status='CLAIMED'
-                    OR DATE_ADD(COALESCE(r.terminal_at,r.claim_deadline), INTERVAL 7 DAY)>?))
-                    OR (t.id IS NOT NULL AND (t.terminal_at IS NULL OR DATE_ADD(t.terminal_at, INTERVAL 7 DAY)>?)))
+                    OR COALESCE(r.terminal_at,r.claim_deadline)>?))
+                    OR (t.id IS NOT NULL AND (t.terminal_at IS NULL OR t.terminal_at>?)))
                 """, (rs,row) -> new Match(fromBytes(rs.getBytes(1)), optionalId(rs.getBytes(2)), optionalId(rs.getBytes(3))),
                 bytes(establishment), hash, scope.name(),
-                Timestamp.from(now), Timestamp.from(now)).stream().findFirst().orElseThrow(BusinessProblem::missing);
+                trackingCutoff(now), trackingCutoff(now)).stream().findFirst().orElseThrow(BusinessProblem::missing);
         bind(context, match.credential(), now);
         return new Access(scope, match.booking(), match.ticket());
     }
@@ -118,8 +131,8 @@ public class CustomerAuthority {
                     JOIN reservation r ON r.id=c.reservation_id
                     WHERE g.context_id=? AND c.reservation_id=? AND c.revoked_at IS NULL
                       AND (c.authority=? OR c.authority='MANAGE')
-                      AND (r.status='CLAIMED' OR DATE_ADD(COALESCE(r.terminal_at,r.claim_deadline), INTERVAL 7 DAY)>?))
-                """, Boolean.class, bytes(context), bytes(reservation), scope.name(), Timestamp.from(now)));
+                      AND (r.status='CLAIMED' OR COALESCE(r.terminal_at,r.claim_deadline)>?))
+                """, Boolean.class, bytes(context), bytes(reservation), scope.name(), trackingCutoff(now)));
         if (!granted) {
             throw BusinessProblem.missing();
         }
@@ -143,8 +156,8 @@ public class CustomerAuthority {
         if (!Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM context_grant g JOIN customer_credential c ON c.id=g.credential_id
                     JOIN ticket t ON t.id=c.ticket_id WHERE g.context_id=? AND t.id=?
-                    AND c.revoked_at IS NULL AND (t.terminal_at IS NULL OR DATE_ADD(t.terminal_at, INTERVAL 7 DAY)>?))
-                """, Boolean.class, bytes(context), bytes(ticket), Timestamp.from(now)))) {
+                    AND c.revoked_at IS NULL AND (t.terminal_at IS NULL OR t.terminal_at>?))
+                """, Boolean.class, bytes(context), bytes(ticket), trackingCutoff(now)))) {
             throw BusinessProblem.missing();
         }
     }
@@ -153,8 +166,8 @@ public class CustomerAuthority {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM customer_credential c JOIN ticket t ON t.id=c.ticket_id
                     WHERE c.id=? AND t.id=? AND c.authority=? AND c.revoked_at IS NULL
-                    AND (t.terminal_at IS NULL OR DATE_ADD(t.terminal_at, INTERVAL 7 DAY)>?))
-                """, Boolean.class, bytes(grant.credentialId()), bytes(ticket), grant.scope(), Timestamp.from(now)));
+                    AND (t.terminal_at IS NULL OR t.terminal_at>?))
+                """, Boolean.class, bytes(grant.credentialId()), bytes(ticket), grant.scope(), trackingCutoff(now)));
     }
 
     public UUID target(UUID establishment, UUID credential) {
@@ -169,8 +182,8 @@ public class CustomerAuthority {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM customer_credential c JOIN reservation r ON r.id=c.reservation_id
                     WHERE c.id=? AND c.reservation_id=? AND c.authority=? AND c.revoked_at IS NULL
-                      AND (r.status='CLAIMED' OR DATE_ADD(COALESCE(r.terminal_at,r.claim_deadline), INTERVAL 7 DAY)>?))
-                """, Boolean.class, bytes(grant.credentialId()), bytes(reservation), grant.scope(), Timestamp.from(now)));
+                      AND (r.status='CLAIMED' OR COALESCE(r.terminal_at,r.claim_deadline)>?))
+                """, Boolean.class, bytes(grant.credentialId()), bytes(reservation), grant.scope(), trackingCutoff(now)));
     }
 
     public void revoke(UUID reservation, UUID credential, Scope scope, Instant now) {

@@ -10,8 +10,30 @@
       <button type="button" class="btn btn-outline-primary" id="early-call" hidden>Call verified early arrival</button>
       <button type="button" class="btn btn-primary" id="start" hidden>Start service</button>
       <button type="button" class="btn btn-primary" id="complete" hidden>Complete service</button>
+      <button type="button" class="btn btn-outline-secondary" id="pause" hidden>Pause new calls</button>
+      <button type="button" class="btn btn-outline-primary" id="restore" hidden>Restore counter</button>
+      <button type="button" class="btn btn-outline-danger" id="close" hidden>Close due to disruption</button>
+      <button type="button" class="btn btn-outline-danger" id="interrupt" hidden>Report service interruption</button>
+      <button type="button" class="btn btn-outline-secondary" id="release" hidden>Release erroneous call</button>
       <button type="button" class="btn btn-outline-secondary" id="refresh">Refresh counter</button>
     </div>
+    <form id="resolve-interruption" class="mt-3" hidden>
+      <label for="interruption-resolution" class="form-label">Resolve interrupted service</label>
+      <select id="interruption-resolution" class="form-select" required>
+        <option value="">Select an action</option>
+        <option value="RESUME">Resume the same attempt</option>
+        <option value="COMPLETE">Confirm service completed</option>
+        <option value="REQUEUE">Requeue for a new attempt</option>
+        <option value="ABORT">Abort service</option>
+      </select>
+      <div class="mt-2" id="observed-completion-field" hidden>
+        <label class="form-label" for="observed-completion">Observed completion time (optional, device local time)</label>
+        <input class="form-control" type="datetime-local" id="observed-completion" step="1">
+      </div>
+      <label class="d-block my-2"><input id="interruption-verified" type="checkbox" required>
+        I verified what happened and that this action is appropriate.</label>
+      <button type="submit" class="btn btn-primary" id="resolve-submit">Record resolution</button>
+    </form>
     <p th:replace="~{journey-parts :: feedback}"></p>
   </section>
 </main></html>

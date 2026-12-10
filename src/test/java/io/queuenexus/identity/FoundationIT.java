@@ -72,6 +72,8 @@ class FoundationIT {
         assertThat(jdbc.queryForObject("select @@transaction_isolation", String.class)).isEqualTo("READ-COMMITTED");
         assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version = '1' and success", Integer.class))
                 .isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version = '13' and success", Integer.class))
+                .isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from service", Integer.class)).isEqualTo(2);
         assertThat(jdbc.queryForObject("select count(*) from counter_service", Integer.class)).isEqualTo(3);
         assertThat(jdbc.queryForObject("select count(*) from counter_service cs join counter c on c.id=cs.counter_id where c.code='C2'", Integer.class))
@@ -90,7 +92,8 @@ class FoundationIT {
                 "anonymous_context", "replacement_chain", "sequence_cursor", "reservation", "quota_movement",
                 "customer_credential", "context_grant", "operation_outcome", "credential_nonce_cursor",
                 "credential_delivery", "credential_delivery_grant", "display_issue", "ticket",
-                "eligibility_episode", "claim_attempt", "dispatch_record", "assignment", "bypass_event", "missed_visit_recovery", "recovery_state");
+                "eligibility_episode", "claim_attempt", "dispatch_record", "assignment", "bypass_event", "missed_visit_recovery", "recovery_state",
+                "reconciliation_incident", "offline_observation");
         assertThat(jdbc.queryForObject("select count(*) from establishment where code='DEMO'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from service where code='registration'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from counter where code='c1'", Integer.class)).isZero();

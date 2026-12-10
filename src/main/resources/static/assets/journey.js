@@ -15,6 +15,7 @@ const errors = {
     BOOKING_QUOTA_EXHAUSTED: 'That window is now full. Refresh availability and choose a window.',
     BOOKING_WINDOW_CLOSED: 'That window is closed. Refresh availability to choose another window.',
     IDEMPOTENCY_KEY_CONFLICT: 'This request changed. Check the original outcome before submitting another action.',
+    RECONCILIATION_REQUIRED: 'Normal operations are suspended pending supervisor reconciliation.',
     INVALID_STATE_TRANSITION: 'This action is unavailable in the current state. Refresh to check the latest state.',
     RESERVATION_EXPIRED: 'The original arrival deadline has passed.',
     RESERVATION_ALREADY_CLAIMED: 'This reservation already has a check-in.',
@@ -272,7 +273,8 @@ function bookingSelection(reception) {
                 new URLSearchParams({date: date.value}));
             if (revision !== version) return;
             sessions = items;
-            optionList(session, items.map(value => [value.id, `${format(value.opensAt)} to ${format(value.scheduledEndAt)}`]),
+            optionList(session, items.map(value => [value.id, `${format(value.opensAt)} to ${format(value.scheduledEndAt)}`
+                + (value.capacityReduced ? ' · Reduced counter capacity' : '')]),
                 items.length ? 'Select an operating session' : 'No sessions available');
         } catch (error) {
             if (revision === version) showError(error);
@@ -441,7 +443,10 @@ const messages = {
     CANCELLED: 'This booking was cancelled.',
     EXPIRED: 'The original admission entitlement has ended.',
     ABSENT: 'Reception has recorded a temporary absence. Confirm your return with staff.',
-    SKIPPED: 'Your call was missed. Please contact staff.'
+    SKIPPED: 'Your call was missed. Please contact staff.',
+    INTERRUPTED: 'Your service was interrupted. Staff will advise you before it resumes.',
+    ABORTED: 'Staff ended this service attempt. Contact reception for assistance.',
+    EXPIRED: 'This visit ended without service. Contact reception for assistance.'
 };
 
 function tracking() {
@@ -466,12 +471,15 @@ function tracking() {
             ? 'Recovery was declined. You can still check for options if eligible.'
             : value.lateArrivalWindowOpen ? 'The reservation expired. Reception can check whether late recovery is available.'
             : messages[ticket?.status ?? value.status] ?? '';
+        byId('disruption-warning').hidden = !value.capacityReduced
+            || ['COMPLETED', 'CANCELLED', 'ABORTED', 'FULFILLED', 'WITHDRAWN'].includes(ticket?.status ?? value.status);
         recovery?.available(value.mayReplace);
         cancel.hidden = !(booking && value.manage && value.status === 'CONFIRMED');
         byId('restore-access').hidden = true;
-        return ticket ? ['COMPLETED', 'CANCELLED'].includes(ticket.status) : booking && (['FULFILLED', 'CANCELLED'].includes(value.status)
+        return ticket ? ['COMPLETED', 'CANCELLED', 'ABORTED', 'EXPIRED'].includes(ticket.status) : booking && (['FULFILLED', 'CANCELLED'].includes(value.status)
             || (value.status === 'EXPIRED' && !value.lateArrivalWindowOpen));
     }, (error, denied) => {
+        byId('disruption-warning').hidden = true;
         cancel.hidden = true;
         recovery?.available(false);
         if (denied) {
@@ -748,6 +756,9 @@ function counterList() {
     const list = byId('counter-list');
     const remedy = byId('remedy-form');
     if (remedy) remedyClaim(remedy);
+    if (byId('correction-form')) verifiedCorrection();
+    if (byId('session-closing')) sessionClosing();
+    if (byId('incident-state')) outageReconciliation();
     const form = byId('coordinate-form');
     const coordinate = form ? coordinateDispatch(form) : null;
     const flow = poll('/staff/dashboard', 5, value => {
@@ -772,6 +783,178 @@ function counterList() {
     });
     coordinate?.attach(flow);
     flow.refresh();
+}
+
+function verifiedCorrection() {
+    const form = byId('correction-form');
+    const reason = byId('correction-reason');
+    const feedback = byId('correction-feedback');
+    const intent = new Intent();
+    const resolved = ticket => {
+        intent.reset();
+        form.reset();
+        controls();
+        say(`Correction recorded. Display number ${ticket.displayNumber}.`, feedback);
+    };
+    const retry = retryAction(intent, resolved, feedback);
+    function controls() {
+        const assignment = ['MISSED_TURN_RECORDED_IN_ERROR', 'START_RECORDED_IN_ERROR',
+            'RECOVERY_WRONGLY_CONSUMED'].includes(reason.value);
+        const destination = reason.value === 'WRONG_SERVICE';
+        byId('correction-assignment-field').hidden = !assignment;
+        byId('correction-assignment').required = assignment;
+        byId('correction-destination').hidden = !destination;
+        for (const field of ['correction-session', 'correction-service']) byId(field).required = destination;
+        byId('correction-verified').checked = false;
+    }
+    reason.addEventListener('change', controls);
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (intent.uncertain) return;
+        const ticket = byId('correction-ticket').value.trim();
+        const payload = {reason: reason.value, verified: byId('correction-verified').checked};
+        if (!byId('correction-assignment-field').hidden) payload.assignmentId = byId('correction-assignment').value.trim();
+        if (!byId('correction-destination').hidden) {
+            payload.destinationSessionId = byId('correction-session').value.trim();
+            payload.destinationService = byId('correction-service').value.trim();
+        }
+        try {
+            const value = await intent.submit('/staff/corrections/' + encoded(ticket), payload);
+            if (value) resolved(value);
+        } catch (error) { showError(error, feedback); retry(); }
+    });
+}
+
+function outageReconciliation() {
+    const route = '/staff/incidents';
+    const feedback = byId('incident-feedback');
+    const declare = byId('incident-declare');
+    const observe = byId('incident-observe');
+    const resolve = byId('incident-resolve');
+    const declaration = new Intent();
+    const observation = new Intent();
+    const release = new Intent();
+    let current;
+
+    async function refresh() {
+        current = await request(route + '/current');
+        const active = Boolean(current.incidentId);
+        declare.hidden = active && !declaration.uncertain;
+        observe.hidden = !active && !observation.uncertain;
+        resolve.hidden = !active && !release.uncertain;
+        const references = current.unresolvedReferences;
+        say(active ? `Hold active. ${current.activeAssignments} active assignment(s), ${current.unverifiedAssignments} awaiting verification. Unresolved references: ${references.join(', ') || 'none'}.`
+            : current.awaitingDeclaration ? 'Normal operations are suspended. Declare a hold before reconciliation.'
+                : 'No reconciliation hold is active.', byId('incident-state'));
+        const selection = byId('offline-resolves');
+        const selected = selection.value;
+        selection.replaceChildren(new Option('None', ''), ...references.map(ref => new Option(ref, ref)));
+        if (references.includes(selected)) selection.value = selected;
+        byId('incident-release').disabled = !release.uncertain && (current.unverifiedAssignments > 0 || references.length > 0);
+    }
+
+    function submit(form, intent, action, message) {
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            try {
+                const result = await (intent.uncertain ? intent.retry() : action());
+                if (!result) return;
+                intent.reset();
+                form.reset();
+                say(message, feedback);
+                await refresh();
+            } catch (error) {
+                showError(error, feedback);
+            }
+        });
+    }
+    submit(declare, declaration, () => declaration.submit(route, {reason: byId('incident-reason').value}),
+        'Reconciliation hold declared.');
+    submit(observe, observation, () => {
+        const outcome = byId('offline-outcome').value;
+        return observation.submit(`${route}/${encoded(current.incidentId)}/observe`, {
+            reference: byId('offline-reference').value.trim(),
+            ticketId: byId('offline-ticket').value.trim() || null,
+            counterId: byId('offline-counter').value.trim() || null,
+            observedAt: new Date(byId('offline-time').value).toISOString(),
+            outcome, reason: outcome === 'CONFLICT' ? 'CONFLICT_REQUIRES_REVIEW' : 'OFFLINE_FACT_VERIFIED',
+            resolvesReference: byId('offline-resolves').value || null
+        });
+    }, 'Offline observation recorded.');
+    submit(resolve, release, () => release.submit(`${route}/${encoded(current.incidentId)}/resolve`, {verified: true}),
+        'Reconciliation hold released.');
+    byId('incident-refresh').addEventListener('click', () => refresh().catch(error => showError(error, feedback)));
+    refresh().catch(error => showError(error, feedback));
+}
+
+function sessionClosing() {
+    const chooser = byId('closing-session');
+    const date = byId('session-date');
+    const feedback = byId('session-feedback');
+    const unserved = byId('unserved-form');
+    const finalize = byId('finalize-form');
+    const intent = new Intent();
+    let sessions = [];
+    let revision = 0;
+    const resolved = result => {
+        intent.reset();
+        say(result.phase === 'FINALIZED' ? 'Session finalized.' : 'Unserved visit recorded.', feedback);
+        refresh();
+    };
+    const retry = retryAction(intent, resolved, feedback);
+    async function details() {
+        const current = sessions.find(session => session.sessionId === chooser.value);
+        const requestId = ++revision;
+        unserved.hidden = true;
+        finalize.hidden = true;
+        finalize.reset();
+        fields(byId('session-guards'), current ? [['Phase', current.phase], ['Admission or claim entitlements', current.entitlements],
+            ['Waiting, absent or skipped visits', current.unresolvedTickets], ['Active assignments', current.activeAssignments],
+            ['Active alternatives', current.activeAlternatives], ['Reconciliation hold', current.reconciliationHold ? 'Yes' : 'No']] : []);
+        if (current?.phase !== 'CLOSING') return;
+        finalize.hidden = Boolean(current.entitlements || current.unresolvedTickets || current.activeAssignments
+            || current.activeAlternatives || current.reconciliationHold);
+        try {
+            const tickets = await request('/staff/sessions/' + encoded(current.sessionId) + '/unserved-candidates');
+            if (revision !== requestId) return;
+            optionList(byId('unserved-ticket'), tickets.map(ticket =>
+                [ticket.ticketId, `Display ${ticket.displayNumber} · ${ticket.status}`]), 'Select a visit');
+            unserved.hidden = !tickets.length;
+        } catch (error) { if (revision === requestId) showError(error, feedback); }
+    }
+    async function refresh() {
+        const previous = chooser.value;
+        const requestId = ++revision;
+        try {
+            const values = await request('/staff/sessions?' + new URLSearchParams({date: date.value}));
+            if (revision !== requestId) return;
+            sessions = values;
+            optionList(chooser, sessions.map(session => [session.sessionId,
+                `${format(session.opensAt)} to ${format(session.scheduledEndAt)} · ${session.phase}`]), 'Select a session');
+            if (sessions.some(session => session.sessionId === previous)) chooser.value = previous;
+            await details();
+        } catch (error) { if (revision === requestId) showError(error, feedback); }
+    }
+    async function mutate(event, suffix, body) {
+        event.preventDefault();
+        if (!chooser.value || intent.uncertain) return;
+        try {
+            const result = await intent.submit('/staff/sessions/' + encoded(chooser.value) + suffix, body);
+            if (result) resolved(result);
+        } catch (error) { showError(error, feedback); retry(); }
+    }
+    chooser.addEventListener('change', details);
+    date.addEventListener('change', refresh);
+    byId('session-refresh').addEventListener('click', refresh);
+    finalize.addEventListener('submit', event => mutate(event, '/finalize', {reason: 'SESSION_WORK_RESOLVED'}));
+    unserved.addEventListener('submit', event => mutate(event, '/resolve-unserved', {
+        ticketId: byId('unserved-ticket').value, reason: byId('unserved-reason').value
+    }));
+    request('/catalog/calendar').then(calendar => {
+        zone = calendar.zone;
+        date.value = calendar.firstDate;
+        return refresh();
+    }).catch(error => showError(error, feedback));
 }
 
 function remedyClaim(form) {
@@ -861,7 +1044,19 @@ function coordinateDispatch(form) {
 
 function counter() {
     const id = encoded(page.dataset.resource);
-    const buttons = ['call','early-call','start','complete'].map(byId);
+    const buttons = ['call','early-call','start','complete','pause','restore','close','interrupt','release'].map(byId);
+    const resolutionForm = byId('resolve-interruption');
+    const resolutionField = byId('interruption-resolution');
+    const observedCompletion = byId('observed-completion');
+    const counterStates = {
+        pause: ['PAUSED', 'PLANNED_PAUSE'],
+        restore: ['OPEN', 'OPERATION_RESTORED'],
+        close: ['CLOSED', 'OPERATIONAL_DISRUPTION']
+    };
+    const resolutionReasons = {
+        RESUME: 'SAME_ATTEMPT_SAFE', COMPLETE: 'ACTUAL_COMPLETION_VERIFIED',
+        REQUEUE: 'NEW_ATTEMPT_SAFE', ABORT: 'SERVICE_ABORTED'
+    };
     const intent = new Intent();
     let busy = false;
     let current;
@@ -870,11 +1065,22 @@ function counter() {
         const active = current?.assignment;
         byId('call').hidden = !(current?.mayCall && info?.operational === 'OPEN' && info?.occupancy === 'IDLE');
         byId('early-call').hidden = byId('call').hidden;
-        byId('start').hidden = !(current?.mayServe && active?.status === 'CALLED');
+        byId('start').hidden = !(current?.mayServe && active?.status === 'CALLED' && info?.operational !== 'CLOSED');
         byId('complete').hidden = !(current?.mayServe && active?.status === 'IN_SERVICE');
-        for (const button of buttons) button.disabled = busy || !current;
+        byId('pause').hidden = !(current?.mayManageCounter && info?.operational === 'OPEN');
+        byId('restore').hidden = !(current?.mayManageCounter && info?.operational !== 'OPEN');
+        byId('close').hidden = !(current?.mayResolve && info?.operational !== 'CLOSED');
+        byId('interrupt').hidden = !(current?.mayServe && active?.status === 'IN_SERVICE');
+        byId('release').hidden = !(current?.mayResolve && active?.status === 'CALLED');
+        resolutionForm.hidden = !(current?.mayResolve && active?.status === 'INTERRUPTED');
+        for (const button of buttons) button.disabled = busy || !current || intent.uncertain;
+        byId('resolve-submit').disabled = busy || !current || intent.uncertain;
     }
     const flow = poll('/staff/dashboard?counter=' + id, 5, value => {
+        if (current?.assignment?.id !== value.assignment?.id || current?.assignment?.status !== value.assignment?.status) {
+            resolutionForm.reset();
+            byId('observed-completion-field').hidden = true;
+        }
         current = value;
         const info = value.counters[0];
         const assignment = value.assignment;
@@ -895,27 +1101,82 @@ function counter() {
     function outcome(result) {
         say(result.outcome === 'NO_ELIGIBLE_CUSTOMER' ? 'No eligible customer.' :
             result.assignment ? `Called display number ${result.assignment.displayNumber}.` :
-            result.status === 'IN_SERVICE' ? 'Service started.' : 'Service completed.');
+            result.operational ? `Counter is ${result.operational.toLowerCase()}. Occupancy: ${result.occupancy.toLowerCase()}.` :
+            result.status === 'IN_SERVICE' ? 'Service started.' :
+            result.status === 'COMPLETED' ? 'Service completed.' :
+            `Assignment ${result.status.toLowerCase()}.`);
+        resolutionForm.reset();
+        byId('observed-completion-field').hidden = true;
         intent.reset();
         flow.refresh();
     }
     const retry = retryAction(intent, outcome);
-    for (const button of buttons) button.addEventListener('click', async () => {
-        if (busy || !current || button.hidden) return;
-        const assignment = current.assignment;
+    async function submit(route, payload) {
         busy = true;
         controls();
         flow.invalidate();
         try {
-            const result = ['call', 'early-call'].includes(button.id)
-                ? await intent.submit(`/staff/counters/${id}/${button.id === 'call' ? 'call-next' : 'early-call'}`, {})
-                : await intent.submit(`/staff/assignments/${encoded(assignment.id)}/${button.id}`,
-                    {expectedState: button.id === 'start' ? 'CALLED' : 'IN_SERVICE'});
+            const result = await intent.submit(route, payload);
             if (result) outcome(result);
         } catch (error) { showError(error); retry(); }
         finally { busy = false; flow.refresh(); }
+    }
+    for (const button of buttons) button.addEventListener('click', () => {
+        if (busy || !current || button.hidden || intent.uncertain) return;
+        const action = button.id;
+        const stateChange = counterStates[action];
+        if (stateChange) {
+            submit(`/staff/counters/${id}/state`, {expectedState: current.counters[0].operational,
+                state: stateChange[0], reason: stateChange[1]});
+        } else if (action === 'call' || action === 'early-call') {
+            submit(`/staff/counters/${id}/${action === 'call' ? 'call-next' : action}`, {});
+        } else {
+            const payload = action === 'interrupt' ? {reason: 'OPERATIONAL_DISRUPTION'} :
+                action === 'release' ? {reason: 'ERRONEOUS_ASSIGNMENT'} :
+                {expectedState: action === 'start' ? 'CALLED' : 'IN_SERVICE'};
+            submit(`/staff/assignments/${encoded(current.assignment.id)}/${action}`, payload);
+        }
+    });
+    resolutionField.addEventListener('change', () => {
+        byId('observed-completion-field').hidden = resolutionField.value !== 'COMPLETE';
+    });
+    resolutionForm.addEventListener('submit', event => {
+        event.preventDefault();
+        if (busy || resolutionForm.hidden || !current?.assignment || intent.uncertain) return;
+        const resolution = resolutionField.value;
+        const actualCompletion = resolution === 'COMPLETE' && observedCompletion.value
+            ? new Date(observedCompletion.value).toISOString() : null;
+        submit(`/staff/assignments/${encoded(current.assignment.id)}/resolve`, {
+            resolution, reason: resolutionReasons[resolution], verified: byId('interruption-verified').checked,
+            actualCompletion
+        });
     });
     request('/catalog/calendar').then(calendar => {zone = calendar.zone;}).catch(() => {}).finally(flow.refresh);
+}
+
+function administration() {
+    byId('retention-preview').addEventListener('click', async () => {
+        const feedback = byId('retention-feedback');
+        const counts = byId('retention-counts');
+        counts.replaceChildren();
+        try {
+            const preview = await request('/staff/admin/retention');
+            for (const [label, key] of [
+                ['Expired delivery envelopes', 'deliveries'], ['Expired outcomes', 'outcomes'],
+                ['Eligible standalone visits', 'standaloneTickets'], ['Eligible retired visit audit', 'retiredVisitAudit'],
+                ['Aged reservations for review', 'terminalReservationsForReview'], ['Aged audit for review', 'auditForReview']
+            ]) {
+                const title = document.createElement('dt');
+                const value = document.createElement('dd');
+                title.textContent = label;
+                value.textContent = preview[key];
+                counts.append(title, value);
+            }
+            say(preview.protectedByHold ? 'Cleanup is blocked during reconciliation.' : `Batch limit per category is ${preview.limit}.`, feedback);
+        } catch (error) {
+            showError(error, feedback);
+        }
+    });
 }
 
 byId('receipt-print')?.addEventListener('click', () => window.print());
@@ -924,5 +1185,5 @@ addEventListener('pageshow', event => {
     if (event.persisted && ['tracking','counter','counters','reception'].includes(page?.dataset.page)) location.reload();
 });
 if (page) ({
-    book: () => bookingSelection(false), access, tracking, reception, counters: counterList, counter
+    book: () => bookingSelection(false), access, tracking, reception, counters: counterList, counter, admin: administration
 })[page.dataset.page]?.();

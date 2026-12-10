@@ -44,10 +44,16 @@ public class CredentialDelivery {
     private final String activeKey;
     private final Map<String, SecretKey> keyring;
     private final TransactionTemplate allocator;
+    private final Duration deliveryRetention;
 
     public CredentialDelivery(JdbcTemplate jdbc, CommandRecords records, PlatformTransactionManager manager,
             @Value("${QUEUENEXUS_DELIVERY_ACTIVE_KEY:}") String activeKey,
-            @Value("${QUEUENEXUS_DELIVERY_KEYS:}") String configuredKeys) {
+            @Value("${QUEUENEXUS_DELIVERY_KEYS:}") String configuredKeys,
+            @Value("${queuenexus.retention.delivery:15m}") Duration deliveryRetention) {
+        if (deliveryRetention.isZero() || deliveryRetention.isNegative()) {
+            throw new IllegalArgumentException("Delivery retention must be positive");
+        }
+        this.deliveryRetention = deliveryRetention;
         this.jdbc = jdbc;
         this.records = records;
         this.activeKey = activeKey;
@@ -110,7 +116,7 @@ public class CredentialDelivery {
         if (allocation == null) {
             throw BusinessProblem.unavailable();
         }
-        Instant expiry = now.plus(Duration.ofMinutes(15));
+        Instant expiry = now.plus(deliveryRetention);
         try {
             String scope = String.join("+", credentials.grants().stream().map(Grant::scope).toList());
             byte[] plain = records.serialize(credentials).getBytes(StandardCharsets.UTF_8);
