@@ -31,4 +31,104 @@
     </form>
     <p id="remedy-feedback" role="status" aria-live="polite"></p>
   </section>
+  <section class="qn-panel mt-4" th:if="${coordinated}" aria-labelledby="correction-title">
+    <h2 class="h4" id="correction-title">Correct a recorded visit</h2>
+    <form id="correction-form" method="post">
+      <label class="form-label" for="correction-reason">Correction reason</label>
+      <select class="form-select" id="correction-reason" required>
+        <option value="">Select the recorded error</option>
+        <option value="ABSENCE_RECORDED_IN_ERROR">Absence recorded in error</option>
+        <option value="MISSED_TURN_RECORDED_IN_ERROR">Missed turn recorded in error</option>
+        <option value="WRONG_SERVICE">Wrong service before assignment</option>
+        <option value="START_RECORDED_IN_ERROR">Service start recorded in error after interruption</option>
+        <option value="RECOVERY_WRONGLY_CONSUMED">Recovery allowance consumed by an erroneous assignment</option>
+      </select>
+      <label class="form-label mt-2" for="correction-ticket">Ticket ID</label>
+      <input class="form-control" id="correction-ticket" maxlength="36" required autocomplete="off">
+      <div class="mt-2" id="correction-assignment-field" hidden>
+        <label class="form-label" for="correction-assignment">Recorded assignment ID</label>
+        <input class="form-control" id="correction-assignment" maxlength="36" autocomplete="off">
+      </div>
+      <div class="mt-2" id="correction-destination" hidden>
+        <label class="form-label" for="correction-session">Destination session ID</label>
+        <input class="form-control" id="correction-session" maxlength="36" autocomplete="off">
+        <label class="form-label mt-2" for="correction-service">Destination service code</label>
+        <input class="form-control" id="correction-service" maxlength="32" autocomplete="off">
+      </div>
+      <div class="mt-2"><label><input type="checkbox" id="correction-verified" required>
+        I verified the physical facts. For a mistaken start, no physical service began.</label></div>
+      <button class="btn btn-outline-primary mt-2">Record correction</button>
+    </form>
+    <p id="correction-feedback" role="status"></p>
+  </section>
+  <section class="qn-panel mt-4" th:if="${coordinated}" aria-labelledby="sessions-title" id="session-closing">
+    <h2 class="h4" id="sessions-title">Session closing</h2>
+    <label class="form-label" for="session-date">Business date</label>
+    <input class="form-control" type="date" id="session-date">
+    <label class="form-label mt-2" for="closing-session">Session</label>
+    <select class="form-select" id="closing-session"></select>
+    <button type="button" class="btn btn-outline-secondary mt-2" id="session-refresh">Refresh sessions</button>
+    <dl class="mt-2 qn-details" id="session-guards"></dl>
+    <form id="unserved-form" method="post" hidden>
+      <label class="form-label" for="unserved-ticket">Unserved visit</label>
+      <select class="form-select" id="unserved-ticket" required></select>
+      <label class="form-label mt-2" for="unserved-reason">Reason</label>
+      <select class="form-select" id="unserved-reason" required>
+        <option value="">Select a reason</option>
+        <option value="LEFT_BEFORE_SERVICE">Customer left before service</option>
+        <option value="SERVICE_UNAVAILABLE">Service unavailable</option>
+      </select>
+      <button class="btn btn-outline-secondary mt-2">Record unserved visit</button>
+    </form>
+    <form id="finalize-form" method="post" hidden>
+      <label class="d-block mt-2"><input type="checkbox" required> I confirmed all session work is resolved.</label>
+      <button class="btn btn-outline-danger mt-2">Finalize session</button>
+    </form>
+    <p id="session-feedback" role="status"></p>
+  </section>
+  <section class="qn-panel mt-4" th:if="${coordinated}" aria-labelledby="incident-title">
+    <h2 class="h4" id="incident-title">Outage reconciliation</h2>
+    <p id="incident-state" role="status"></p>
+    <button type="button" id="incident-refresh" class="btn btn-outline-secondary">Refresh hold status</button>
+    <form id="incident-declare" class="mt-3" hidden>
+      <label for="incident-reason" class="form-label">Reason for suspending normal operations</label>
+      <select id="incident-reason" class="form-select" required>
+        <option value="MANUAL_ACTIVITY_REPORTED">Manual activity reported</option>
+        <option value="MANUAL_ACTIVITY_SUSPECTED">Manual activity suspected</option>
+      </select>
+      <button class="btn btn-outline-danger mt-2">Declare reconciliation hold</button>
+    </form>
+    <form id="incident-observe" class="mt-3" hidden>
+      <label for="offline-reference" class="form-label">Unique offline reference</label>
+      <input id="offline-reference" class="form-control" placeholder="OFF-001" pattern="OFF-[A-Z0-9][A-Z0-9\-]{2,35}" required autocomplete="off">
+      <label for="offline-ticket" class="form-label mt-2">Digital ticket ID, if applicable</label>
+      <input id="offline-ticket" class="form-control" maxlength="36" autocomplete="off">
+      <label for="offline-counter" class="form-label mt-2">Counter ID, if applicable</label>
+      <input id="offline-counter" class="form-control" maxlength="36" autocomplete="off">
+      <label for="offline-time" class="form-label mt-2">Observed time (this device’s time zone)</label>
+      <input id="offline-time" class="form-control" type="datetime-local" step="1" required>
+      <label for="offline-outcome" class="form-label mt-2">Observed outcome</label>
+      <select id="offline-outcome" class="form-select" required>
+        <option value="">Select an outcome</option>
+        <option value="COMPLETED">Digital ticket served</option>
+        <option value="WAITING">Digital ticket still waiting</option>
+        <option value="STARTED">Service started</option>
+        <option value="INTERRUPTED">Service interrupted</option>
+        <option value="OFFLINE_COMPLETED">Offline-only service completed</option>
+        <option value="VERIFIED_IN_SERVICE">Verify existing service is still in progress</option>
+        <option value="VERIFIED_INTERRUPTION">Verify existing interruption remains held</option>
+        <option value="OFFLINE_NOT_COMPLETED">Earlier offline service ended without completion</option>
+        <option value="CONFLICT">Unknown or conflicting status</option>
+        <option value="CONFLICT_CLEARED">Earlier conflict verified</option>
+      </select>
+      <label for="offline-resolves" class="form-label mt-2">Earlier unresolved reference, if applicable</label>
+      <select id="offline-resolves" class="form-select"></select>
+      <button class="btn btn-outline-primary mt-2">Record offline observation</button>
+    </form>
+    <form id="incident-resolve" class="mt-3" hidden>
+      <label><input type="checkbox" required> I verified the offline records resolved conflicting observations, and verified or resolved active assignments.</label>
+      <button id="incident-release" class="btn btn-outline-primary d-block mt-2">Release reconciliation hold</button>
+    </form>
+    <p id="incident-feedback" class="mt-2" role="status"></p>
+  </section>
 </main></html>

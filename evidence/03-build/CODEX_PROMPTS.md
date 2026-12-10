@@ -21002,3 +21002,19 @@ The owner authorized six productive hours within the existing 26-hour S03 alloca
 ## Official Prompt 23 · S03 final engineering acceptance
 
 The owner authorized four productive hours within the existing 26-hour S03 allocation to review and fix S03, run clean MySQL, Chrome and isolated Compose acceptance, append the existing evidence, and prepare exact publication artifacts outside the repository. The owner reserved all Git publication and authorization of S04–S06. The required baseline was feature/s03-arrival-recovery at 9120a219c0917f75f166690d2b094f70dad953cd with tree 0d48d26b483e4316ee3188d71eade9d7309af0f9 and an empty index. [Acceptance and verification](STAGE_SUMMARY.md#official-prompt-23--s03-final-engineering-acceptance)
+
+## Official Prompt 24 · S04 counter disruption and interruption
+
+The owner authorized eight productive hours within the existing 25-hour S04 allocation for counter operation, controlled release, interruption resolution, staffed capacity revalidation and focused verification. The expected local branch was feature/s04-operational-resilience at f956b78fe7b2a4294f25bb63f4931bd594a7f281 with baseline tree d93cb1ed9f9eb84145204907183dfcf97ed1987f. Git publication and later work packages remain separate. [Implementation and verification](STAGE_SUMMARY.md#official-prompt-24--s04-counter-disruption-and-interruption)
+
+## Official Prompt 25 · S04 supervisor corrections and session closure
+
+The owner authorized six productive hours within the existing 25-hour S04 allocation for approved compensating corrections, controlled session closing and finalization, applicable staff safeguards, and verification. Prompt 24 changes were the intentional unstaged baseline on feature/s04-operational-resilience at f956b78fe7b2a4294f25bb63f4931bd594a7f281. The owner confirmed continuation with the independent untracked workflow skill left untouched. [Implementation and verification](STAGE_SUMMARY.md#official-prompt-25--s04-supervisor-corrections-and-session-closure)
+
+## Official Prompt 26 · S04 offline reconciliation, retention and durability
+
+The owner authorized seven productive hours within the existing 25-hour S04 allocation for fail-closed outage behavior, manual reconciliation and hold release, restart safety, controlled retention, an actual isolated MySQL restore, and append-only evidence. Prompt 24–25 changes were the intentional unstaged baseline on feature/s04-operational-resilience at f956b78fe7b2a4294f25bb63f4931bd594a7f281. The unrelated untracked `skills/system/run-workflow/SKILL.md` is excluded from product publication. [Implementation and verification](STAGE_SUMMARY.md#official-prompt-26--s04-offline-reconciliation-retention-and-durability)
+
+## Official Prompt 27 · S04 final engineering acceptance
+
+The owner authorized four productive hours within the existing S04 allocation for integrated review and in-scope fixes, fresh real MySQL and browser verification, runtime and restoration checks, append-only evidence, and an externally generated exact candidate for owner-managed Git publication. The baseline is feature/s04-operational-resilience at f956b78fe7b2a4294f25bb63f4931bd594a7f281, tree d93cb1ed9f9eb84145204907183dfcf97ed1987f, with an empty index. The independent `skills/system/run-workflow/SKILL.md` is excluded. [Acceptance record](STAGE_SUMMARY.md#official-prompt-27--s04-final-engineering-acceptance)

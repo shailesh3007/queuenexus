@@ -3,6 +3,7 @@ package io.queuenexus.web.api;
 import io.queuenexus.shared.BusinessProblem;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.sql.SQLException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.http.HttpStatus;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
-@RestControllerAdvice(assignableTypes = {BookingApi.class, QueueApi.class, WorkspaceApi.class})
+@RestControllerAdvice(assignableTypes = {BookingApi.class, QueueApi.class, WorkspaceApi.class, StaffOperationsApi.class})
 class BookingErrors {
     private final ApiProblems problems;
 
@@ -38,7 +39,14 @@ class BookingErrors {
     }
 
     @ExceptionHandler(RuntimeException.class)
-    void internal(HttpServletResponse response) throws IOException {
+    void internal(RuntimeException failure, HttpServletResponse response) throws IOException {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException database && database.getSQLState() != null
+                    && database.getSQLState().startsWith("08")) {
+                unavailable(response);
+                return;
+            }
+        }
         problems.write(response, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "The request could not be completed.");
     }
 }

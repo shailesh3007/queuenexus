@@ -163,7 +163,8 @@ class BookingApi {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record LinkedBookingStatus(@JsonUnwrapped BookingService.Status booking, UUID ticketId,
                                String service, LocalDate date, Instant start, Instant end, Instant early,
-                               boolean manage, WorkspaceQueries.TicketView ticket, boolean lateArrivalWindowOpen, boolean mayReplace) { }
+                               boolean manage, WorkspaceQueries.TicketView ticket, boolean lateArrivalWindowOpen,
+                               boolean mayReplace, boolean capacityReduced) { }
 
     @GetMapping("/bookings/{id}")
     ResponseEntity<LinkedBookingStatus> status(@PathVariable UUID id,
@@ -171,7 +172,8 @@ class BookingApi {
         throttle.checkCustomerStatus(cookie);
         var view = views.booking(id, cookie);
         return privateResponse(200, new LinkedBookingStatus(view.reservation(), view.ticketId(), view.service(),
-                view.date(), view.start(), view.end(), view.early(), view.manage(), view.ticket(), view.lateArrivalWindowOpen(), view.mayReplace()));
+                view.date(), view.start(), view.end(), view.early(), view.manage(), view.ticket(), view.lateArrivalWindowOpen(),
+                view.mayReplace(), view.capacityReduced()));
     }
 
     @GetMapping("/bookings/{id}/replacement-options")

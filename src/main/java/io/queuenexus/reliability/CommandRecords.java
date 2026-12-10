@@ -72,13 +72,18 @@ public class CommandRecords {
 
     public void audit(Actor actor, String operation, UUID outcome, String targetKind, UUID target, String reason,
                       java.util.Map<String, ?> safeAttributes, Instant now) {
+        audit(actor, operation, outcome, targetKind, target, reason, safeAttributes, now, null);
+    }
+
+    public void audit(Actor actor, String operation, UUID outcome, String targetKind, UUID target, String reason,
+                      java.util.Map<String, ?> safeAttributes, Instant now, Instant observed) {
         jdbc.update("""
                 INSERT INTO business_audit (id,est_id,actor_kind,actor_id,actor_role,action,target_kind,
-                    target_id,reason,safe_attributes,recorded_at,correlation_id,operation_id)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    target_id,reason,safe_attributes,recorded_at,observed_at,correlation_id,operation_id)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """, bytes(UUID.randomUUID()), bytes(actor.establishment()), actor.kind(), bytes(actor.id()),
                 actor.role(), operation, targetKind, bytes(target), reason, serialize(safeAttributes), Timestamp.from(now),
-                bytes(UUID.randomUUID()), bytes(outcome));
+                observed == null ? null : Timestamp.from(observed), bytes(UUID.randomUUID()), bytes(outcome));
     }
 
     public String serialize(Object value) {
