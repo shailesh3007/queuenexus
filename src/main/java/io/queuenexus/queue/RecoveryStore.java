@@ -111,13 +111,7 @@ class RecoveryStore {
             UUID serviceId = selected.serviceSession().serviceId();
             var projection = input.recovery().get(serviceId);
             var state = projection.state();
-            var next = state;
-            if (use != null) {
-                next = state.used(use.kind());
-            } else if (decision.reason() == DispatchPolicy.Reason.FIFO_ORDER
-                    || decision.reason() == DispatchPolicy.Reason.FAIRNESS_PROTECTION) {
-                next = state.ordinary(projection.demand());
-            }
+            var next = projection.afterDispatch(decision);
             if (!next.equals(state)) {
                 write(establishment, serviceId, next);
             }

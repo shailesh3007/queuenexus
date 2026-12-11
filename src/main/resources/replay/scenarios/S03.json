@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "scenarioId": "S03",
+  "establishmentId": "synthetic-diagnostics",
+  "zone": "Asia/Kolkata",
+  "origin": "2050-01-02T03:30:00Z",
+  "horizon": "2050-01-02T12:00:00Z",
+  "services": [
+    {"id": "REGISTRATION"},
+    {"id": "COLLECTION"}
+  ],
+  "sessions": [
+    {"id": "day", "opens": "2050-01-02T03:30:00Z", "ordinaryCutoff": "2050-01-02T11:30:00Z", "lateCutoff": "2050-01-02T11:30:00Z", "closes": "2050-01-02T11:30:00Z", "modes": [{"serviceId": "REGISTRATION", "mode": "TIME_WINDOW_BASED"}, {"serviceId": "COLLECTION", "mode": "TIME_WINDOW_BASED"}]}
+  ],
+  "counters": [
+    {"id": "C1", "services": ["REGISTRATION", "COLLECTION"], "staffing": [{"sessionId": "day", "starts": "2050-01-02T03:30:00Z", "ends": "2050-01-02T11:30:00Z"}]},
+    {"id": "C2", "services": ["REGISTRATION"], "staffing": [{"sessionId": "day", "starts": "2050-01-02T03:30:00Z", "ends": "2050-01-02T11:30:00Z"}]}
+  ],
+  "visits": [
+    {"id": "initial", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "ordinary", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "priority-1", "serviceId": "COLLECTION", "sessionId": "day", "priority": true, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "priority-2", "serviceId": "COLLECTION", "sessionId": "day", "priority": true, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "priority-3", "serviceId": "COLLECTION", "sessionId": "day", "priority": true, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "priority-4", "serviceId": "COLLECTION", "sessionId": "day", "priority": true, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "priority-5", "serviceId": "COLLECTION", "sessionId": "day", "priority": true, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]}
+  ],
+  "events": [
+    {"ordinal": 1, "at": "2050-01-02T03:30:00Z", "action": "ARRIVE", "targetId": "initial"},
+    {"ordinal": 2, "at": "2050-01-02T03:30:00Z", "action": "CHECK_IN", "targetId": "initial"},
+    {"ordinal": 3, "at": "2050-01-02T03:31:00Z", "action": "ARRIVE", "targetId": "ordinary"},
+    {"ordinal": 4, "at": "2050-01-02T03:31:00Z", "action": "CHECK_IN", "targetId": "ordinary"},
+    {"ordinal": 5, "at": "2050-01-02T03:32:00Z", "action": "ARRIVE", "targetId": "priority-1"},
+    {"ordinal": 6, "at": "2050-01-02T03:32:00Z", "action": "CHECK_IN", "targetId": "priority-1"},
+    {"ordinal": 7, "at": "2050-01-02T03:33:00Z", "action": "ARRIVE", "targetId": "priority-2"},
+    {"ordinal": 8, "at": "2050-01-02T03:33:00Z", "action": "CHECK_IN", "targetId": "priority-2"},
+    {"ordinal": 9, "at": "2050-01-02T03:34:00Z", "action": "ARRIVE", "targetId": "priority-3"},
+    {"ordinal": 10, "at": "2050-01-02T03:34:00Z", "action": "CHECK_IN", "targetId": "priority-3"},
+    {"ordinal": 11, "at": "2050-01-02T03:35:00Z", "action": "ARRIVE", "targetId": "priority-4"},
+    {"ordinal": 12, "at": "2050-01-02T03:35:00Z", "action": "CHECK_IN", "targetId": "priority-4"},
+    {"ordinal": 13, "at": "2050-01-02T03:36:00Z", "action": "ARRIVE", "targetId": "priority-5"},
+    {"ordinal": 14, "at": "2050-01-02T03:36:00Z", "action": "CHECK_IN", "targetId": "priority-5"}
+  ]
+}

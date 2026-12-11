@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "scenarioId": "minimal",
+  "establishmentId": "synthetic",
+  "zone": "UTC",
+  "origin": "2050-01-01T00:00:00Z",
+  "horizon": "2050-01-01T00:00:20Z",
+  "services": [{"id": "A"}],
+  "sessions": [{
+    "id": "day", "opens": "2050-01-01T00:00:00Z",
+    "ordinaryCutoff": "2050-01-01T00:00:10Z", "lateCutoff": "2050-01-01T00:00:10Z",
+    "closes": "2050-01-01T00:00:10Z", "modes": [{"serviceId": "A", "mode": "TIME_WINDOW_BASED"}]
+  }],
+  "counters": [{
+    "id": "C1", "services": ["A"],
+    "staffing": [{"sessionId": "day", "starts": "2050-01-01T00:00:00Z", "ends": "2050-01-01T00:00:10Z"}]
+  }],
+  "visits": [{
+    "id": "walk", "serviceId": "A", "sessionId": "day", "priority": false,
+    "responses": [{"serviceSeconds": 10, "startDelaySeconds": 0}]
+  }],
+  "events": [
+    {"ordinal": 3, "at": "2050-01-01T00:00:10Z", "action": "CLOSE", "targetId": "C1"},
+    {"ordinal": 2, "at": "2050-01-01T00:00:00Z", "action": "CHECK_IN", "targetId": "walk"},
+    {"ordinal": 1, "at": "2050-01-01T00:00:00Z", "action": "ARRIVE", "targetId": "walk"}
+  ]
+}

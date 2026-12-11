@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "scenarioId": "S02",
+  "establishmentId": "synthetic-diagnostics",
+  "zone": "Asia/Kolkata",
+  "origin": "2050-01-02T03:30:00Z",
+  "horizon": "2050-01-02T12:00:00Z",
+  "services": [
+    {"id": "REGISTRATION"},
+    {"id": "COLLECTION"}
+  ],
+  "sessions": [
+    {"id": "day", "opens": "2050-01-02T03:30:00Z", "ordinaryCutoff": "2050-01-02T11:30:00Z", "lateCutoff": "2050-01-02T11:30:00Z", "closes": "2050-01-02T11:30:00Z", "modes": [{"serviceId": "REGISTRATION", "mode": "TIME_WINDOW_BASED"}, {"serviceId": "COLLECTION", "mode": "TIME_WINDOW_BASED"}]}
+  ],
+  "counters": [
+    {"id": "C1", "services": ["REGISTRATION", "COLLECTION"], "staffing": [{"sessionId": "day", "starts": "2050-01-02T03:30:00Z", "ends": "2050-01-02T11:30:00Z"}]},
+    {"id": "C2", "services": ["REGISTRATION"], "staffing": [{"sessionId": "day", "starts": "2050-01-02T03:30:00Z", "ends": "2050-01-02T11:30:00Z"}]}
+  ],
+  "visits": [
+    {"id": "absent-1", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": {"id": "R001", "bookingSequence": 1, "confirmedAt": "2050-01-02T01:30:00.600000Z", "earlyFrom": "2050-01-02T03:30:00Z", "preferenceFrom": "2050-01-02T03:30:00Z", "bookingCutoff": "2050-01-02T03:20:00Z", "claimDeadline": "2050-01-02T03:50:00Z"}, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "absent-2", "serviceId": "REGISTRATION", "sessionId": "day", "priority": false, "reservation": {"id": "R002", "bookingSequence": 2, "confirmedAt": "2050-01-02T01:30:01.200000Z", "earlyFrom": "2050-01-02T03:30:00Z", "preferenceFrom": "2050-01-02T03:30:00Z", "bookingCutoff": "2050-01-02T03:20:00Z", "claimDeadline": "2050-01-02T04:00:00Z"}, "responses": [{"serviceSeconds": 300, "startDelaySeconds": 0}]},
+    {"id": "present", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": {"id": "R003", "bookingSequence": 3, "confirmedAt": "2050-01-02T01:30:01.800000Z", "earlyFrom": "2050-01-02T03:30:00Z", "preferenceFrom": "2050-01-02T03:30:00Z", "bookingCutoff": "2050-01-02T03:20:00Z", "claimDeadline": "2050-01-02T03:50:00Z"}, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "walk", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]}
+  ],
+  "events": [
+    {"ordinal": 1, "at": "2050-01-02T03:31:00Z", "action": "ARRIVE", "targetId": "present"},
+    {"ordinal": 2, "at": "2050-01-02T03:31:00Z", "action": "CHECK_IN", "targetId": "present"},
+    {"ordinal": 3, "at": "2050-01-02T03:32:00Z", "action": "ARRIVE", "targetId": "walk"},
+    {"ordinal": 4, "at": "2050-01-02T03:32:00Z", "action": "CHECK_IN", "targetId": "walk"}
+  ]
+}

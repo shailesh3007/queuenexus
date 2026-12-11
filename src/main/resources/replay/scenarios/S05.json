@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "scenarioId": "S05",
+  "establishmentId": "synthetic-diagnostics",
+  "zone": "Asia/Kolkata",
+  "origin": "2050-01-02T03:30:00Z",
+  "horizon": "2050-01-02T12:00:00Z",
+  "services": [
+    {"id": "REGISTRATION"},
+    {"id": "COLLECTION"}
+  ],
+  "sessions": [
+    {"id": "day", "opens": "2050-01-02T03:30:00Z", "ordinaryCutoff": "2050-01-02T11:30:00Z", "lateCutoff": "2050-01-02T11:30:00Z", "closes": "2050-01-02T11:30:00Z", "modes": [{"serviceId": "REGISTRATION", "mode": "TIME_WINDOW_BASED"}, {"serviceId": "COLLECTION", "mode": "TIME_WINDOW_BASED"}]}
+  ],
+  "counters": [
+    {"id": "C1", "services": ["REGISTRATION", "COLLECTION"], "staffing": [{"sessionId": "day", "starts": "2050-01-02T03:30:00Z", "ends": "2050-01-02T11:30:00Z"}]},
+    {"id": "C2", "services": ["REGISTRATION"], "staffing": [{"sessionId": "day", "starts": "2050-01-02T03:30:00Z", "ends": "2050-01-02T11:30:00Z"}]}
+  ],
+  "visits": [
+    {"id": "late", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": {"id": "R001", "bookingSequence": 1, "confirmedAt": "2050-01-02T01:30:00.600000Z", "earlyFrom": "2050-01-02T03:30:00Z", "preferenceFrom": "2050-01-02T03:30:00Z", "bookingCutoff": "2050-01-02T03:20:00Z", "claimDeadline": "2050-01-02T03:40:00Z"}, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "ordinary-1", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "ordinary-2", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "ordinary-3", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "ordinary-4", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "ordinary-5", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "ordinary-6", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": null, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]},
+    {"id": "spare", "serviceId": "REGISTRATION", "sessionId": "day", "priority": false, "reservation": {"id": "R002", "bookingSequence": 2, "confirmedAt": "2050-01-02T01:30:01.200000Z", "earlyFrom": "2050-01-02T03:30:00Z", "preferenceFrom": "2050-01-02T03:30:00Z", "bookingCutoff": "2050-01-02T03:20:00Z", "claimDeadline": "2050-01-02T03:50:00Z"}, "responses": [{"serviceSeconds": 300, "startDelaySeconds": 0}]},
+    {"id": "too-late", "serviceId": "COLLECTION", "sessionId": "day", "priority": false, "reservation": {"id": "R003", "bookingSequence": 3, "confirmedAt": "2050-01-02T01:30:01.800000Z", "earlyFrom": "2050-01-02T03:30:00Z", "preferenceFrom": "2050-01-02T03:30:00Z", "bookingCutoff": "2050-01-02T03:20:00Z", "claimDeadline": "2050-01-02T03:40:00Z"}, "responses": [{"serviceSeconds": 600, "startDelaySeconds": 0}]}
+  ],
+  "events": [
+    {"ordinal": 1, "at": "2050-01-02T03:40:00Z", "action": "ARRIVE", "targetId": "late"},
+    {"ordinal": 2, "at": "2050-01-02T03:40:00Z", "action": "ADMIT_LATE", "targetId": "late"},
+    {"ordinal": 3, "at": "2050-01-02T03:40:00Z", "action": "ARRIVE", "targetId": "ordinary-1"},
+    {"ordinal": 4, "at": "2050-01-02T03:40:00Z", "action": "CHECK_IN", "targetId": "ordinary-1"},
+    {"ordinal": 5, "at": "2050-01-02T03:40:00Z", "action": "ARRIVE", "targetId": "ordinary-2"},
+    {"ordinal": 6, "at": "2050-01-02T03:40:00Z", "action": "CHECK_IN", "targetId": "ordinary-2"},
+    {"ordinal": 7, "at": "2050-01-02T03:40:00Z", "action": "ARRIVE", "targetId": "ordinary-3"},
+    {"ordinal": 8, "at": "2050-01-02T03:40:00Z", "action": "CHECK_IN", "targetId": "ordinary-3"},
+    {"ordinal": 9, "at": "2050-01-02T03:40:00Z", "action": "ARRIVE", "targetId": "ordinary-4"},
+    {"ordinal": 10, "at": "2050-01-02T03:40:00Z", "action": "CHECK_IN", "targetId": "ordinary-4"},
+    {"ordinal": 11, "at": "2050-01-02T03:40:00Z", "action": "ARRIVE", "targetId": "ordinary-5"},
+    {"ordinal": 12, "at": "2050-01-02T03:40:00Z", "action": "CHECK_IN", "targetId": "ordinary-5"},
+    {"ordinal": 13, "at": "2050-01-02T03:40:00Z", "action": "ARRIVE", "targetId": "ordinary-6"},
+    {"ordinal": 14, "at": "2050-01-02T03:40:00Z", "action": "CHECK_IN", "targetId": "ordinary-6"},
+    {"ordinal": 15, "at": "2050-01-02T03:50:00Z", "action": "ARRIVE", "targetId": "spare"},
+    {"ordinal": 16, "at": "2050-01-02T03:50:00Z", "action": "ADMIT_LATE", "targetId": "spare"},
+    {"ordinal": 17, "at": "2050-01-02T04:40:00Z", "action": "ARRIVE", "targetId": "too-late"},
+    {"ordinal": 18, "at": "2050-01-02T04:40:00Z", "action": "ADMIT_LATE", "targetId": "too-late"}
+  ]
+}

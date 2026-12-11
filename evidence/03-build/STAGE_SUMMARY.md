@@ -900,3 +900,137 @@ Retain the existing forecast bands and approved allocations. Simulation, final r
 - A fresh multi-stage Dockerfile build produced image `sha256:1d141546ebca0c3568f71f9a4ed87280771a410657f79af4e8bae01f0eb6275a` running as UID/GID 10001. Image JAR SHA-256 is `50e88837e7d84e5213fb825893a79be13ddb98d74bfdf391cb46884d63bdfe4f`. The host package SHA-256 is `0ac7860c9e110407ec5ffc6588ec590297f3931227e1cb96b8e65a1242a18b17`. The 233 class/resource entries and 76 dependency entries matched byte for byte. The inventory includes Connector/J 26.10.0, Flyway 11.7.2 and Spring Boot 3.5.16.
 - The Compose state snapshot matched across app restart and database outage for the active hold and interruption, original assignment timestamps, recovery rows, inventory and sampled outcomes. With MySQL confirmed stopped, container readiness returned 503 and liveness returned 200. The browser mutation returned 503 and replayed the original incident once connectivity returned. Both probes returned 200 after recovery. The real logical backup/restore was repeated in the final suite against a separate V13 schema. Fourteen table digests matched, and the restored application validated Flyway history, retained the hold and original assignment deadline, and replayed the original booking, hold, and observation without extra effects.
 - **S04_ENGINEERING_ACCEPTED_READY_FOR_PUBLICATION_AUTHORIZATION.** The baseline HEAD and tree were exact, the Git index was empty and the four existing evidence files retained their byte prefixes. The unrelated workflow skill retained SHA-256 `82ed7c2e93d79fd95a01188c78539b6987f4c2a2dfc49c3b8991bebbe8925bf8` and was excluded from the explicit candidate path list. Prompt 27 took approximately 44 minutes elapsed including the editor interruption. Human productive effort was unmeasured. Publication remains owner-managed.
+
+## Official Prompt 28 · S05 deterministic replay engine
+
+The owner published S04 feature commit `47ddf1cc97b3f0d013d4537cd59cb7903b83d9ed` and synchronized merge `788816ce22df5fb54eee3be7ea35826318d5ae37` with tree `3e86c81e4edcc0fcc7db6c2bd2d6515c248726a5`. Local ancestry, tree and first-parent diff matched the owner's 40 paths, 3,509 insertions and 110 deletions. Exact published candidate byte identity and detailed remote CI execution remain unconfirmed. Outstanding S01–S04 CI limitations, the Flyway MySQL 8.4 support warning and final S06 release checks carry forward.
+
+- S05-01 foundation covers applicable FR-012, NFR-003 and BR-003/004/009 under P-08, C-01/C-02, ED-01/05/11/14, AC-08/17/22 and T-21. The Java engine uses an isolated virtual clock, immutable versioned inputs, a deterministic event queue, and transient per-run projections. No application start or data service is required for replay. The canonical event and visit/counter snapshots supply source facts for later metrics. [Backlog](../../docs/planning/IMPLEMENTATION_BACKLOG.md) · [Replay contract](../../docs/planning/REPLAY_CONTRACT.md)
+- All policies reuse compatible service-head ordering, stable eligibility age and coordinated counter ordering. Strict priority observes qualifying bypasses without enforcing the two-bypass bound. Arrival-aware fairness and the per-service recovery thresholds and shared gate use the live evaluator and recovery transition. Re-entry, closing grace, outage release and held interruption use explicit fixture events and preserve applicable age and attempt identities. At the fixed horizon, unresolved demand and occupancy remain explicit. [Decisions](DECISION_LOG.md#official-prompt-28--shared-replay-decisions-and-observation-boundaries)
+- The fixture reader validates version, identities, topology, chronological prerequisites, response rules, intervals, dates and stable ordinals. Exact cutoff and policy-dependent requests are rejected deterministically during execution. Fixtures carry preconfirmed entitlements and verified observations, while live credential, quota, transactional command and persistence machinery stays in the live application. One versioned JSON fixture and hand-verifiable programmatic fixtures exercise the engine. Complete comparative workloads, interval utilization calculations, metrics and reports remain subsequent S05 work.
+- Focused Java 21 verification passed 13 replay and 12 shared policy tests in 7.328 seconds without a Spring context or database. The final clean verification reports show 31 unit and 97 real MySQL 8.4.13 integration tests, with zero failures, errors or skips. Ryuk 0.12.0, Flyway V1–V13 and JaCoCo report generation were observed. Recorded suite durations were 3.995 and 113.965 seconds respectively. The final Maven run took approximately 2 minutes 29 seconds by timestamps. The exact Maven duration log was unavailable after the session interruption.
+- JaCoCo measured overall 3,423/3,733 lines (91.70%) and 1,663/2,254 branches (73.78%). Core policy and queue measured 1,445/1,493 lines (96.78%) and 817/1,004 branches (81.37%). Replay measured 478/525 lines (91.05%) and 326/478 branches (68.20%).
+- **S05_28_IMPLEMENTED_AND_VERIFIED.** Approximately 14 minutes elapsed from preflight through test report generation before the session interruption. Human productive effort was unmeasured. The index remains empty and all four historical evidence prefixes were preserved. The previously documented independent workflow skill reappeared on resumption with its existing identity and was left untouched. Product changes remain local. Prompt 29 owns further fixtures and metrics. No policy superiority is claimed.
+
+## Official Prompt 29 · Synthetic scenarios and policy comparison
+
+S05-01 implements the approved S01–S08 workload matrix and contributes FR-012, NFR-003, BR-003/004/009, AC-08/17/22 and T-21 under P-08, C-01/C-02 and ED-05/11/14. The reference S01 workload has 60 five-minute registration and 40 ten-minute collection offers, C1 serving both and C2 registration, 09:00–17:00 staffing and 17:30 observation cutoff in Asia/Kolkata. Targeted workloads use the approved numbering and smaller synthetic cohorts. [Fixture assumptions and exact standalone commands](../../docs/design/REPLAY_SUITE.md)
+
+The table lists event counts in FIFO / Strict Priority / Arrival-Aware Fair order. Visit counts were identical across policies for these inputs. Endogenous timing and selected reasons differ. The complete TSV has the version, fixture digest, policy, horizon, counts, four representative decisions and full output SHA-256 for every run.
+
+| Fixture | Events FIFO / Strict / Fair | Offered | Arrived | Completed | Unfinished | Never started |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| S01 | 506 / 508 / 508 | 100 | 100 | 100 | 0 | 0 |
+| S02 | 18 / 18 / 18 | 4 | 2 | 2 | 0 | 2 |
+| S03 | 41 / 46 / 43 | 7 | 7 | 7 | 0 | 0 |
+| S04 | 47 / 55 / 55 | 7 | 7 | 7 | 0 | 0 |
+| S05 | 51 / 60 / 60 | 9 | 9 | 8 | 0 | 1 |
+| S06 | 50 / 55 / 55 | 5 | 5 | 5 | 0 | 0 |
+| S07 | 25 / 25 / 25 | 5 | 4 | 3 | 0 | 2 |
+| S08 | 35 / 39 / 39 | 8 | 8 | 3 | 3 | 4 |
+
+Two standalone Java processes ran the 24 combinations in opposite order. All 24 canonical JSON files and the matrix matched byte for byte. The sorted matrix SHA-256 is `d30a2455682d970ddfc90afab144446c458b7a55976fa7bb02a6796d03453e85`. Per-run hashes, canonical artifacts, and the deterministic comparison log are in `/tmp/queuenexus-prompt29`. No generated event dumps enter Git.
+
+Independent assertions reconstructed physical arrival and readiness, compatible staffing, counter and visit exclusivity, valid started attempts, half-open deadlines and horizon, and applicable older-ordinary bypasses. The targeted checks cover no-show expiry and nominal quota release, original sequence preference, two-bypass protection versus strict priority, selective recovery, release and interruption, and preserved late recovery credit during disruption. This verifies bounded qualifying bypasses within these fixtures. It does not establish a maximum waiting time or real-world performance.
+
+Java 21 focused replay and policy tests passed 28 tests in 8.731 seconds. Fresh `mvn -o clean verify` passed 34 unit and 97 real MySQL 8.4.13 integration tests with Ryuk 0.12.0 in 2 minutes 24 seconds. Zero failures, errors or skips. V1–V13 and populated migration regressions, Hibernate validation, and JavaScript syntax checks passed. The Flyway support warning and S01–S04 CI limitations carry forward.
+
+| Coverage | Lines | Branches |
+| --- | ---: | ---: |
+| Overall | 3,469/3,784 (91.68%) | 1,691/2,288 (73.91%) |
+| Core policy and queue | 1,445/1,493 (96.78%) | 817/1,004 (81.37%) |
+| Replay | 525/576 (91.15%) | 355/512 (69.34%) |
+
+Reviewed uncovered paths include rejected replay transitions, stale response/completion tasks, and the event-phase guard. The fixtures exercise exact cutoffs, ordinary and preferential recovery, held occupancy and the half-open horizon. The approved 80% core line target passed. No additional branch threshold applies. Maven logs and the matrix were copied to an outside-repository evidence directory as well as `/tmp/queuenexus-prompt29`.
+
+**S05_29_IMPLEMENTED_AND_VERIFIED.** Approximately 11 minutes elapsed after the owner clarification, including image retrieval and verification. Human productive effort was unmeasured. The branch and HEAD were preserved with an empty index. The skills directory was left outside the work. Prompt 30 owns the final metrics, comparative reports, utilization accounting and reproducibility manifest. Mandatory S06 release verification remains open.
+
+## Official Prompt 30 · S05 metrics and reproducible reports
+
+The metrics and report layer advances S05-02, FR-012, NFR-003, AC-08/17/22 and T-21 under P-08, C-02, ED-11 and ED-14. It reconstructs observed wait, active assignments, ordinary eligibility episodes, recovery and counter intervals from canonical events. The offered-cohort outcome ledger excludes rejected and expired admissions from active unfinished work. It carries separate overlapping counts for never-started and unserved visits. [Definitions, denominators and standalone commands](../../docs/design/REPLAY_REPORTS.md)
+
+The eight fixtures and live scheduling behavior are unchanged. S05 reconciles eight completions and one rejected admission. S07 reconciles three completions, one rejected admission and one no-show. S08 reconciles three completions, one in service and two waiting at the horizon, and two rejected admissions. Recovery uses original visit and attempt identities and distinguishes admission, selection, actual start and completion. Nominal reservation consumption and release come from the replay facts.
+
+| Fixture | Completed/offered, all policies | Ordinary P90 in minutes, FIFO / Strict / Fair | Effective utilization, all policies |
+| --- | ---: | ---: | ---: |
+| S01 | 100/100 | 0 / 0 / 0 | 72.916667% |
+| S02 | 2/4 | 9 / 9 / 9 | 2.083333% |
+| S03 | 7/7 | 9 / 59 / 29 | 7.291667% |
+| S04 | 7/7 | 64 / 64 / 64 | 7.291667% |
+| S05 | 8/9 | 60 / 60 / 60 | 7.812500% |
+| S06 | 5/5 | 41 / 31 / 31 | 5.219207% |
+| S07 | 3/5 | 0 / 0 / 0 | 3.125000% |
+| S08 | 3/8 | 30 / 30 / 30 | 3.131313% |
+
+In S03 the fixed ordinary P90 was 30 minutes shorter for Fair than Strict and 20 minutes longer than FIFO, with two observed qualifying bypasses at most for Fair versus five for Strict. In S06 the ordinary P90 was ten minutes shorter for Fair than FIFO and equal to Strict. In S08 the ordinary P90 matched, but three ordinary arrivals never started under Fair and Strict versus two under FIFO. The served-only samples differ there. Completion and weighted effective utilization were equal across policies within each fixture. No ARRIVAL_AWARE_FAIR bound violation was observed. These are synthetic comparisons without clinical, production load or statistical claims. The bounded rule establishes no maximum wait.
+
+ED-11 hand calculations verified 14 active, six interrupted, two called, and eight idle seconds in one 30-second counter horizon, including service during a planned pause. A second entirely unavailable counter had N/A effective utilization. The combined effective utilization was 46.666667%, horizon utilization 23.333333%, and unavailability 50%. S06 conserved 1,020 counter-minutes per policy. Fair partitioned that as 50 active, eight interrupted, one called, 899 available idle and 62 unavailable.
+
+Independent tests check nearest-rank P90, mean, median, empty samples, separate eligibility episodes, multiple attempts, exact horizon treatment, weighted utilization, reconciliation, observed bypass totals, recovery and zero-baseline comparisons. In S04 a preferential recovery dispatch missed again. It counts as a selection and a missed attempt, with no recovery service start or completion. In S05 both late recovery visits started and completed, with one preferential and one spare selection under Fair.
+
+Separate Java processes generated all 24 metrics reports in reversed order, also varying the locale. The 29 deterministic artifacts matched byte for byte. Each fixture and canonical event/terminal-state digest matched its Prompt 29 SHA-256. The manifest records per-run metrics hashes, with baseline identity, dirty status, package hash and Java runtime in separate execution metadata. Artifacts are in `/tmp/queuenexus-prompt30/final-forward`, with a checked copy in the outside-repository IDE evidence directory. The manifest SHA-256 is `3570f4fe1244041d483b9886d22496821939f494d265a286bca0712b7cd8783d`, comparison CSV SHA-256 is `3de41041aa3083c609e0ae433b7e8e0e53dd5d599aade86160579d3083e5fcd5`, and report SHA-256 is `3461e1917540eea0ffccada4cb099c0058167035eb0898e837afdacb8f71e7de`. [Standalone commands](../../docs/design/REPLAY_REPORTS.md)
+
+Final Java 21 focused verification passed 34 tests in 8.466 seconds. The fresh clean Maven run passed 40 unit tests and 97 real MySQL 8.4.13 integration tests with Ryuk 0.12.0 in 2 minutes 31 seconds, with zero failures, errors or skips. V1–V13 clean and populated migration regressions, Hibernate validation, and JavaScript syntax passed. The exact Maven log is saved outside Git in the run and IDE evidence directories.
+
+| Coverage | Line | Branch |
+| --- | ---: | ---: |
+| Overall | 3,863/4,185 (92.31%) | 2,010/2,677 (75.08%) |
+| Core policy and queue | 1,445/1,493 (96.78%) | 817/1,004 (81.37%) |
+| Replay | 918/977 (93.96%) | 673/901 (74.69%) |
+| Metrics calculator | 275/281 (97.86%) | 265/313 (84.66%) |
+| Report generator | 109/119 (91.60%) | 49/76 (64.47%) |
+
+**S05_30_IMPLEMENTED_AND_VERIFIED.** Approximately 14 minutes elapsed. Human productive effort was unmeasured. The index remains empty and historical evidence prefixes were preserved. S01–S04 CI limitations and the MySQL 8.4 Flyway support warning remain. S05 integrated acceptance and publication fingerprinting are Prompt 31 work. Real-world efficacy, production scale and all mandatory final S06 release gates remain outside these synthetic results.
+
+## Official Prompt 31 · S05 final engineering acceptance
+
+| Scope | Reviewed implementation and evidence |
+| --- | --- |
+| S05-01 · FR-012, NFR-003, BR-003/004/009 · AC-08/17/22 | `ReplayEngine` runs a standalone virtual clock, versioned fixtures and fixed half-open observation. Verified shared live/replay evaluation, least-flexible compatible counter ordering with a fresh projection after assignment, sequence and window heads, stable event phases, completion before disruption, exclusive cutoffs, closing grace, original visit identity and recovery threshold/gate/freeze behavior. Strict Priority uses replay-only ranking without bounded protection. `ReplayEngineTest` and `ReplaySuiteTest` verify deterministic lifecycle, compatibility and independent event invariants. |
+| S05-02 · FR-012, NFR-003 · AC-08/22 | `ReplayMetrics` reconstructs fixed cohorts, physical and eligible waits, call identities, offered-cohort dispositions, recovery and conservation of half-open counter intervals. `ReplayReports` emits versioned JSON, CSV, Markdown and a reproducibility manifest. `ReplayMetricsTest` checks hand-calculated waits, samples, disruption occupancy, weighted ratios, outcomes and recovery. |
+| T-21 · P-08, C-01/C-02, ED-05/11/14 | All 24 runs reproduced across separate processes, reversed execution order and differing locales. Canonical outputs include terminal state. Independently recovered the target P90 values and sample sizes from canonical arrival and start events, and compared fair bypass effects with the independent observer. |
+
+Two confirmed defects were confined to measurement. The fairness observer previously capped its own qualifying bypass count, masking the magnitude of a hypothetical violation. It also used window activation time for a sequence claim, which earns preference at check-in. The corrections and targeted regressions leave all eight fixture inputs and scheduling behavior intact. The corrected metrics for the approved workload reproduce the Prompt 30 manifest byte for byte. The approved P-08 fixed booking-origin, service and preassigned priority breakdowns are present. Non-priority walk-ins supply the fixed ordinary wait series, while actual selection reasons and ordinary eligibility episode counts remain separate. No outstanding P0 gap was identified in this review of the approved S05 scope.
+
+The [synthetic results](../../docs/design/REPLAY_RESULTS.md) retain S03’s disadvantage relative to FIFO, S06’s tie with Strict Priority and S08’s unequal served samples. Total completions, throughput and effective utilization were equal across policies within each scenario. The 24 canonical replay files and matrix matched Prompt 29. The 29 deterministic report files matched Prompt 30. The dirty-candidate JAR SHA-256 was `5625fc9efa45ae5b776e260aede601c38ec4da6088f712165c4e0a614fd0d4c7`. Execution metadata records Java 21.0.13.1 and baseline `788816ce22df5fb54eee3be7ea35826318d5ae37` separately from that package identity. Reports, the verification log and publication patch are outside Git under `/tmp/queuenexus-prompt31`.
+
+Focused Java 21 Maven verification passed 36 tests. Fresh `TZ=UTC mvn -o -B -ntp clean verify` passed 42 unit tests and 97 integration tests with zero failures, errors or skips in 2 minutes 34 seconds. The successful run used isolated rootless Testcontainers with MySQL 8.4.13 and Ryuk 0.12.0 after the unavailable Docker Desktop socket blocked the first attempt. Clean and populated Flyway migrations through V13, Hibernate validation and JavaScript syntax checks passed. Flyway’s MySQL 8.4 support warning, prior remote CI evidence limitations and final S06 release gates carry forward.
+
+| Coverage | Line | Branch |
+| --- | ---: | ---: |
+| Overall | 3,867/4,188 (92.34%) | 2,013/2,675 (75.25%) |
+| Core policy and queue | 1,445/1,493 (96.78%) | 817/1,004 (81.37%) |
+| Replay | 922/980 (94.08%) | 676/899 (75.19%) |
+| Metrics calculator | 279/284 (98.24%) | 268/311 (86.17%) |
+
+**S05 engineering acceptance passed.** The publication patch is based on tree `3e86c81e4edcc0fcc7db6c2bd2d6515c248726a5` and excludes the unrelated workflow skill. Git publication remains with the owner.
+
+## Official Prompt 31A · S05 acceptance closeout
+
+The owner supplied the missing final requirements after Prompt 31 ended mid-instruction. This closeout corroborated the [approved S05 backlog](../../docs/planning/IMPLEMENTATION_BACKLOG.md), [P-08 replay contract](../../docs/planning/REPLAY_CONTRACT.md), [acceptance criteria](../../docs/ACCEPTANCE_CRITERIA.md) and [T-21 test strategy](../../docs/design/TEST_STRATEGY.md). S05-01 covers FR-012, NFR-003 and BR-003/004/009 through shared pure dispatch and recovery logic, deterministic event phases, eight unchanged fixtures and AC-08/17/22. FIFO and Fair use the live evaluator. Strict Priority observes preferred selection without bounded protection. S05-02 covers FR-012 and NFR-003 through event-derived timing, fixed and actual cohorts, incomplete outcomes, ED-11 duration conservation, canonical reporting and versioned manifest under AC-08/22 and T-21. Existing live adapters and integration regressions cover persistence, coordination and authorization. No unresolved critical or high S05 findings remain. Prompt 31 resolved the capped independent bypass observation and sequence preference at check-in with two targeted regressions.
+
+| Synthetic scenario | FIFO ordinary P90 (n) | Strict Priority ordinary P90 (n) | Fair ordinary P90 (n) |
+| --- | ---: | ---: | ---: |
+| S03 Sustained priority | 9 min (2) | 59 min (2) | 29 min (2) |
+| S06 Counter disruption | 41 min (4) | 31 min (4) | 31 min (4) |
+| S08 Session closing | 30 min (4) | 30 min (3) | 30 min (3) |
+
+S03 Fair was 30 minutes lower than Strict Priority (50.85%) and 20 minutes higher than FIFO. Qualifying bypass maxima were 0, 5 and 2 respectively, a 60% reduction for Fair relative to Strict Priority. No Fair protection violations were observed. In S08, two FIFO and three Strict Priority and Fair ordinary arrivals never started. Completions, throughput and weighted effective utilization tied within each fixture. The fixed ordinary cohort is non-priority walk-ins. The independent review reconstructed waits from physical arrivals and first starts and compared the observer with actual bypass effects. Synthetic evidence leaves clinical, statistical and production claims untested. [Results and reproducibility](../../docs/design/REPLAY_RESULTS.md)
+
+Prompt 31 ran `TZ=UTC mvn -o -B -ntp clean verify` on Java 21 in 2 minutes 34 seconds. Surefire XML confirms 42 unit tests and Failsafe XML confirms 97 real MySQL 8.4.13 integration tests, with zero failures, errors or skips. Flyway validated and applied clean V1–V13 and exercised populated upgrades. Hibernate initialized successfully with schema validation enabled. The successful run used rootless Docker 28.0.4 with the vfs driver, slirp4netns and cached MySQL images. Testcontainers used `DOCKER_HOST=unix:///tmp/queuenexus-prompt31/docker.sock` and `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/tmp/queuenexus-prompt31/docker.sock`. Ryuk 0.12.0 started successfully. Docker Desktop was unavailable on the initial attempt. The closeout repeated only the applicable `node --check src/main/resources/static/assets/journey.js` syntax check and offline evidence checks. The existing integration run supplies current live runtime checks. Earlier S01–S04 browser and operational evidence remains historical.
+
+JaCoCo confirmed line/branch coverage of 92.34%/75.25% overall, 96.78%/81.37% for core policy and queue, 94.08%/75.19% for replay and 98.24%/86.17% for the metrics calculator. Core line coverage exceeds the approved 80% target by 16.78 percentage points. The packaged JAR identified in Prompt 31 ran the standalone suite and report entry points in separate Java processes with reversed order and en-US/tr-TR locales. Closeout compared the existing outputs directly against each other and against Prompt 29 and 30. All 24 canonical outputs and 29 deterministic artifacts matched.
+
+The final candidate in `/tmp/queuenexus-prompt31-final` uses the expected baseline and an explicit path list. Independent fingerprint regeneration, patch application to a clean baseline archive, byte and file-mode comparison, whitespace validation and historical evidence prefix verification are part of closeout. The worktree is intentionally modified and the index remains empty. The unrelated workflow skill retains its original SHA-256 and is excluded.
+
+| Remaining productive hours | Low | Likely | High |
+| --- | ---: | ---: | ---: |
+| S06 secure release and closeout | 14 | 19 | 29 |
+| Contingent S00 follow-up | 0 | 0 | 2 |
+| Total | 14 | 19 | 31 |
+
+Approved allocations are retained. S01–S04 CI evidence limitations, the Flyway MySQL 8.4 support warning and mandatory S06 release gates carry forward. Prompt 31's first test log to preliminary patch interval was approximately 5 minutes 27 seconds. Human productive effort was unmeasured in both prompts.
+
+Prompt 31A took 115 seconds from the first closeout timestamp to evidence freeze, before publication fingerprint validation.
+
+**S05_ENGINEERING_ACCEPTED_READY_FOR_PUBLICATION_AUTHORIZATION**

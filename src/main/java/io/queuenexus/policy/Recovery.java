@@ -72,5 +72,14 @@ public final class Recovery {
         public State effective() {
             return state.normalize(demand);
         }
+
+        public State afterDispatch(DispatchPolicy.Decision decision) {
+            if (decision.ticketId() == null) return state;
+            if (decision.recoveryUse() != null) return state.used(decision.recoveryUse().kind());
+            return switch (decision.reason()) {
+                case FIFO_ORDER, FAIRNESS_PROTECTION -> state.ordinary(demand);
+                default -> state;
+            };
+        }
     }
 }
