@@ -179,3 +179,24 @@ Final review ran `git diff --check`, wrapper shell syntax validation, Compose co
 
 - Codex inspected the approved decisions, actual Java/JDBC and Flyway implementations, test specifications, and prior local evidence. It corrected hold release and retained-dispatch dependencies, added administrator capabilities, and ran Java 21 Maven, real MySQL Testcontainers, Ryuk, JaCoCo, Node and read-only Git checks.
 - Codex used the IDE-bundled Chrome DevTools CLI with a throwaway profile, synthetic browser users and isolated Compose MySQL. It recovered task-owned resources after an IDE interruption and repeated verification. The exact candidate uses temporary Git objects and binary diff serialization without writing the index. No remote Git operation occurred. Human productive effort was unmeasured. [Acceptance record](STAGE_SUMMARY.md#official-prompt-27--s04-final-engineering-acceptance)
+
+## Official Prompt 28 · Pure replay and scheduling regression
+
+- Codex inspected the approved replay contract and the actual live scheduling, recovery, admission, disruption and session projections. It implemented versioned JSON input, a Java virtual-clock event queue, immutable canonical results and hand-verifiable JUnit fixtures. It reused the live ranking evaluator and extracted a shared recovery accounting transition. Strict priority is callable only by the replay adapter.
+- Codex ran focused Java 21 replay and policy tests without starting Spring, MySQL or Docker. It used local Git inspection, Maven, JaCoCo and an isolated rootless Docker daemon for live MySQL Testcontainers regression verification. The owner retains publication control. Human productive effort was unmeasured. [Verification](STAGE_SUMMARY.md#official-prompt-28--s05-deterministic-replay-engine)
+
+## Official Prompt 29 · Fixed suite execution
+
+Codex implemented versioned synthetic fixtures, a standalone Java suite runner, and an independent event-ledger test. It executed all outcomes twice in separate Java processes with reversed scheduling of the scenario-policy matrix. It used local Java 21 Maven, Docker Testcontainers for live regressions, JaCoCo, Node syntax checks and read-only Git inspection. Canonical outputs and Maven logs live outside the repository. Human productive effort was unmeasured.
+
+## Official Prompt 30 · Metrics and report verification
+
+Codex reviewed the approved metric definitions, implemented and independently tested an event-ledger calculation, generated the comparison suite in separate Java processes, and checked package hashes and canonical replay identity. It used local Git inspection, Java 21 Maven, Testcontainers with MySQL and Ryuk, JaCoCo and a Node syntax check. Generated reports and Maven logs are outside Git. Human productive effort was unmeasured.
+
+## Official Prompt 31 · Integrated S05 acceptance
+
+Codex reviewed the implementation and approved contract, added two independent fairness measurement regressions, and reran the complete matrix and reports using separate Java processes with reversed order and US English and Turkish locales. A separate event reconstruction checked the reported P90, sample size, ordinary arrived-unserved count and completed visits. Docker Desktop's socket was absent, so the clean Maven verification used a task-scoped rootless daemon with cached real MySQL and Ryuk images. Human productive effort was unmeasured.
+
+## Official Prompt 31A · Verification and publication evidence
+
+Codex used local read-only Git inspection, Surefire and Failsafe XML and logs, JaCoCo counters, Node syntax validation, byte comparison of existing packaged replay artifacts, and Python for independent event statistics and candidate fingerprinting. The Prompt 31 clean verification used Java 21, Maven and Testcontainers on isolated rootless Docker, including real MySQL and Ryuk. Prompt 31A reused the successful run and historical S01–S04 browser and operational evidence with its original limitations. Prompt 31A ran no new live application, browser or MySQL checks. The final fingerprint was regenerated independently and verified without staging.

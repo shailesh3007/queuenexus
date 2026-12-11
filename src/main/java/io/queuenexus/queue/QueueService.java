@@ -26,7 +26,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -695,8 +694,7 @@ public class QueueService {
             }
             gate.requireAvailable(establishment);
             var counters = canonical.stream().map(id -> store.counter(establishment, id))
-                    .sorted(Comparator.comparingInt(QueueStore.Counter::flexibility)
-                            .thenComparing(QueueStore.Counter::code))
+                    .sorted(DispatchPolicy.counterOrder(QueueStore.Counter::flexibility, QueueStore.Counter::code))
                     .toList();
             counters.forEach(this::requireAvailable);
 
@@ -750,7 +748,8 @@ public class QueueService {
         AssignmentStatus assignment = null;
         Map<String, ?> facts = Map.of("counterId", counterId, "dispatchId", dispatch, "step", step);
         if (decision.ticketId() != null) {
-            UUID assignmentId = store.call(establishment, counterId, decision.ticketId(), dispatch, now, now.plusSeconds(120));
+            UUID assignmentId = store.call(establishment, counterId, decision.ticketId(), dispatch, now,
+                    now.plusSeconds(DispatchPolicy.CALL_GRACE_SECONDS));
             assignment = project(store.assignment(establishment, assignmentId));
             facts = Map.of("counterId", counterId, "dispatchId", dispatch, "step", step, "assignmentId", assignmentId,
                     "ticketId", decision.ticketId(), "ticketBefore", "WAITING", "ticketAfter", "CALLED");

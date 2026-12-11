@@ -11,11 +11,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 
 /** Deterministic ranking of one counter's snapshot, shared by live dispatch and replay. */
 public final class DispatchPolicy {
     public static final int BYPASS_LIMIT = 2;
+    public static final long CALL_GRACE_SECONDS = 120;
+
+    public static <T> Comparator<T> counterOrder(ToIntFunction<T> compatibilityCount, Function<T, String> stableId) {
+        return Comparator.comparingInt(compatibilityCount).thenComparing(stableId);
+    }
 
     public enum Mode { FIFO, ARRIVAL_AWARE_FAIR }
     public enum BookingMode { TIME_WINDOW_BASED, SEQUENCE_BASED }
@@ -127,6 +134,15 @@ public final class DispatchPolicy {
             (Candidate candidate) -> candidate.reservation().bookingSequence()).thenComparing(QUEUE);
 
     public Decision select(Input input) {
+        return select(input, true);
+    }
+
+    /** Simulation comparator. The live policy mode remains unchanged. */
+    public Decision selectStrictPriority(Input input) {
+        return select(input, false);
+    }
+
+    private Decision select(Input input, boolean enforceProtection) {
         if (!input.counterAvailable()) {
             return noSelection();
         }
@@ -134,7 +150,7 @@ public final class DispatchPolicy {
                 .filter(c -> c.waiting() && c.present() && c.compatible() && c.eligibleSession() && !c.assigned())
                 .filter(c -> reached(c.age(), input.now()) && reached(c.ordinaryEntry(), input.now()))
                 .toList();
-        if (input.mode() == Mode.FIFO) {
+        if (enforceProtection && input.mode() == Mode.FIFO) {
             return fifo(eligible).map(c -> new Decision(c.ticketId(), Reason.FIFO_ORDER, eligible.size(), List.of(), List.of()))
                     .orElseGet(DispatchPolicy::noSelection);
         }
@@ -151,7 +167,7 @@ public final class DispatchPolicy {
                 .toList();
 
         var protectedHead = orderedByAge.stream().filter(c -> c.fairness().protectedEntitlement()).findFirst();
-        if (protectedHead.isPresent()) {
+        if (enforceProtection && protectedHead.isPresent()) {
             return new Decision(protectedHead.get().ticketId(), Reason.FAIRNESS_PROTECTION,
                     eligible.size(), List.of(), archives);
         }

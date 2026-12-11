@@ -21018,3 +21018,23 @@ The owner authorized seven productive hours within the existing 25-hour S04 allo
 ## Official Prompt 27 · S04 final engineering acceptance
 
 The owner authorized four productive hours within the existing S04 allocation for integrated review and in-scope fixes, fresh real MySQL and browser verification, runtime and restoration checks, append-only evidence, and an externally generated exact candidate for owner-managed Git publication. The baseline is feature/s04-operational-resilience at f956b78fe7b2a4294f25bb63f4931bd594a7f281, tree d93cb1ed9f9eb84145204907183dfcf97ed1987f, with an empty index. The independent `skills/system/run-workflow/SKILL.md` is excluded. [Acceptance record](STAGE_SUMMARY.md#official-prompt-27--s04-final-engineering-acceptance)
+
+## Official Prompt 28 · S05 deterministic replay engine
+
+The owner authorized five productive hours within the existing 14-hour S05 allocation for the standalone replay foundation, shared live policy reuse, versioned synthetic fixtures, deterministic event output, and focused and live regression verification. The baseline was feature/s05-policy-simulation at `788816ce22df5fb54eee3be7ea35826318d5ae37`, tree `3e86c81e4edcc0fcc7db6c2bd2d6515c248726a5`, with a clean worktree and empty index. The complete scenario catalogue and metrics remain separate packages. [Implementation and verification](STAGE_SUMMARY.md#official-prompt-28--s05-deterministic-replay-engine)
+
+## Official Prompt 29 · Synthetic scenarios and policy comparison
+
+The owner authorized four productive hours within S05 for the eight approved fixtures, all three policies, independent assertions, repeatability checks and live regression verification. The owner clarified that the unrelated skills directory is outside the work. The approved replay contract determines scenario numbering. [Run instructions](../../docs/design/REPLAY_SUITE.md)
+
+## Official Prompt 30 · S05 metrics and reproducible reports
+
+The owner authorized three productive hours within S05 for the approved metrics, ED-11 capacity accounting, comparative artifacts and reproducibility manifest. The existing eight fixtures and policies are held fixed. The work uses the local S04 baseline plus the accepted, uncommitted Prompt 28–29 work. [Metric and report commands](../../docs/design/REPLAY_REPORTS.md)
+
+## Official Prompt 31 · S05 final engineering acceptance
+
+The owner authorized integrated review and in-scope corrections within the final two productive hours of the 14-hour S05 allocation. The supplied prompt ended during the clean-verification instruction. The run followed the visible requirements and the established Java 21 Maven and real MySQL verification path. The requested branch and baseline were verified locally. Publication is owner-managed.
+
+## Official Prompt 31A · S05 acceptance closeout
+
+The owner supplied the final acceptance, evidence, candidate fingerprint and forecast requirements missing from the truncated Prompt 31. The closeout authorizes append-only final evidence and offline candidate verification against the expected branch, HEAD and tree, with an empty Git index. The prior successful verification is reused. Publication requires separate owner authorization.
