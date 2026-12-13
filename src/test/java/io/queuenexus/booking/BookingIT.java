@@ -68,7 +68,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -81,7 +81,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -130,10 +130,10 @@ class BookingIT {
     }
 
     private static class Database {
-        static final MySQLContainer<?> CONTAINER = start();
+        static final MySQLContainer CONTAINER = start();
 
-        static MySQLContainer<?> start() {
-            var mysql = new MySQLContainer<>("mysql:8.4.13").withUrlParam("connectionTimeZone", "UTC");
+        static MySQLContainer start() {
+            var mysql = new MySQLContainer("mysql:8.4.13").withUrlParam("connectionTimeZone", "UTC");
             mysql.start();
             Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword())
                     .target("2").load().migrate();
@@ -158,7 +158,7 @@ class BookingIT {
             return mysql;
         }
 
-        private static void verifyV3Upgrade(MySQLContainer<?> mysql) {
+        private static void verifyV3Upgrade(MySQLContainer mysql) {
             try (var before = launch(mysql, "--spring.flyway.target=3")) {
                 var inventory = before.getBean(WindowInventory.class);
                 var credentials = before.getBean(CustomerAuthority.class);
@@ -330,7 +330,7 @@ class BookingIT {
         }
     }
 
-    private static org.springframework.context.ConfigurableApplicationContext launch(MySQLContainer<?> mysql, String... extras) {
+    private static org.springframework.context.ConfigurableApplicationContext launch(MySQLContainer mysql, String... extras) {
         var arguments = new java.util.ArrayList<>(List.of(
                 "--server.port=0", "--spring.main.banner-mode=off", "--queuenexus.bootstrap.enabled=true",
                 "--queuenexus.booking.seed=true", "--queuenexus.booking.maintenance-enabled=false",
@@ -721,7 +721,8 @@ class BookingIT {
         Selection option = option("REGISTRATION", 0);
         String context = customer();
         UUID key = UUID.randomUUID();
-        var absentDelivery = new CredentialDelivery(jdbc, records, transactionManager, "", "", Duration.ofMinutes(15));
+        var environment = new org.springframework.mock.env.MockEnvironment();
+        var absentDelivery = new CredentialDelivery(jdbc, records, transactionManager, "", "", Duration.ofMinutes(15), environment);
         var unavailable = new BookingService(jdbc, inventory, authority, absentDelivery, staff, records, commands, clock, sequences, new DisplayIssues(jdbc, sequences), new QuotaLedger(jdbc), new VisitChains(jdbc), reconciliationGate, 3);
         assertProblem(503, () -> unavailable.book(est, context, option, key));
         assertThat(used(option)).isZero();
@@ -732,7 +733,7 @@ class BookingIT {
         byte[] other = new byte[32];
         other[0] = 1;
         var wrongDelivery = new CredentialDelivery(jdbc, records, transactionManager, "test",
-                "test:" + Base64.getEncoder().encodeToString(other), Duration.ofMinutes(15));
+                "test:" + Base64.getEncoder().encodeToString(other), Duration.ofMinutes(15), environment);
         var wrongKey = new BookingService(jdbc, inventory, authority, wrongDelivery, staff, records, commands, clock, sequences, new DisplayIssues(jdbc, sequences), new QuotaLedger(jdbc), new VisitChains(jdbc), reconciliationGate, 3);
         assertThat(wrongKey.book(est, context, option, key).delivery()).isNull();
         assertThat(used(option)).isOne();

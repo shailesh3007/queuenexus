@@ -1,0 +1,64 @@
+# Prompt 33D · Integrated local verification of frozen S06 candidate
+
+Date: 2026-12-13. This is an engineering candidate for owner-managed Git integration and later target deployment preparation. It is **not** public release acceptance. SD-06–SD-10 freeze Java, Spring Boot, MySQL, Java bases and Nginx. No framework, application source, POM, Dockerfile, image reference or historical migration was changed during this checkpoint.
+
+## Baseline and integrated review
+
+Branch `feature/s06-release-deployment`, HEAD `21c103d6f4a7b4e5602f3729c4d1c61b1e4177f6`, tree `e1b7a3797a18188691fd3b66c658538793a86eae`, empty Git index and `git diff --check` were verified. A private recovery snapshot of the inherited tracked diff and intended untracked paths is in `/tmp/queuenexus-prompt33d/`. The original implementation/documentation changes were preserved. Review covered the full changed source/POM/Docker/Compose/Nginx/test set, approved [D-01–D-06](../planning/APPROVED_ARCHITECTURE_DECISIONS.md), [P-01–P-09](../planning/APPROVED_REMAINING_DECISIONS.md), [delivery baseline](../planning/DELIVERY_BASELINE.md), [design verification](../planning/FINAL_DESIGN_VERIFICATION.md), [replay contract](../planning/REPLAY_CONTRACT.md) and Stage 03 evidence. No P1/P2 feature, scheduling-policy change, migration edit, test assertion weakening, obsolete Boot 3 dependency override or embedded secret was found. No direct implementation defect requiring a code fix was identified. Documentation was updated for the frozen stack and measured results.
+
+The accepted Prompt 33B candidate image is local ID `sha256:b3e7099e6638f5236099ed359b8461495a2099fd0f460aeb211d09a0182c9bdb`, linux/amd64 with **no registry digest**. Its image-extracted JAR and the fresh Maven artifact are byte-identical at SHA-256 `3522396974d901798e934ba7c9e5adb6a397c02518631292ce0f4209475f7289`. The image was verified by ID rather than rebuilt; the frozen Dockerfile references build base `eclipse-temurin:21-jdk-jammy@sha256:d8f38a1b0dd10ea48bfdd161614157d29ef6154ca86371446dcd54cadcda8faf` and runtime base `eclipse-temurin:21-jre-jammy@sha256:a1f290685211bdddc1bae17d9de360807e6e2c21db84111d9420416786905e9c`. The build base was no longer available as a separate local image for `docker image inspect`; its pinned manifest is recorded, not misrepresented as a current local image ID. The runtime reported Temurin Java 21.0.13.1. The app runs as UID/GID 10001, has a readiness health check, bounded JVM memory option, SIGTERM/graceful shutdown, file-backed secrets through Compose and a read-only container filesystem. Its 99 runtime libraries include exactly one MySQL Connector/J 26.10.0; Spring WebMVC 7.0.11, Security 7.0.9, Tomcat 11.0.27, Hibernate 7.2.25.Final, Flyway 11.14.1, Jackson 3.1.8 and the documented Jackson 2.21.9 bridge are present.
+
+## Automated, replay and database verification
+
+With Java 21.0.13.1, Maven 3.6.3 and the existing Docker Desktop daemon, `bash /tmp/queuenexus-prompt33d/maven-monitored.sh` executed `TZ=UTC mvn -o -B -ntp clean verify` in 2m12s. Surefire/Failsafe XML contains **44 unit + 97 real-MySQL integration tests**, zero failures, errors or skips. Fresh and populated V1–V13 migrations, Hibernate validation, binary UUID constraints, transaction rollback, idempotency, concurrency, fairness, recovery, current authorization and lifecycle checks ran in the existing suite. The specific `resilience26RestoresLogicalBackupIntoSeparateDatabaseAndReplaysOriginalIntents` test passed. JaCoCo reports 3,870/4,196 overall lines (**92.23%**) and 2,021/2,683 overall branches (**75.33%**); policy plus queue is 1,445/1,493 lines (**96.78%**) and 817/1,004 branches (**81.37%**). The core line result exceeds the approved 80% gate and equals Prompt 33B's 96.78%; overall Prompt 33B comparison was 92.21% line/75.29% branch.
+
+`bash /tmp/queuenexus-prompt33d/replay-check.sh` executed separate US English forward and Turkish reverse JVM runs of eight scenarios × three policies. All 24 canonical outputs matched each other and the accepted Prompt 33 replay baseline; deterministic report artifacts matched the accepted Prompt 32 reports with only approved `execution.json` metadata excluded. Matrix SHA-256 is `d30a2455682d970ddfc90afab144446c458b7a55976fa7bb02a6796d03453e85`; report manifest SHA-256 `3570f4fe1244041d483b9886d22496821939f494d265a286bca0712b7cd8783d`. No fixture or expectation was rewritten.
+
+## Loopback production topology and restore
+
+The isolated Compose project used the exact app ID above, MySQL `mysql:8.4.13@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5` (local ID `sha256:33f341bb4280a492e81e481adfb539cfaf0f47e3874bdf8f28f3fcb8fc13fd9a`) and Nginx `nginx:stable-alpine@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849` (local ID `sha256:4e1344beeb5325f610d40944e24a9cdfda2854969343779710cd8bfab9b5b09b`). Exactly one app instance was present. MySQL and app had no host-published port; the database network was internal and only Nginx bound `127.0.0.1:18473` HTTPS. Compose `config --quiet` passed. Nginx served the browser journey and a separate pinned-image `nginx -t` reported syntax and configuration success. The production-profile seed migrated a fresh database to V13 and initialized JPA; file-backed secret and credential-key validation remained active.
+
+The established headless Chrome/CDP harness passed **all 17 loopback HTTPS checks**: staff sign-in/logout, administrator versus supervisor scope, CSRF, anonymous context, booking, private credential delivery/status, secure cookies, no-store/CSP/HSTS and restricted health/management. One synthetic reservation and one delivery row survived app restart (`1/1` before and after). The immediate restart check returned HTTP 502 while the single app was unavailable. A focused follow-up observed five 502 readiness responses at two-second intervals, then HTTP 200 on attempt six; this is transient unavailability, not zero-downtime behavior. After readiness, client-spoofed forwarding headers produced `302 Location: https://localhost:18473/staff/login` without the hostile host, and `/actuator/env` returned 404. The Chrome profile was deleted.
+
+The task's MySQL container created a protected `mysqldump --single-transaction --no-tablespaces --set-gtid-purged=OFF` backup after writes were stopped. The copy was imported into a separate disposable `qn33d_restore` database. Source and restored re-export SHA-256 both equal `b3437bbef7e964320fc872b4e4cd394294f5732c3423680a6493eba2443b610c`; source and restore each had one reservation, one credential delivery, one operation outcome and 13 successful Flyway versions. A production-profile application probe against the restored database validated V13, initialized JPA and decrypted the retained delivery into two grants (`RESTORE_PROBE_OK`). The temporary plaintext dump, synthetic secrets, Compose volume, networks and containers were removed. This is a local synthetic restore, not target-host disaster recovery evidence.
+
+The first Compose attempt failed before MySQL start because Docker Desktop could not bind-mount secret files from host `/tmp`; the task volume/network were removed automatically. Moving only disposable Docker mounts to task-named paths in the repository resolved the environment limitation; those paths were then deleted. The first post-restart readiness/spoof probes returned 502 because they ran before readiness; the focused follow-up above verified recovery and redirect behavior. These failed attempts are preserved in private logs.
+
+## Current security evidence and gates
+
+Official pinned Trivy 0.77.0, OS DB updated `2026-12-12T13:08:19Z` and Java DB updated `2026-12-12T01:00:02Z`, scanned exact archives for the three image IDs plus all 99 extracted runtime libraries without suppression. App OS: 0 Critical/3 High/165 Medium/29 Low. MySQL: **2 Critical**/61 High/61 Medium/7 Low/6 Unknown. Nginx: 0 Critical/3 High/1 Medium. Extracted libraries: zero findings; current OSV batch: 99 coordinates, zero matches. The existing MySQL `certifi` and `gosu` Critical IDs remain. Current DB adds 26 MySQL High rows across 13 OpenSSL IDs and 17 app OS Medium rows across nine IDs. See the [security assessment](RELEASE_SECURITY_ASSESSMENT.md#prompt-33d-current-frozen-candidate-scan--december-13-2026) and complete private JSON. **Local engineering verification passed; the zero-unresolved-Critical public deployment gate remains blocked.** No individual finding was accepted or suppressed.
+
+## S06 traceability and remaining work
+
+| Backlog and authority | Local evidence | Still pending |
+| --- | --- | --- |
+| [S06-01](../planning/IMPLEMENTATION_BACKLOG.md), NFR-004/005/007/008, BR-007, AC-21/26/27, [T-19/T-20/T-22](TEST_STRATEGY.md) | Private MySQL/HTTPS Compose, secrets, browser controls, local backup/restore and restart. | Host, certificate/hostname, external secrets, first administrator, backup/restore objectives, operational coverage and target-host checks require owner decisions and deployment authorization. |
+| [S06-02](../planning/IMPLEMENTATION_BACKLOG.md), all P0 and AC-01–AC-27, T-22 | Local Maven, 80% core line gate, all 24 replay outputs, browser and current scan complete. | Remote CI, disposition of Critical/High/Unknown findings, exact future deployment scan, final owner release acceptance. Historical Stage 03 results retain their original limits. |
+| [S06-03](../planning/IMPLEMENTATION_BACKLOG.md), NFR-005/008 and AC-27 | Source records and reviewed candidate inventory prepared. | Eight-stage demo/competition evidence, official submission checks, owner-managed Git staging/commit/tag and publication. |
+
+No public deployment, remote CI run, infrastructure purchase, Git staging/commit/push/merge/tag or Prompt 34/35 occurred. Human effort is unmeasured. The measured wall interval, resource minimum, candidate manifest and checksums are recorded at closeout below.
+
+## Git integration candidate
+
+The complete intended path inventory, SHA-256 hashes and exact owner-side staging commands are in the task-private `/tmp/queuenexus-prompt33d/candidate-manifest.tsv` and appended closeout section below. Only reviewed S06 source/configuration, tests, deployment files and Stage 03/design documentation belong in the candidate. Private scanner JSON, backup data, generated target files, browser profiles, certificates, credentials and unrelated local files are excluded. The Git index remains empty; no integration command was executed.
+
+At the checkpoint, the manifest contains **11 modified tracked and 11 intended new paths**, with no deletion. The manifest builder checks the exact allowlist, tracked whitespace, final newline/trailing whitespace in new files, absence of common private-key/token patterns, unchanged historical migrations and an empty index. The reviewer must re-run it if any candidate file changes. These are **owner-side commands only**; none was executed to stage:
+
+~~~sh
+git add --pathspec-from-file=/tmp/queuenexus-prompt33d/candidate-paths.txt
+git diff --cached --check
+git diff --cached --name-only | LC_ALL=C sort | diff -u /tmp/queuenexus-prompt33d/candidate-paths.txt -
+while IFS=$'\t' read -r state expected path; do
+  actual=$(git show ":$path" | sha256sum | cut -d ' ' -f1)
+  test "$actual" = "$expected" || { printf 'Mismatch: %s\n' "$path"; exit 1; }
+done < /tmp/queuenexus-prompt33d/candidate-manifest.tsv
+git diff --cached --stat
+~~~
+
+The candidate manifest lists every path individually and fingerprints each final file. The application image has a local ID only; owner-managed registry promotion would need a separately observed registry digest and security decision.
+
+## Closeout
+
+The measured checkpoint interval was `2026-12-13T01:12:55+05:30` to `2026-12-13T01:48:44+05:30`: **2,149 seconds (35 minutes 49 seconds)**. No identifiable non-execution gap was subtracted; human effort remains unmeasured. The lowest sampled available memory across Maven, deployment, scan and restart was **4,813,936 KiB** (about 4.59 GiB), above the 3 GiB stop threshold. Exit available memory was about 6.0 GiB with 2.9 GiB swap used; disk had over 200 GiB free. The final Docker inventory retained only the six pre-existing containers and no task-owned volume/network. No temporary daemon was started. The Git index remained empty and no unrelated resource was pruned.
+
+`/tmp/queuenexus-prompt33d/evidence-sha256.txt` fingerprints the private test-report tar, Maven log, replay artifacts, packaged JAR, browser and restore results, all four Trivy JSON reports, OSV response and DB metadata. The protected backup contents were removed; its source and restore-export SHA-256 is recorded above. The final candidate manifest and its SHA-256 are in the same private directory. Re-run the manifest builder after any owner edit before staging. **S06_33D_LOCAL_CANDIDATE_VERIFIED_RELEASE_GATE_BLOCKED.**
