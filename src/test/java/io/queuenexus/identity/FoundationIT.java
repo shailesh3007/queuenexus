@@ -20,9 +20,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
+import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -32,7 +32,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 
 @ActiveProfiles("local")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -251,6 +251,8 @@ class FoundationIT {
         try (var context = new SpringApplicationBuilder(QueueNexusApplication.class)
                 .profiles("prod")
                 .run("--server.port=0", "--spring.datasource.url=" + Database.url(),
+                        "--QUEUENEXUS_DELIVERY_ACTIVE_KEY=foundation-test",
+                        "--QUEUENEXUS_DELIVERY_KEYS=foundation-test:" + java.util.Base64.getEncoder().encodeToString(new byte[32]),
                         "--spring.datasource.username=" + Database.username(),
                         "--spring.datasource.password=" + Database.password())) {
             int port = ((ServletWebServerApplicationContext) context).getWebServer().getPort();
@@ -285,10 +287,10 @@ class FoundationIT {
 
     private static class Database {
         static final String EXTERNAL_URL = verifyExternalUrl(System.getenv("QUEUENEXUS_IT_DB_URL"));
-        static final MySQLContainer<?> CONTAINER = EXTERNAL_URL == null ? startContainer() : null;
+        static final MySQLContainer CONTAINER = EXTERNAL_URL == null ? startContainer() : null;
 
-        private static MySQLContainer<?> startContainer() {
-            MySQLContainer<?> container = new MySQLContainer<>("mysql:8.4.13")
+        private static MySQLContainer startContainer() {
+            MySQLContainer container = new MySQLContainer("mysql:8.4.13")
                     .withDatabaseName("queuenexus_test")
                     .withUsername("s00_it")
                     .withPassword(UUID.randomUUID().toString());

@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +22,8 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -49,7 +52,8 @@ public class CredentialDelivery {
     public CredentialDelivery(JdbcTemplate jdbc, CommandRecords records, PlatformTransactionManager manager,
             @Value("${QUEUENEXUS_DELIVERY_ACTIVE_KEY:}") String activeKey,
             @Value("${QUEUENEXUS_DELIVERY_KEYS:}") String configuredKeys,
-            @Value("${queuenexus.retention.delivery:15m}") Duration deliveryRetention) {
+            @Value("${queuenexus.retention.delivery:15m}") Duration deliveryRetention,
+            Environment environment) {
         if (deliveryRetention.isZero() || deliveryRetention.isNegative()) {
             throw new IllegalArgumentException("Delivery retention must be positive");
         }
@@ -58,6 +62,9 @@ public class CredentialDelivery {
         this.records = records;
         this.activeKey = activeKey;
         keyring = parseKeys(configuredKeys);
+        if (activeKey.isBlank() && environment.acceptsProfiles(Profiles.of("prod"))) {
+            throw new IllegalArgumentException("Production requires an active delivery key");
+        }
         if (!activeKey.isBlank() && !keyring.containsKey(activeKey)) {
             throw new IllegalArgumentException("Active delivery key is missing from the keyring");
         }
@@ -68,7 +75,7 @@ public class CredentialDelivery {
     private static Map<String, SecretKey> parseKeys(String configured) {
         Map<String, SecretKey> keys = new HashMap<>();
         if (!configured.isBlank()) {
-            for (String entry : configured.split(",")) {
+            for (String entry : configured.split(",", -1)) {
                 String[] pair = entry.split(":", 2);
                 if (pair.length != 2 || !pair[0].matches("[A-Za-z0-9_-]{1,48}")) {
                     throw new IllegalArgumentException("Invalid delivery key configuration");
@@ -83,6 +90,9 @@ public class CredentialDelivery {
                     throw new IllegalArgumentException("Invalid delivery key length or duplicate key identifier");
                 }
             }
+        }
+        if (new HashSet<>(keys.values()).size() != keys.size()) {
+            throw new IllegalArgumentException("Delivery key material must be distinct across identifiers");
         }
         return Map.copyOf(keys);
     }

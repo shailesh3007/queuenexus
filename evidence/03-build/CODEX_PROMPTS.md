@@ -21038,3 +21038,35 @@ The owner authorized integrated review and in-scope corrections within the final
 ## Official Prompt 31A · S05 acceptance closeout
 
 The owner supplied the final acceptance, evidence, candidate fingerprint and forecast requirements missing from the truncated Prompt 31. The closeout authorizes append-only final evidence and offline candidate verification against the expected branch, HEAD and tree, with an empty Git index. The prior successful verification is reused. Publication requires separate owner authorization.
+
+## Official Prompt 32 · S06 release readiness and security hardening
+
+The owner authorized five productive hours within the existing 19-hour S06 allocation for local readiness inventory, security fixes and verification. Public deployment, Git publication and later S06 work remain subject to separate authorization. The owner reported publication of S05 feature commit `46b2c8723d79f31c705c1e51f0af304f94dc6e06` and synchronization of merge `21c103d6f4a7b4e5602f3729c4d1c61b1e4177f6` with tree `e1b7a3797a18188691fd3b66c658538793a86eae`. Local ancestry and the first-parent diff confirmed 29 changed files, 3,377 insertions and 13 deletions. Exact staged candidate bytes and detailed remote CI evidence remain unconfirmed.
+
+## Prompt 32A · Environment recovery and final verification
+
+The owner reported a system-wide memory exhaustion event and confirmed preservation of the Prompt 32 candidate and temporary evidence. The recovery update authorizes continuing final verification of the existing candidate. It requires one verified Docker environment, sequential Maven and browser checks, available memory and container monitoring, cleanup of task-owned resources, and stopping if memory becomes unsafe or another environmental failure occurs. Prompt 33 remains outside this authorization.
+
+## Official Prompt 33 · Production packaging and deployment preparation
+
+The owner authorized local production packaging, a private single-instance Compose deployment with HTTPS ingress, actual image assessment where the environment supports it, an operational runbook and synthetic local release checks. Public deployment, purchases, publication, tagging and later S06 work are excluded. Preserve the Prompt 32/32A candidate, record the exact baseline and inherited changes, use the verified Docker Desktop daemon, run resource-intensive phases sequentially with memory monitoring, and retain evidence outside Git.
+
+## Official Prompt 33A · Release security assessment and remediation planning
+
+The owner authorized exact Prompt 33 app, MySQL and Nginx image scanning with a current vulnerability database, authoritative analysis of CVE-2026-47890 and CVE-2026-47884, a read-only Boot 4 migration feasibility review and comparison of supported remediation paths. The existing worktree and empty index were preserved. Dependency migration, image replacement, public deployment, Prompt 34 and Git publication were excluded. The [security assessment](../../docs/design/RELEASE_SECURITY_ASSESSMENT.md) records results and owner decisions.
+
+## Official Prompt 33B · Spring Boot 4 migration and dependency compatibility
+
+On 2026-12-12 the owner approved SD-01 through SD-05 and authorized a coherent Spring Boot 3.5.16 to 4.0.10 migration with only directly necessary source/test compatibility changes. The requested gates are Java 21 Maven and real MySQL, unchanged V1–V13, 80% core scheduling line coverage, byte-identical deterministic replay outputs, the migrated production image and 17 container-backed browser checks, and a current application-library Trivy/OSV assessment. The existing Prompt 32/32A/33/33A worktree, branch, HEAD and empty index must be preserved. Patched MySQL/Java/Nginx images belong to Prompt 33C; integrated final security verification to Prompt 33D. Public deployment, Prompt 34/35, purchases, unrelated features and Git publication are excluded. [Migration record](../../docs/design/FRAMEWORK_MIGRATION_33B.md)
+
+## Official Prompt 33C · Container image security remediation
+
+The owner authorized SD-02/03 image remediation and application of SD-04 residual policy, while requiring immutable image identities, exact Trivy scans, real-MySQL restore and regression verification, local HTTPS checks and separate Prompt 33D final verification. The prompt explicitly requires stopping for an unresolved Critical, an individual High exception needing owner approval, an unsupported custom database image, failed compatibility or unsafe environment. No public deployment or Git publication is authorized. The [partial candidate assessment](../../docs/design/IMAGE_CANDIDATE_ASSESSMENT_33C.md) records the database-image decision boundary reached before configuration changes.
+
+## Official Prompt 33C-A · Technology freeze and focused security disposition
+
+On 2026-12-13 the owner directed SD-06–SD-10: retain existing MySQL 8.4.13 as the assessment candidate, exclude custom or derived MySQL images, assess the existing findings' applicability, freeze pinned Java and Nginx images, and return to the original S06 product delivery roadmap. Preserve Spring Boot 4.0.10 and all accepted Prompt 33B work. Review the saved Prompt 33A/B/C machine-readable scans and authoritative advisories, keep the zero-unresolved-Critical gate, and record proposed dispositions pending individual approval. No source, POM, Dockerfile, Compose, image reference, migration, full test rerun, public deployment, Prompt 33D or Git integration is authorized. [Focused assessment](../../docs/design/RELEASE_SECURITY_ASSESSMENT.md#prompt-33c-a-technology-freeze-and-focused-disposition--december-13-2026)
+
+## Official Prompt 33D · Integrated local verification and candidate preparation
+
+The owner authorized integrated local engineering verification of the frozen Prompt 33B/S06 candidate: full Java 21 real-MySQL Maven tests, deterministic replay, exact image/JAR identity, synthetic loopback Compose and 17 browser checks, isolated restore, one current unsuppressed image/library Trivy/OSV assessment, S06-01/02/03 traceability and an owner-side Git candidate manifest. SD-06–SD-10 and the zero-unresolved-Critical public release gate remain in force. Unresolved deployment findings do not prevent unaffected local engineering checks. Dependency/image upgrades, security exceptions, public deployment, Git integration, Prompt 34/35 and final release acceptance are excluded. [Integrated record](../../docs/design/INTEGRATED_VERIFICATION_33D.md)

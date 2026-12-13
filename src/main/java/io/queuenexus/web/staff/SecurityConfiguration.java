@@ -56,7 +56,14 @@ public class SecurityConfiguration {
             .formLogin(form -> form
                 .loginPage("/staff/login").loginProcessingUrl("/staff/login")
                 .successHandler((request, response, authentication) -> {
-                    request.getSession().setAttribute(StaffSessionFilter.AUTHENTICATED_AT, clock.instant());
+                    // Keep fixation protection explicit across the Security 7 form-login path.
+                    var session = request.getSession(false);
+                    if (session == null) {
+                        session = request.getSession();
+                    } else {
+                        request.changeSessionId();
+                    }
+                    session.setAttribute(StaffSessionFilter.AUTHENTICATED_AT, clock.instant());
                     response.sendRedirect(request.getContextPath() + "/staff");
                 })
                 .failureHandler((request, response, failure) -> {
