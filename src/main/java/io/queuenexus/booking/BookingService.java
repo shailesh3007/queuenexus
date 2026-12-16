@@ -45,7 +45,14 @@ public class BookingService {
     public record ReplacementOptions(String serviceCode, List<RecoverySession> sessions) { }
     public record RecoverySession(WindowInventory.Session session, List<WindowInventory.Option> options) { }
     public record Receipt(Status booking, UUID credentialId, Credentials delivery, int httpStatus) { }
+    public record AssistedCredentialReceipt(UUID visitId, String targetKind, UUID credentialId, Scope scope,
+                                            Credentials delivery, int httpStatus) {
+        @Override public String toString() { return "AssistedCredentialReceipt[private]"; }
+    }
+    public record BookingAllowance(int active, int maximum) { }
     private record SafeReceipt(Status booking, UUID credentialId) { }
+    private record SafeAssistedCredentialReceipt(UUID visitId, String targetKind, UUID credentialId, Scope scope,
+                                                  ReplacementReason reason) { }
     private record Reservation(UUID id, UUID inventory, UUID reference, String status, Instant deadline,
                                Long displayNumber, boolean recoveryDeclined) {
         Reservation(UUID id, UUID inventory, UUID reference, String status, Instant deadline, Long displayNumber) {
@@ -104,7 +111,11 @@ public class BookingService {
 
     public Receipt book(Establishment est, String cookie, Selection selection, UUID key) {
         return commands.execute(est.id(),
-                () -> prepare(customer(est, cookie, clock.instant()), "BOOK", key), (now, nonce) -> {
+                () -> {
+                    io.queuenexus.tenant.Tenants.requireIntake(jdbc, est.id());
+                    return prepare(customer(est, cookie, clock.instant()), "BOOK", key);
+                }, (now, nonce) -> {
+            io.queuenexus.tenant.Tenants.requireIntake(jdbc, est.id());
             Actor actor = customer(est, cookie, now);
             return book(est, actor, actor.id(), selection, selection, key, now, nonce);
         });
@@ -112,7 +123,11 @@ public class BookingService {
 
     public Receipt assist(Establishment est, StaffPrincipal principal, AssistedSelection request, UUID key) {
         return commands.execute(est.id(),
-                () -> prepare(receptionist(est, principal), "BOOK", key), (now, nonce) -> {
+                () -> {
+                    io.queuenexus.tenant.Tenants.requireIntake(jdbc, est.id());
+                    return prepare(receptionist(est, principal), "BOOK", key);
+                }, (now, nonce) -> {
+            io.queuenexus.tenant.Tenants.requireIntake(jdbc, est.id());
             Actor actor = receptionist(est, principal);
             if (!request.verifiedPresent() || request.recipientReference() == null) {
                 throw new BusinessProblem(400, "VALIDATION_FAILED", "Verified physical presence is required.");
@@ -128,7 +143,7 @@ public class BookingService {
         if (existing.isPresent()) {
             Outcome outcome = existing.get();
             if (context != null) {
-                authority.authorize(context, outcome.target(), Scope.MANAGE, now);
+                authority.authorize(est.id(), context, outcome.target(), Scope.MANAGE, now);
             }
             return replay(actor, outcome, fingerprint, now);
         }
@@ -139,7 +154,7 @@ public class BookingService {
         }
         inventory.requireBookable(est, window, now);
         if (context != null) {
-            requireCustomerLimit(est.id(), context, window, now);
+            requireCustomerLimit(est.id(), context, window, now, false);
         }
         UUID chain = UUID.randomUUID();
         jdbc.update("INSERT INTO replacement_chain (id,est_id) VALUES (?,?)", bytes(chain), bytes(est.id()));
@@ -166,8 +181,8 @@ public class BookingService {
         if (predecessor != null) {
             chains.linkReplacement(establishment, predecessor, id);
         }
-        quota.consume(window.id(), id, operation, now);
-        Credentials credentials = authority.issue(id, context, now);
+        quota.consume(establishment, window.id(), id, operation, now);
+        Credentials credentials = authority.issue(establishment, id, context, now);
         Status status = new Reservation(id, window.id(), reference, "CONFIRMED", window.deadline(),
                 display == null ? null : display.number()).projection(now);
         String reason = predecessor == null && context == null ? "VERIFIED_PRIVATE_HANDOFF" : "SELF_SERVICE";
@@ -185,10 +200,15 @@ public class BookingService {
                 && chains.mayReplace(est.id(), chains.member(est.id(), id).chain(), now);
     }
 
+    public BookingAllowance allowance(Establishment est, String cookie, Instant now) {
+        UUID context = authority.require(est.id(), cookie, now).id();
+        return new BookingAllowance(activeBookingCount(est.id(), context, now), activeLimit);
+    }
+
     public ReplacementOptions replacementOptions(Establishment est, String cookie, UUID id, LocalDate date) {
         Instant now = clock.instant();
         Actor actor = customer(est, cookie, now);
-        authority.authorize(actor.id(), id, Scope.MANAGE, now);
+        authority.authorize(est.id(), actor.id(), id, Scope.MANAGE, now);
         var source = chains.member(est.id(), id);
         if (!reservation(est.id(), id, false).expired(now) || !chains.mayReplace(est.id(), source.chain(), now)) {
             throw VisitChains.unavailable();
@@ -203,11 +223,11 @@ public class BookingService {
         return commands.execute(est.id(),
                 () -> prepare(customer(est, cookie, clock.instant()), "REPLACE", key), (now, nonce) -> {
             Actor actor = customer(est, cookie, now);
-            authority.authorize(actor.id(), id, Scope.MANAGE, now);
+            authority.authorize(est.id(), actor.id(), id, Scope.MANAGE, now);
             var fingerprint = records.fingerprint(List.of(id, selection));
             var existing = records.find(actor, "REPLACE", key);
             if (existing.isPresent()) {
-                authority.authorize(actor.id(), existing.get().target(), Scope.MANAGE, now);
+                authority.authorize(est.id(), actor.id(), existing.get().target(), Scope.MANAGE, now);
                 return replay(actor, existing.get(), fingerprint, now);
             }
             gate.requireAvailable(est.id());
@@ -222,7 +242,7 @@ public class BookingService {
             reconcileChainExpiry(est.id(), source.chain(), destination.id(), now);
             var window = inventory.window(est, selection.sessionId(), selection.inventoryId(), selection.service());
             inventory.requireBookable(est, window, now);
-            requireCustomerLimit(est.id(), actor.id(), window, now);
+            requireCustomerLimit(est.id(), actor.id(), window, now, true);
             if (!chains.mayReplace(est.id(), source.chain(), now)) {
                 throw VisitChains.unavailable();
             }
@@ -234,7 +254,7 @@ public class BookingService {
     public Status declineRecovery(Establishment est, String cookie, UUID id, UUID key) {
         return commands.execute(est.id(), now -> {
             Actor actor = customer(est, cookie, now);
-            authority.authorize(actor.id(), id, Scope.MANAGE, now);
+            authority.authorize(est.id(), actor.id(), id, Scope.MANAGE, now);
             byte[] fingerprint = records.fingerprint(id);
             var replay = records.find(actor, "DECLINE", key);
             if (replay.isPresent()) {
@@ -263,7 +283,7 @@ public class BookingService {
         if (additionalInventory != null) {
             inventories = Stream.concat(inventories, Stream.of(additionalInventory));
         }
-        inventories.distinct().sorted(java.util.Comparator.comparing(UUID::toString)).forEach(quota::lock);
+        inventories.distinct().sorted(java.util.Comparator.comparing(UUID::toString)).forEach(inventoryId -> quota.lock(establishment, inventoryId));
         for (var member : due) {
             expireDue(establishment, member.reservation(), now);
         }
@@ -271,7 +291,7 @@ public class BookingService {
 
     public Status status(Establishment est, String cookie, UUID id, Instant now) {
         Actor actor = customer(est, cookie, now);
-        authority.authorize(actor.id(), id, Scope.VIEW, now);
+        authority.authorize(est.id(), actor.id(), id, Scope.VIEW, now);
         return reservation(est.id(), id, false).projection(now);
     }
 
@@ -287,7 +307,7 @@ public class BookingService {
         return commands.execute(est.id(), now -> {
             Actor actor = principal == null ? customer(est, cookie, now) : receptionist(est, principal);
             if (principal == null) {
-                authority.authorize(actor.id(), id, Scope.MANAGE, now);
+                authority.authorize(est.id(), actor.id(), id, Scope.MANAGE, now);
             }
             return terminate(actor, id, "CANCEL", "CANCELLED", reason.name(), key, now);
         });
@@ -299,11 +319,11 @@ public class BookingService {
                 () -> prepare(customer(est, cookie, clock.instant()), "CREDENTIAL_REPLACE", key), (now, nonce) -> {
             Actor actor = customer(est, cookie, now);
             UUID target = authority.target(est.id(), credential);
-            authority.authorize(actor.id(), target, Scope.MANAGE, now);
+            authority.authorize(est.id(), actor.id(), target, Scope.MANAGE, now);
             byte[] fingerprint = records.fingerprint(List.of(credential, expected, scope, reason));
             var existing = records.find(actor, "CREDENTIAL_REPLACE", key);
             if (existing.isPresent()) {
-                authority.authorize(actor.id(), existing.get().target(), Scope.MANAGE, now);
+                authority.authorize(est.id(), actor.id(), existing.get().target(), Scope.MANAGE, now);
                 return replay(actor, existing.get(), fingerprint, now);
             }
             gate.requireAvailable(est.id());
@@ -311,12 +331,84 @@ public class BookingService {
                 throw BusinessProblem.conflict("CREDENTIAL_VERSION_CONFLICT", "The credential has changed.");
             }
             Reservation current = reservation(est.id(), target, true);
-            authority.revoke(target, expected, scope, now);
-            Credentials issued = new Credentials(List.of(authority.issue(target, actor.id(), scope, now)));
+            authority.revoke(est.id(), target, expected, scope, now);
+            Credentials issued = new Credentials(List.of(authority.issue(est.id(), target, actor.id(), scope, now)));
             return complete(actor, "CREDENTIAL_REPLACE", key, UUID.randomUUID(), target, fingerprint,
                     new SafeReceipt(current.projection(now), issued.grants().getFirst().credentialId()), 200,
                     reason.name(), issued, nonce, now);
         });
+    }
+
+    public AssistedCredentialReceipt recoverCredential(Establishment est, StaffPrincipal principal, String targetKind,
+            UUID visitId, UUID proofCredentialId, String proofSecret, Scope requestedScope,
+            ReplacementReason reason, boolean customerRequested, boolean confirmed, UUID key) {
+        final String operation = "STAFF_CREDENTIAL_RECOVERY";
+        return commands.execute(est.id(),
+                () -> prepare(supervisor(est, principal), operation, key), (now, nonce) -> {
+            Actor actor = supervisor(est, principal);
+            if (!customerRequested || !confirmed) {
+                throw new BusinessProblem(400, "VALIDATION_FAILED", "Customer request and recovery confirmation are required.");
+            }
+            byte[] proofDigest = authority.recoveryProofDigest(proofSecret);
+            byte[] fingerprint = records.fingerprint(List.of(targetKind, visitId, proofCredentialId,
+                    proofDigest == null ? "INVALID_PROOF" : java.util.Base64.getEncoder().encodeToString(proofDigest),
+                    requestedScope, reason, customerRequested, confirmed));
+            var existing = records.find(actor, operation, key);
+            if (existing.isPresent()) {
+                Outcome outcome = existing.get();
+                CommandRecords.requireSame(outcome, fingerprint);
+                Scope verified = authority.verifyRecoveryProof(est.id(), targetKind, visitId,
+                        proofCredentialId, proofSecret, now, true);
+                if (verified != requestedScope || !visitId.equals(outcome.target())) {
+                    throw BusinessProblem.missing();
+                }
+                SafeAssistedCredentialReceipt safe = records.deserialize(outcome.safeResult(), SafeAssistedCredentialReceipt.class);
+                Credentials recovered = delivery.recover(est.id(), outcome, now).orElse(null);
+                return new AssistedCredentialReceipt(safe.visitId(), safe.targetKind(), safe.credentialId(),
+                        safe.scope(), recovered, outcome.status());
+            }
+
+            requireCredentialRecoveryLifecycle(est.id());
+            gate.requireAvailable(est.id());
+            Scope verified = authority.verifyRecoveryProof(est.id(), targetKind, visitId,
+                    proofCredentialId, proofSecret, now, false);
+            if (verified != requestedScope || ("TICKET".equals(targetKind) && verified != Scope.VIEW)) {
+                throw BusinessProblem.forbidden();
+            }
+            authority.revokeRecoveryCredential(est.id(), targetKind, visitId, proofCredentialId, verified, now);
+            Credentials replacement = "RESERVATION".equals(targetKind)
+                    ? new Credentials(List.of(authority.issue(est.id(), visitId, null, verified, now)))
+                    : authority.issueTicketView(est.id(), visitId, now);
+            UUID newCredential = replacement.grants().getFirst().credentialId();
+            UUID outcomeId = UUID.randomUUID();
+            SafeAssistedCredentialReceipt safe = new SafeAssistedCredentialReceipt(
+                    visitId, targetKind, newCredential, verified, reason);
+            Outcome outcome = new Outcome(outcomeId, visitId, fingerprint, records.serialize(safe), 200);
+            records.audit(actor, operation, outcomeId, targetKind, visitId, reason.name(),
+                    Map.of("proofType", "VISIT_BOUND_PRIVATE_CREDENTIAL", "verifiedScope", verified.name(),
+                            "replacementScope", verified.name(), "customerRequested", true,
+                            "outcome", "SUCCESS"), now);
+            records.write(actor, operation, key, outcome, now);
+            delivery.store(est.id(), outcome, nonce, replacement, now);
+            return new AssistedCredentialReceipt(visitId, targetKind, newCredential, verified, replacement, 200);
+        });
+    }
+
+    private Actor supervisor(Establishment est, StaffPrincipal principal) {
+        if (principal == null || !est.id().equals(principal.establishmentId())) throw BusinessProblem.forbidden();
+        return staff.current(est.id(), principal.id()).filter(principal::hasSameAuthority)
+                .filter(current -> current.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_SUPERVISOR")))
+                .map(current -> new Actor(est.id(), current.id(), "STAFF", "SUPERVISOR"))
+                .orElseThrow(BusinessProblem::forbidden);
+    }
+
+    private void requireCredentialRecoveryLifecycle(UUID establishment) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM establishment WHERE id=? AND
+                    ((lifecycle_state='ACTIVE' AND manual_entitlement_state='ACTIVE') OR lifecycle_state='SUSPENDED'))
+                """, Boolean.class, bytes(establishment)))) {
+            throw BusinessProblem.forbidden();
+        }
     }
 
     public void reconcile(Establishment est, UUID id) {
@@ -342,13 +434,13 @@ public class BookingService {
         var existing = records.find(actor, operation, key);
         if (existing.isPresent()) {
             if (actor.kind().equals("CUSTOMER")) {
-                authority.authorize(actor.id(), existing.get().target(), Scope.MANAGE, now);
+                authority.authorize(actor.establishment(), actor.id(), existing.get().target(), Scope.MANAGE, now);
             }
             return replay(actor, existing.get(), fingerprint, now);
         }
         if (operation.equals("CANCEL")) gate.requireAvailable(actor.establishment());
         Reservation snapshot = reservation(actor.establishment(), id, false);
-        quota.lock(snapshot.inventory());
+        quota.lock(actor.establishment(), snapshot.inventory());
         Reservation current = reservation(actor.establishment(), id, true);
         if (!current.status().equals("CONFIRMED")) {
             throw BusinessProblem.conflict("INVALID_STATE_TRANSITION", "This reservation is no longer unclaimed and confirmed.");
@@ -361,7 +453,7 @@ public class BookingService {
         jdbc.update("UPDATE reservation SET status=?,terminal_at=? WHERE id=?", state, Timestamp.from(terminalAt), bytes(id));
         chains.releaseReplacement(actor.establishment(), id);
         displays.retireReservationIssue(actor.establishment(), id, now);
-        quota.release(current.inventory(), id, operationId, now);
+        quota.release(actor.establishment(), current.inventory(), id, operationId, now);
         Status status = new Reservation(id, current.inventory(), current.reference(), state, current.deadline(),
                 current.displayNumber()).projection(now);
         return complete(actor, operation, key, operationId, id, fingerprint,
@@ -394,7 +486,7 @@ public class BookingService {
         CommandRecords.requireSame(outcome, fingerprint);
         SafeReceipt safe = records.deserialize(outcome.safeResult(), SafeReceipt.class);
         Credentials credentials = delivery.recover(actor.establishment(), outcome, now)
-                .filter(original -> original.grants().stream().allMatch(grant -> authority.active(outcome.target(), grant, now)))
+                .filter(original -> original.grants().stream().allMatch(grant -> authority.active(actor.establishment(), outcome.target(), grant, now)))
                 .orElse(null);
         return new Receipt(safe.booking(), safe.credentialId(), credentials, outcome.status());
     }
@@ -417,26 +509,36 @@ public class BookingService {
         if (principal == null || !est.id().equals(principal.establishmentId())) {
             throw BusinessProblem.forbidden();
         }
-        return staff.current(principal.id()).filter(principal::hasSameAuthority)
+        return staff.current(est.id(), principal.id()).filter(principal::hasSameAuthority)
                 .filter(current -> current.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_RECEPTIONIST")))
                 .map(current -> new Actor(est.id(), current.id(), "STAFF", "RECEPTIONIST"))
                 .orElseThrow(BusinessProblem::forbidden);
     }
 
-    private void requireCustomerLimit(UUID est, UUID context, Window window, Instant now) {
-        Integer count = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM reservation
-                WHERE est_id=? AND context_id=? AND status='CONFIRMED' AND claim_deadline>?
-                """, Integer.class, bytes(est), bytes(context), Timestamp.from(now));
+    private void requireCustomerLimit(UUID est, UUID context, Window window, Instant now, boolean replacement) {
+        int count = activeBookingCount(est, context, now);
         boolean duplicate = Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM reservation r JOIN booking_inventory i ON i.id=r.inventory_id
                 JOIN session_service ss ON ss.id=i.session_service_id JOIN operating_session os ON os.id=ss.session_id
                 WHERE r.est_id=? AND r.context_id=? AND r.status='CONFIRMED' AND r.claim_deadline>?
                   AND ss.service_id=? AND os.business_date=?)
                 """, Boolean.class, bytes(est), bytes(context), Timestamp.from(now), bytes(window.service()), window.date()));
-        if (count >= activeLimit || duplicate) {
-            throw BusinessProblem.conflict("INVALID_STATE_TRANSITION", "The active reservation limit has been reached.");
+        if (count >= activeLimit) {
+            throw BusinessProblem.conflict("ACTIVE_BOOKING_LIMIT_REACHED", "The active booking limit has been reached.");
         }
+        if (duplicate) {
+            if (replacement) {
+                throw BusinessProblem.conflict("INVALID_STATE_TRANSITION", "The visit cannot be replaced with another booking for this service and date.");
+            }
+            throw BusinessProblem.conflict("DUPLICATE_SERVICE_DATE", "A booking already exists for this service and date.");
+        }
+    }
+
+    private int activeBookingCount(UUID est, UUID context, Instant now) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) FROM reservation
+                WHERE est_id=? AND context_id=? AND status='CONFIRMED' AND claim_deadline>?
+                """, Integer.class, bytes(est), bytes(context), Timestamp.from(now));
     }
 
 }

@@ -3,6 +3,7 @@ package io.queuenexus.web.staff;
 import io.queuenexus.identity.StaffDirectory;
 import io.queuenexus.identity.StaffPrincipal;
 import io.queuenexus.web.api.ApiProblems;
+import io.queuenexus.tenant.TenantContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,17 +36,34 @@ final class StaffSessionFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof StaffPrincipal staff) {
+        if (authentication != null && authentication.getPrincipal() instanceof StaffPrincipal staff
+                && request.getAttribute(TenantContext.ATTRIBUTE) instanceof TenantContext tenant) {
+            if (!staff.establishmentId().equals(tenant.id())) {
+                if ("/staff/logout".equals(request.getServletPath())) {
+                    response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                    return;
+                }
+                var previous = SecurityContextHolder.getContext();
+                SecurityContextHolder.setContext(SecurityContextHolder.createEmptyContext());
+                try {
+                    chain.doFilter(request, response);
+                } finally {
+                    SecurityContextHolder.setContext(previous);
+                }
+                return;
+            }
             HttpSession session = request.getSession(false);
             Object startedAt = session == null ? null : session.getAttribute(AUTHENTICATED_AT);
             boolean current;
             try {
-                current = startedAt instanceof Instant start
+                current = (tenant.handlesObligations() || (tenant.state() == TenantContext.State.DRAFT
+                        && staff.getAuthorities().stream().anyMatch(role -> role.getAuthority().equals("ROLE_ADMINISTRATOR"))))
+                        && startedAt instanceof Instant start
                         && clock.instant().isBefore(start.plus(Duration.ofHours(12)))
-                        && directory.current(staff.id()).filter(staff::hasSameAuthority).isPresent();
+                        && directory.current(staff.establishmentId(), staff.id()).filter(staff::hasSameAuthority).isPresent();
             } catch (DataAccessException | CannotCreateTransactionException unavailable) {
                 if (problems.isApi(request)) {
-                    problems.write(response, HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE",
+                    problems.write(request, response, HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE",
                             "Staff access could not be verified.");
                 } else {
                     response.sendError(503);

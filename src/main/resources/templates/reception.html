@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Reception · QueueNexus', ~{::main})}">
-<main class="container py-4" data-page="reception">
+<main id="main-content" class="container py-4" data-page="reception">
   <h1>Reception</h1>
   <section class="qn-panel mb-4" aria-labelledby="arrival-title">
     <h2 class="h4" id="arrival-title">Check in a reservation</h2>
@@ -63,6 +63,7 @@
     <p th:replace="~{journey-parts :: feedback}"></p>
   </section>
   <section th:replace="~{journey-parts :: receipt}"></section>
+  <th:block th:replace="~{journey-parts :: receiptCard}"></th:block>
   <section class="mt-4" aria-labelledby="reception-counters"><h2 id="reception-counters" class="h4">Authorized counters</h2>
     <a th:href="@{/staff/counters}">Open counter list</a>
   </section>

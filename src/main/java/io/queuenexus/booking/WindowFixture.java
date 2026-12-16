@@ -43,8 +43,8 @@ public class WindowFixture {
             return;
         }
         jdbc.update("""
-                INSERT INTO staffed_interval (id,session_id,counter_id,starts_at,ends_at)
-                SELECT UUID_TO_BIN(UUID()),?,id,?,? FROM counter
+                INSERT INTO staffed_interval (id,session_id,counter_id,starts_at,ends_at,est_id)
+                SELECT UUID_TO_BIN(UUID()),?,id,?,?,est_id FROM counter
                 WHERE est_id=? AND code IN ('C1','C2')
                 """, session, Timestamp.from(start), Timestamp.from(end), estId);
         record Service(byte[] id, int minutes, int counters) { }
@@ -58,17 +58,17 @@ public class WindowFixture {
         for (Service service : services) {
             byte[] config = bytes(UUID.randomUUID());
             jdbc.update("""
-                    INSERT INTO session_service (id,session_id,service_id,mode,duration_minutes)
-                    VALUES (?,?,?,'TIME_WINDOW_BASED',?)
-                    """, config, session, service.id(), service.minutes());
+                    INSERT INTO session_service (id,session_id,service_id,mode,duration_minutes,est_id,arrival_window_minutes)
+                    VALUES (?,?,?,'TIME_WINDOW_BASED',?,?,30)
+                    """, config, session, service.id(), service.minutes(), estId);
             for (Instant slot = start; !slot.plus(40, ChronoUnit.MINUTES).isAfter(end);
                     slot = slot.plus(30, ChronoUnit.MINUTES)) {
                 jdbc.update("""
-                        INSERT INTO booking_inventory (id,session_service_id,slot_start,slot_end,booking_cutoff,claim_deadline,unit_cap)
-                        VALUES (?,?,?,?,?,?,?)
+                        INSERT INTO booking_inventory (id,session_service_id,slot_start,slot_end,booking_cutoff,claim_deadline,unit_cap,est_id)
+                        VALUES (?,?,?,?,?,?,?,?)
                         """, bytes(UUID.randomUUID()), config, Timestamp.from(slot),
                         Timestamp.from(slot.plus(30, ChronoUnit.MINUTES)), Timestamp.from(slot.minus(10, ChronoUnit.MINUTES)),
-                        Timestamp.from(slot.plus(40, ChronoUnit.MINUTES)), service.counters() * (18 / service.minutes()));
+                        Timestamp.from(slot.plus(40, ChronoUnit.MINUTES)), service.counters() * (18 / service.minutes()), estId);
             }
         }
     }

@@ -47,7 +47,9 @@ public class StaffBootstrap {
                 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new IllegalStateException("Configure a bootstrap password of at least 12 characters and at most 72 UTF-8 bytes");
         }
-        StaffAccount account = accounts.saveAndFlush(new StaffAccount(establishment, normalized, encoder.encode(password), role));
+        StaffAccount account = accounts.saveAndFlush(new StaffAccount(establishment, normalized, encoder.encode(password)));
+        jdbc.update("INSERT INTO staff_role (est_id,staff_id,role) VALUES (?,?,?)",
+                BinaryUuid.bytes(establishment), BinaryUuid.bytes(account.id()), role.name());
         jdbc.update("""
                 INSERT INTO business_audit (id, est_id, actor_kind, actor_role, action, target_kind,
                     target_id, reason, safe_attributes, recorded_at, correlation_id)

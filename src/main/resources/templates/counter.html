@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Counter workspace · QueueNexus', ~{::main})}">
-<main class="container py-4" data-page="counter" th:data-resource="${counter.id}">
+<main id="main-content" class="container py-4" data-page="counter" th:data-resource="${counter.id}">
   <h1 th:text="|Counter ${counter.code}|">Counter</h1>
   <section class="qn-panel" aria-label="Current counter status">
     <dl id="counter-details" class="qn-details"></dl>

@@ -9,14 +9,17 @@
   <title th:text="${title}">QueueNexus</title>
   <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
   <link rel="stylesheet" th:href="@{/assets/journey.css}">
+  <link rel="stylesheet" th:if="${tenant != null}" th:href="@{/assets/tenant-branding.css}">
   <script type="module" th:src="@{/assets/journey.js}"></script>
 </head>
 <body>
-<header class="border-bottom"><nav class="container py-3 d-flex flex-wrap gap-3 align-items-center" aria-label="Main navigation">
-  <a class="fw-bold" th:href="@{/}">QueueNexus</a>
-  <a th:href="@{/book}">Book a visit</a><a th:href="@{/access}">Access a visit</a>
-  <a class="ms-md-auto" th:href="@{/staff}">Staff workspace</a>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><nav class="container nav-shell" aria-label="Main navigation">
+  <a class="brand" th:href="@{/}" aria-label="QueueNexus home"><span class="brand-mark" aria-hidden="true">Q</span><span>QueueNexus</span></a>
+  <div class="nav-links" th:unless="${platformHome == true}"><a th:href="@{/demo}">Customer demonstration</a><a th:href="@{/book}">Book a visit</a><a th:href="@{/my-visits}">My visits</a><a th:href="@{/access}">Access an existing visit</a></div>
+  <a th:unless="${platformHome == true}" class="staff-link" th:href="@{/staff}">Staff workspace</a>
 </nav></header>
-<main class="container py-4" th:replace="${content}"></main>
+<main id="main-content" class="container py-4" th:replace="${content}"></main>
+<footer class="site-footer"><div class="container d-flex flex-wrap justify-content-between gap-2"><span>QueueNexus · Fairer, clearer service journeys</span><span>Synthetic demonstration environment</span></div></footer>
 </body>
 </html>

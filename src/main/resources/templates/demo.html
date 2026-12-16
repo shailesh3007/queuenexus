@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Customer demonstration · QueueNexus', ~{::main})}">
+<main id="main-content" class="container py-4" data-page="home">
+  <section class="hero-card mb-4">
+    <p class="eyebrow">Customer demonstration portal</p>
+    <h1>Plan your visit</h1>
+    <p class="hero-copy">Less Waiting. Fairer Queues. Smarter Service.</p>
+    <p class="demo-note"><strong>Synthetic demonstration</strong> · This environment uses sample services and data.</p>
+    <div class="d-flex flex-wrap gap-2 mt-4"><a class="btn btn-primary btn-lg" th:href="@{/book}">Book a visit</a><a class="btn btn-outline-primary btn-lg" th:href="@{/my-visits}">My visits</a><a class="btn btn-outline-secondary" th:href="@{/access}">Access an existing visit</a></div>
+  </section>
+  <section class="mb-4" aria-labelledby="services-title"><div class="section-heading"><div><p class="eyebrow">Configured demonstration services</p><h2 id="services-title">Choose what you need</h2></div></div><div id="service-cards" class="service-grid" aria-live="polite"><p role="status">Loading services…</p></div><p id="service-load-error" class="qn-message" role="status" aria-live="polite"></p></section>
+  <section class="journey-steps qn-panel mb-4" aria-labelledby="journey-title"><p class="eyebrow">How it works</p><h2 id="journey-title">From booking to service</h2><ol class="step-list"><li><span>1</span><div><strong>Choose a service and session</strong><p>Sessions may use an arrival window or a sequence token; availability is rechecked when you confirm.</p></div></li><li><span>2</span><div><strong>Keep your private access details</strong><p>Use them to check your visit status or manage an eligible booking.</p></div></li><li><span>3</span><div><strong>Arrive and check in</strong><p>Reception verifies your arrival before the service queue can call you.</p></div></li></ol></section>
+  <p class="small"><a th:href="@{/}">About QueueNexus</a> · <a th:href="@{/staff}">Business and staff workspace</a></p>
+</main>
+</html>

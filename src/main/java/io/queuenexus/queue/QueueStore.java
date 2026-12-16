@@ -56,7 +56,7 @@ class QueueStore {
     record EndedEpisode(UUID id, Instant started, long sequence, Instant ended, int tally, Instant protectedAt,
                         Instant archivedAt) { }
     record Counter(UUID id, String code, String state, int flexibility) { }
-    record Assignment(UUID id, UUID counter, UUID ticket, UUID reservation, long displayNumber,
+    record Assignment(UUID establishment, UUID id, UUID counter, UUID ticket, UUID reservation, long displayNumber,
                       String state, String ticketState, String presence, Instant deadline, Instant started, Instant called) { }
 
     private static final String TERMS = """
@@ -206,9 +206,9 @@ class QueueStore {
         startEpisode(establishment, ticket, now);
         if (reservationId != null) {
             jdbc.update("""
-                    INSERT INTO claim_attempt (id,reservation_id,ticket_id,claimed_at,very_early,attempt_kind) VALUES (?,?,?,?,?,?)
+                    INSERT INTO claim_attempt (id,reservation_id,ticket_id,claimed_at,very_early,attempt_kind,est_id) VALUES (?,?,?,?,?,?,?)
                     """, bytes(UUID.randomUUID()), bytes(reservationId), bytes(ticket), ts(now), veryEarly,
-                    remedial ? "REMEDIAL" : "NORMAL");
+                    remedial ? "REMEDIAL" : "NORMAL", bytes(establishment));
         }
         return new Ticket(ticket, reservationId, display.number(), "WAITING");
     }
@@ -276,7 +276,7 @@ class QueueStore {
     void absent(UUID establishment, UUID ticket, Instant now) {
         requireChanged(jdbc.update("UPDATE ticket SET presence='ABSENT' WHERE est_id=? AND id=? AND status='WAITING' AND presence='PRESENT'",
                 bytes(establishment), bytes(ticket)));
-        endEpisode(ticket, now);
+        endEpisode(establishment, ticket, now);
     }
 
     EndedEpisode endedEpisode(UUID establishment, UUID ticket) {
@@ -302,8 +302,8 @@ class QueueStore {
                 UPDATE ticket SET presence='PRESENT',status='WAITING'
                 WHERE est_id=? AND id=? AND (status='SKIPPED' OR (status='WAITING' AND presence='ABSENT'))
                 """, bytes(establishment), bytes(ticket)));
-        requireChanged(jdbc.update("UPDATE eligibility_episode SET ended_at=NULL WHERE id=? AND ended_at=?",
-                bytes(episode.id()), ts(episode.ended())));
+        requireChanged(jdbc.update("UPDATE eligibility_episode SET ended_at=NULL WHERE est_id=? AND id=? AND ended_at=?",
+                bytes(establishment), bytes(episode.id()), ts(episode.ended())));
     }
 
     boolean assignedBefore(UUID establishment, UUID ticket) {
@@ -316,7 +316,7 @@ class QueueStore {
                 UPDATE ticket SET session_service_id=?,preference_at=NULL,priority_at=NULL,priority_seq=NULL
                 WHERE est_id=? AND id=? AND status='WAITING' AND recovery_kind IS NULL
                 """, bytes(destination.sessionService()), bytes(establishment), bytes(ticket)));
-        endEpisode(ticket, now);
+        endEpisode(establishment, ticket, now);
         startEpisode(establishment, ticket, now);
     }
 
@@ -365,11 +365,11 @@ class QueueStore {
     }
 
     Ticket remedy(UUID establishment, Reservation reservation, RemedyTarget target, Instant now) {
-        requireChanged(jdbc.update("UPDATE claim_attempt SET invalidated_at=? WHERE id=? AND invalidated_at IS NULL",
-                ts(now), bytes(target.attempt())));
+        requireChanged(jdbc.update("UPDATE claim_attempt SET invalidated_at=? WHERE est_id=? AND id=? AND invalidated_at IS NULL",
+                ts(now), bytes(establishment), bytes(target.attempt())));
         requireChanged(jdbc.update("UPDATE ticket SET status='CANCELLED', terminal_at=?, claim_invalidated=TRUE WHERE est_id=? AND id=?",
                 ts(now), bytes(establishment), bytes(target.ticket())));
-        endEpisode(target.ticket(), now);
+        endEpisode(establishment, target.ticket(), now);
         return admit(establishment, reservation.terms(), reservation, target.display(), false, true, null, now);
     }
 
@@ -390,7 +390,7 @@ class QueueStore {
         jdbc.update("""
                 UPDATE missed_visit_recovery SET active_recovery_ticket_id=NULL WHERE est_id=? AND active_recovery_ticket_id=?
                 """, bytes(establishment), bytes(ticket));
-        endEpisode(ticket, now);
+        endEpisode(establishment, ticket, now);
     }
 
     Ticket ticket(UUID establishment, UUID ticket) {
@@ -560,8 +560,8 @@ class QueueStore {
                 SELECT a.counter_id,a.ticket_id,ca.reservation_id,d.number,a.status,t.status,t.presence,
                        a.start_cutoff_at,a.started_at,a.called_at
                 FROM assignment a JOIN ticket t ON t.id=a.ticket_id JOIN display_issue d ON d.id=t.display_issue_id
-                LEFT JOIN claim_attempt ca ON ca.live_ticket_id=t.id WHERE a.est_id=? AND a.id=?
-                """, (rs,row) -> new Assignment(id, fromBytes(rs.getBytes(1)), fromBytes(rs.getBytes(2)),
+                LEFT JOIN claim_attempt ca ON ca.est_id=t.est_id AND ca.live_ticket_id=t.id WHERE a.est_id=? AND a.id=?
+                """, (rs,row) -> new Assignment(establishment, id, fromBytes(rs.getBytes(1)), fromBytes(rs.getBytes(2)),
                 nullableUuid(rs, 3), rs.getLong(4), rs.getString(5), rs.getString(6), rs.getString(7), instant(rs, 8),
                 rs.getTimestamp(9) == null ? null : instant(rs, 9), instant(rs, 10)),
                 bytes(establishment), bytes(id)).stream().findFirst().orElseThrow(BusinessProblem::missing);
@@ -605,9 +605,9 @@ class QueueStore {
                 """, ts(now), bytes(establishment), bytes(ticket.id())));
         jdbc.update("""
                 UPDATE missed_visit_recovery SET active_recovery_ticket_id=NULL,late_completed=TRUE
-                WHERE active_recovery_ticket_id=?
-                """, bytes(ticket.id()));
-        endEpisode(ticket.id(), now);
+                WHERE est_id=? AND active_recovery_ticket_id=?
+                """, bytes(establishment), bytes(ticket.id()));
+        endEpisode(establishment, ticket.id(), now);
     }
 
     void counterState(UUID establishment, UUID counter, String state) {
@@ -616,30 +616,30 @@ class QueueStore {
     }
 
     void moveAssignment(Assignment assignment, String assignmentState, String ticketState, Instant ended) {
-        requireChanged(jdbc.update("UPDATE ticket SET status=? WHERE id=?", ticketState, bytes(assignment.ticket())));
-        requireChanged(jdbc.update("UPDATE assignment SET status=?,ended_at=? WHERE id=?",
-                assignmentState, ended == null ? null : ts(ended), bytes(assignment.id())));
+        requireChanged(jdbc.update("UPDATE ticket SET status=? WHERE est_id=? AND id=?", ticketState, bytes(assignment.establishment()), bytes(assignment.ticket())));
+        requireChanged(jdbc.update("UPDATE assignment SET status=?,ended_at=? WHERE est_id=? AND id=?",
+                assignmentState, ended == null ? null : ts(ended), bytes(assignment.establishment()), bytes(assignment.id())));
     }
 
     void abort(Assignment assignment, Instant now) {
         if (assignment.reservation() != null) {
             requireChanged(jdbc.update("""
-                    UPDATE reservation SET status='WITHDRAWN',terminal_at=? WHERE id=? AND status='CLAIMED'
-                    """, ts(now), bytes(assignment.reservation())));
+                    UPDATE reservation SET status='WITHDRAWN',terminal_at=? WHERE est_id=? AND id=? AND status='CLAIMED'
+                    """, ts(now), bytes(assignment.establishment()), bytes(assignment.reservation())));
         }
         requireChanged(jdbc.update("""
-                UPDATE ticket SET status='ABORTED',terminal_at=?,recovery_kind=NULL WHERE id=?
-                """, ts(now), bytes(assignment.ticket())));
-        requireChanged(jdbc.update("UPDATE assignment SET status='ABORTED',ended_at=? WHERE id=?",
-                ts(now), bytes(assignment.id())));
-        jdbc.update("UPDATE missed_visit_recovery SET active_recovery_ticket_id=NULL WHERE active_recovery_ticket_id=?",
-                bytes(assignment.ticket()));
-        endEpisode(assignment.ticket(), now);
+                UPDATE ticket SET status='ABORTED',terminal_at=?,recovery_kind=NULL WHERE est_id=? AND id=?
+                """, ts(now), bytes(assignment.establishment()), bytes(assignment.ticket())));
+        requireChanged(jdbc.update("UPDATE assignment SET status='ABORTED',ended_at=? WHERE est_id=? AND id=?",
+                ts(now), bytes(assignment.establishment()), bytes(assignment.id())));
+        jdbc.update("UPDATE missed_visit_recovery SET active_recovery_ticket_id=NULL WHERE est_id=? AND active_recovery_ticket_id=?",
+                bytes(assignment.establishment()), bytes(assignment.ticket()));
+        endEpisode(assignment.establishment(), assignment.ticket(), now);
     }
 
     void start(Assignment assignment, Instant now) {
-        jdbc.update("UPDATE ticket SET status='IN_SERVICE' WHERE id=?", bytes(assignment.ticket()));
-        jdbc.update("UPDATE assignment SET status='IN_SERVICE',started_at=? WHERE id=?", ts(now), bytes(assignment.id()));
+        jdbc.update("UPDATE ticket SET status='IN_SERVICE' WHERE est_id=? AND id=?", bytes(assignment.establishment()), bytes(assignment.ticket()));
+        jdbc.update("UPDATE assignment SET status='IN_SERVICE',started_at=? WHERE est_id=? AND id=?", ts(now), bytes(assignment.establishment()), bytes(assignment.id()));
     }
 
     void finish(Assignment assignment, Instant now, boolean completed) {
@@ -648,27 +648,27 @@ class QueueStore {
 
     void finish(Assignment assignment, Instant now, boolean completed, Instant ended) {
         if (completed && assignment.reservation() != null) {
-            int changed = jdbc.update("UPDATE reservation SET status='FULFILLED',terminal_at=? WHERE id=? AND status='CLAIMED'",
-                    ts(now), bytes(assignment.reservation()));
+            int changed = jdbc.update("UPDATE reservation SET status='FULFILLED',terminal_at=? WHERE est_id=? AND id=? AND status='CLAIMED'",
+                    ts(now), bytes(assignment.establishment()), bytes(assignment.reservation()));
             if (changed != 1) {
                 throw BusinessProblem.conflict("INVALID_STATE_TRANSITION", "The linked reservation is not claimed.");
             }
         }
-        jdbc.update("UPDATE ticket SET status=?,terminal_at=? WHERE id=?", completed ? "COMPLETED" : "SKIPPED",
-                completed ? ts(now) : null, bytes(assignment.ticket()));
-        jdbc.update("UPDATE assignment SET status=?,ended_at=? WHERE id=?", completed ? "COMPLETED" : "MISSED",
-                ts(ended), bytes(assignment.id()));
-        endEpisode(assignment.ticket(), now);
+        jdbc.update("UPDATE ticket SET status=?,terminal_at=? WHERE est_id=? AND id=?", completed ? "COMPLETED" : "SKIPPED",
+                completed ? ts(now) : null, bytes(assignment.establishment()), bytes(assignment.ticket()));
+        jdbc.update("UPDATE assignment SET status=?,ended_at=? WHERE est_id=? AND id=?", completed ? "COMPLETED" : "MISSED",
+                ts(ended), bytes(assignment.establishment()), bytes(assignment.id()));
+        endEpisode(assignment.establishment(), assignment.ticket(), now);
         if (completed) {
             jdbc.update("""
                     UPDATE missed_visit_recovery SET active_recovery_ticket_id=NULL,late_completed=TRUE
-                    WHERE active_recovery_ticket_id=?
-                    """, bytes(assignment.ticket()));
+                    WHERE est_id=? AND active_recovery_ticket_id=?
+                    """, bytes(assignment.establishment()), bytes(assignment.ticket()));
         }
     }
 
-    private void endEpisode(UUID ticket, Instant now) {
-        jdbc.update("UPDATE eligibility_episode SET ended_at=? WHERE active_ticket_id=?", ts(now), bytes(ticket));
+    private void endEpisode(UUID establishment, UUID ticket, Instant now) {
+        jdbc.update("UPDATE eligibility_episode SET ended_at=? WHERE est_id=? AND active_ticket_id=?", ts(now), bytes(establishment), bytes(ticket));
     }
 
     List<UUID> due(UUID establishment, Instant now) {

@@ -24,8 +24,10 @@ public class SyntheticConfiguration {
                 "SELECT EXISTS(SELECT 1 FROM establishment WHERE id = ?)", Boolean.class, key));
         if (!exists) {
             jdbc.update("""
-                    INSERT INTO establishment (id, code, name, zone, policy)
-                    VALUES (?, 'demo', 'Synthetic Diagnostic Centre', ?, 'ARRIVAL_AWARE_FAIR')
+                    INSERT INTO establishment (id, code, name, zone, policy, tenant_slug, lifecycle_state,
+                        manual_entitlement_state, first_activated_at)
+                    VALUES (?, 'demo', 'Synthetic Diagnostic Centre', ?, 'ARRIVAL_AWARE_FAIR',
+                        'citycare-diagnostics', 'ACTIVE', 'ACTIVE', CURRENT_TIMESTAMP(6))
                     """, key, zone.getId());
             jdbc.update("INSERT INTO est_coordination (est_id) VALUES (?)", key);
         }

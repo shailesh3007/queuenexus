@@ -88,6 +88,7 @@ import org.testcontainers.mysql.MySQLContainer;
 @ExtendWith(OutputCaptureExtension.class)
 @ActiveProfiles("local")
 class BookingIT {
+    private static final UUID DEMO_ID = UUID.fromString("6714aca1-fa01-4d7f-9ce9-cc5000000001");
     private static final UUID ARRIVAL_FIXTURE_SESSION = UUID.fromString("7414aca1-fa01-4d7f-9ce9-cc5000000101");
     private static final LocalDate DAY = LocalDate.of(2050, 1, 2);
     private static final Instant BASE = Instant.parse("2050-01-02T02:00:00Z");
@@ -133,7 +134,7 @@ class BookingIT {
         static final MySQLContainer CONTAINER = start();
 
         static MySQLContainer start() {
-            var mysql = new MySQLContainer("mysql:8.4.13").withUrlParam("connectionTimeZone", "UTC");
+            var mysql = io.queuenexus.testsupport.IntegrationMySql.create().withUrlParam("connectionTimeZone", "UTC");
             mysql.start();
             Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword())
                     .target("2").load().migrate();
@@ -159,11 +160,22 @@ class BookingIT {
         }
 
         private static void verifyV3Upgrade(MySQLContainer mysql) {
-            try (var before = launch(mysql, "--spring.flyway.target=3")) {
-                var inventory = before.getBean(WindowInventory.class);
-                var credentials = before.getBean(CustomerAuthority.class);
-                var jdbc = before.getBean(JdbcTemplate.class);
-                var est = inventory.establishment();
+            Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword())
+                    .target("3").load().migrate();
+            var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                    mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword());
+            var jdbc = new JdbcTemplate(source);
+            var transactions = new org.springframework.jdbc.datasource.DataSourceTransactionManager(source);
+            var commands = new CommandTransaction(jdbc, Clock.fixed(BASE, ZoneOffset.UTC), transactions);
+            var records = new CommandRecords(jdbc, new ObjectMapper().findAndRegisterModules().disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS), Duration.ofDays(30));
+            var sequences = new SequenceAllocator(jdbc);
+            var displays = new DisplayIssues(jdbc, sequences);
+            var credentials = new CustomerAuthority(jdbc, Duration.ofDays(7));
+            var delivery = new CredentialDelivery(jdbc, records, transactions, "test", KEY,
+                    Duration.ofMinutes(15), new org.springframework.core.env.StandardEnvironment());
+            var est = new WindowInventory.Establishment(DEMO_ID, DEMO_ZONE);
+            seedLegacyWindows(jdbc);
+            {
                 record LegacySession(UUID id, Instant opensAt) { }
                 var session = jdbc.query("""
                         SELECT id,open_at FROM operating_session WHERE est_id=? AND business_date=? ORDER BY open_at LIMIT 1
@@ -177,15 +189,15 @@ class BookingIT {
                 UUID intent = UUID.randomUUID();
                 var owner = credentials.establish(est.id(), null, BASE);
                 var selection = new Selection(session.id(), slots.getFirst(), "REGISTRATION", DAY);
-                Receipt confirmed = legacyBooking(before, est.id(), owner.id(), selection, intent);
+                Receipt confirmed = legacyBooking(jdbc, commands, records, sequences, delivery, est.id(), owner.id(), selection, intent);
                 var other = credentials.establish(est.id(), null, BASE);
                 var secondSelection = new Selection(session.id(), slots.get(1), "REGISTRATION", DAY);
-                Receipt second = legacyBooking(before, est.id(), other.id(), secondSelection, UUID.randomUUID());
-                before.getBean(CommandTransaction.class).execute(est.id(), now -> {
+                Receipt second = legacyBooking(jdbc, commands, records, sequences, delivery, est.id(), other.id(), secondSelection, UUID.randomUUID());
+                commands.execute(est.id(), now -> {
                     jdbc.update("UPDATE reservation SET status='CANCELLED',terminal_at=? WHERE id=?",
                             java.sql.Timestamp.from(now), bytes(second.booking().id()));
-                    before.getBean(QuotaLedger.class).release(secondSelection.inventoryId(), second.booking().id(),
-                            UUID.randomUUID(), now);
+                    legacyMovement(jdbc, secondSelection.inventoryId(), second.booking().id(), UUID.randomUUID(),
+                            "RELEASE", -1, now);
                     return null;
                 });
                 var snapshot = upgradeSnapshot(jdbc);
@@ -196,11 +208,10 @@ class BookingIT {
                 assertThat(upgraded.migrationsExecuted).isOne();
                 assertThat(upgradeSnapshot(jdbc)).isEqualTo(snapshot);
 
-                UUID ticket = before.getBean(CommandTransaction.class).execute(est.id(), now -> {
+                UUID ticket = commands.execute(est.id(), now -> {
                     var admittedAt = java.sql.Timestamp.from(session.opensAt());
-                    var display = before.getBean(DisplayIssues.class).issue(est.id(), DAY, session.opensAt());
+                    var display = displays.issue(est.id(), DAY, session.opensAt());
                     UUID id = UUID.randomUUID();
-                    var sequences = before.getBean(SequenceAllocator.class);
                     jdbc.update("""
                             INSERT INTO ticket (id,est_id,session_service_id,display_issue_id,status,presence,
                                                 queue_seq,admitted_at,preference_at)
@@ -267,30 +278,85 @@ class BookingIT {
                         .target("12").load().migrate().migrationsExecuted).isOne();
                 assertThat(upgradeSnapshot(jdbc)).isEqualTo(previous);
                 assertThat(Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword())
-                        .load().migrate().migrationsExecuted).isOne();
+                        .target("13").load().migrate().migrationsExecuted).isOne();
                 assertThat(upgradeSnapshot(jdbc)).isEqualTo(previous);
-                var booking = before.getBean(BookingService.class);
-                assertThat(booking.book(est, owner.cookie(), selection, intent)).isEqualTo(confirmed);
-                assertThat(booking.status(est, other.cookie(), second.booking().id(), BASE).status()).isEqualTo("CANCELLED");
+                try (var migrated = launch(mysql, "--queuenexus.migration.mode=LEGACY_UPGRADE",
+                        "--queuenexus.migration.legacy-uuid=" + DEMO_ID,
+                        "--queuenexus.migration.legacy-code=demo", "--queuenexus.migration.legacy-slug=citycare-diagnostics",
+                        "--queuenexus.migration.legacy-lifecycle=ACTIVE", "--queuenexus.migration.legacy-entitlement=ACTIVE")) {
+                    var booking = migrated.getBean(BookingService.class);
+                    assertThat(booking.book(est, owner.cookie(), selection, intent)).isEqualTo(confirmed);
+                    assertThat(booking.status(est, other.cookie(), second.booking().id(), BASE).status()).isEqualTo("CANCELLED");
+                }
                 assertThat(jdbc.queryForObject("SELECT very_early FROM claim_attempt WHERE ticket_id=?", Boolean.class,
                         bytes(ticket))).isFalse();
             }
         }
 
-        // Construct V3 rows using the version's columns, then verify replay with the current application after V7.
-        private static Receipt legacyBooking(org.springframework.context.ApplicationContext app, UUID est, UUID context,
-                                             Selection input, UUID key) {
-            var jdbc = app.getBean(JdbcTemplate.class);
-            var delivery = app.getBean(CredentialDelivery.class);
+        private static void seedLegacyWindows(JdbcTemplate jdbc) {
+            Instant open = DAY.atTime(9, 0).atZone(DEMO_ZONE).toInstant();
+            Instant end = open.plusSeconds(14400);
+            byte[] session = bytes(UUID.randomUUID());
+            byte[] registration = bytes(UUID.randomUUID());
+            byte[] collection = bytes(UUID.randomUUID());
+            byte[] counterOne = bytes(UUID.randomUUID());
+            byte[] counterTwo = bytes(UUID.randomUUID());
+            byte[] establishment = bytes(DEMO_ID);
+            jdbc.update("INSERT INTO service (id,est_id,code,label,duration_minutes) VALUES (?,?,'REGISTRATION','General Registration',5)", registration, establishment);
+            jdbc.update("INSERT INTO service (id,est_id,code,label,duration_minutes) VALUES (?,?,'COLLECTION','Blood Sample Collection',10)", collection, establishment);
+            jdbc.update("INSERT INTO counter (id,est_id,code,label) VALUES (?,?,'C1','Counter C1')", counterOne, establishment);
+            jdbc.update("INSERT INTO counter (id,est_id,code,label) VALUES (?,?,'C2','Counter C2')", counterTwo, establishment);
+            for (var counter : List.of(counterOne, counterTwo)) {
+                jdbc.update("INSERT INTO counter_service (est_id,counter_id,service_id) VALUES (?,?,?)", establishment,counter, registration);
+            }
+            jdbc.update("INSERT INTO counter_service (est_id,counter_id,service_id) VALUES (?,?,?)", establishment,counterOne, collection);
+            jdbc.update("""
+                    INSERT INTO operating_session(id,est_id,business_date,zone,open_at,scheduled_end_at,grace_support_until)
+                    VALUES (?,?,?,?,?,?,?)
+                    """,session, establishment, DAY, DEMO_ZONE.getId(), java.sql.Timestamp.from(open),
+                    java.sql.Timestamp.from(end), java.sql.Timestamp.from(end));
+            for (var counter : List.of(counterOne, counterTwo)) {
+                jdbc.update("""
+                        INSERT INTO staffed_interval(id,session_id,counter_id,starts_at,ends_at) VALUES (?,?,?,?,?)
+                        """,bytes(UUID.randomUUID()),session,counter,java.sql.Timestamp.from(open),java.sql.Timestamp.from(end));
+            }
+            legacySlotGroup(jdbc, session, registration, open, end, 5, 6);
+            legacySlotGroup(jdbc, session, collection, open, end, 10, 1);
+        }
+
+        private static void legacySlotGroup(JdbcTemplate jdbc, byte[] session, byte[] service,
+                                            Instant open, Instant end, int duration, int capacity) {
+            byte[] group = bytes(UUID.randomUUID());
+            jdbc.update("INSERT INTO session_service(id,session_id,service_id,mode,duration_minutes) VALUES (?,?,?,'TIME_WINDOW_BASED',?)",
+                    group,session,service,duration);
+            for (Instant slot = open; !slot.plusSeconds(2400).isAfter(end); slot = slot.plusSeconds(1800)) {
+                jdbc.update("""
+                        INSERT INTO booking_inventory(id,session_service_id,slot_start,slot_end,booking_cutoff,claim_deadline,unit_cap)
+                        VALUES (?,?,?,?,?,?,?)
+                        """,bytes(UUID.randomUUID()),group,java.sql.Timestamp.from(slot),java.sql.Timestamp.from(slot.plusSeconds(1800)),
+                        java.sql.Timestamp.from(slot.minusSeconds(600)),java.sql.Timestamp.from(slot.plusSeconds(2400)),capacity);
+            }
+        }
+
+        private static void legacyMovement(JdbcTemplate jdbc, UUID inventory, UUID reservation, UUID operation,
+                                           String kind, int delta, Instant now) {
+            jdbc.update("UPDATE booking_inventory SET used_units=used_units+? WHERE id=?",delta,bytes(inventory));
+            jdbc.update("INSERT INTO quota_movement(reservation_id,inventory_id,kind,at,operation_id) VALUES (?,?,?,?,?)",
+                    bytes(reservation),bytes(inventory),kind,java.sql.Timestamp.from(now),bytes(operation));
+        }
+
+        // Build only V3 fixture rows, then prove replay with the V17 application.
+        private static Receipt legacyBooking(JdbcTemplate jdbc, CommandTransaction commands, CommandRecords records,
+                                             SequenceAllocator sequences, CredentialDelivery delivery,
+                                             UUID est, UUID context, Selection input, UUID key) {
             var allocation = delivery.reserve();
-            return app.getBean(CommandTransaction.class).execute(est, now -> {
-                var records = app.getBean(CommandRecords.class);
+            return commands.execute(est, now -> {
                 var actor = new CommandRecords.Actor(est, context, "CUSTOMER", "ANONYMOUS_CUSTOMER");
                 UUID reservation = UUID.randomUUID();
                 UUID chain = UUID.randomUUID();
                 UUID reference = UUID.randomUUID();
                 UUID operation = UUID.randomUUID();
-                var sequence = app.getBean(SequenceAllocator.class).next(est, SequenceAllocator.Kind.BOOKING, null);
+                var sequence = sequences.next(est, SequenceAllocator.Kind.BOOKING, null);
                 jdbc.update("INSERT INTO replacement_chain (id,est_id) VALUES (?,?)", bytes(chain), bytes(est));
                 jdbc.update("""
                         INSERT INTO reservation (id,est_id,inventory_id,chain_id,context_id,booking_sequence,
@@ -299,8 +365,23 @@ class BookingIT {
                         FROM booking_inventory i WHERE i.id=?
                         """, bytes(reservation), bytes(est), bytes(chain), bytes(context), sequence, bytes(reference),
                         java.sql.Timestamp.from(now), bytes(input.inventoryId()));
-                app.getBean(QuotaLedger.class).consume(input.inventoryId(), reservation, operation, now);
-                var credentials = app.getBean(CustomerAuthority.class).issue(reservation, context, now);
+                legacyMovement(jdbc, input.inventoryId(), reservation, operation, "CONSUME", 1, now);
+                var grants = new java.util.ArrayList<CredentialDelivery.Grant>();
+                for (String scope : List.of("VIEW", "MANAGE")) {
+                    UUID id = UUID.randomUUID();
+                    byte[] raw = new byte[32];
+                    new java.security.SecureRandom().nextBytes(raw);
+                    String secret = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+                    try {
+                        byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(raw);
+                        jdbc.update("INSERT INTO customer_credential(id,reservation_id,authority,secret_digest,created_at) VALUES (?,?,?,?,?)",
+                                bytes(id), bytes(reservation), scope, digest, java.sql.Timestamp.from(now));
+                    } catch (java.security.GeneralSecurityException failure) { throw new IllegalStateException(failure); }
+                    jdbc.update("INSERT INTO context_grant(context_id,credential_id,bound_at) VALUES (?,?,?)",
+                            bytes(context),bytes(id),java.sql.Timestamp.from(now));
+                    grants.add(new CredentialDelivery.Grant(id,scope,secret));
+                }
+                var credentials = new CredentialDelivery.Credentials(grants);
                 var deadline = jdbc.queryForObject("SELECT claim_deadline FROM reservation WHERE id=?",
                         (rs, row) -> rs.getTimestamp(1).toInstant(), bytes(reservation));
                 var status = new BookingService.Status(reservation, "B-" + reference, "CONFIRMED", deadline,
@@ -309,7 +390,20 @@ class BookingIT {
                         records.serialize(java.util.Map.of("booking", status)), 201);
                 records.audit(actor, "BOOK", operation, reservation, "SELF_SERVICE", "CONFIRMED", now);
                 records.write(actor, "BOOK", key, outcome, now);
-                delivery.store(est, outcome, allocation, credentials, now);
+                try {
+                    var expiry = now.plus(Duration.ofMinutes(15));
+                    var aad = records.serialize(List.of("queue-nexus-delivery-v1", est.toString(), operation.toString(),
+                            reservation.toString(), "VIEW+MANAGE", allocation.keyId(), expiry.toString()));
+                    var cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                    cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, new javax.crypto.spec.SecretKeySpec(new byte[32], "AES"),
+                            new javax.crypto.spec.GCMParameterSpec(128, allocation.nonce()));
+                    cipher.updateAAD(aad.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    byte[] encrypted = cipher.doFinal(records.serialize(credentials).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    jdbc.update("INSERT INTO credential_delivery(outcome_id,key_id,nonce,delivery_scope,ciphertext,expires_at) VALUES (?,?,?,'VIEW+MANAGE',?,?)",
+                            bytes(operation), allocation.keyId(), allocation.nonce(), encrypted, java.sql.Timestamp.from(expiry));
+                    for (var grant : grants) jdbc.update("INSERT INTO credential_delivery_grant(outcome_id,credential_id) VALUES (?,?)",
+                            bytes(operation),bytes(grant.credentialId()));
+                } catch (java.security.GeneralSecurityException failure) { throw new IllegalStateException(failure); }
                 return new Receipt(status, null, credentials, 201);
             });
         }
@@ -357,12 +451,14 @@ class BookingIT {
         props.add("queuenexus.queue.maintenance-enabled", () -> false);
         props.add("QUEUENEXUS_DELIVERY_ACTIVE_KEY", () -> "test");
         props.add("QUEUENEXUS_DELIVERY_KEYS", () -> KEY);
+        props.add("queuenexus.platform.fingerprint.active-key", () -> "tenant-test");
+        props.add("queuenexus.platform.fingerprint.keys", () -> "tenant-test:" + Base64.getEncoder().encodeToString(new byte[] {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}));
     }
 
     @BeforeEach
     void reset() {
         clock.set(BASE);
-        est = inventory.establishment();
+        est = inventory.establishment(DEMO_ID);
         jdbc.update("DELETE FROM business_audit WHERE target_kind IN ('RESERVATION','TICKET','ASSIGNMENT','DISPATCH','COUNTER','SESSION','INCIDENT','OFFLINE_OBSERVATION')");
         jdbc.update("DELETE FROM credential_delivery");
         jdbc.update("DELETE FROM operation_outcome");
@@ -407,7 +503,7 @@ class BookingIT {
         assertThat(jdbc.queryForObject("SELECT VERSION()", String.class)).startsWith("8.4.13");
         assertThat(jdbc.queryForObject("SELECT @@transaction_isolation", String.class)).isEqualTo("READ-COMMITTED");
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank", String.class))
-                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18");
         assertThat(jdbc.queryForObject("SELECT HEX(id) FROM staff_account WHERE username='upgrade-probe'", String.class))
                 .isEqualTo("6714ACA1FA014D7F9CE9CC5000000010");
         assertThat(jdbc.queryForObject("SELECT enabled FROM staff_account WHERE username='upgrade-probe'", Boolean.class)).isFalse();
@@ -639,14 +735,14 @@ class BookingIT {
         String supervisor = seedStaff("SUPERVISOR");
         String administrator = seedStaff("ADMINISTRATOR");
         String operator = seedStaff("COUNTER_OPERATOR");
-        var receptionist = staff.loadUserByUsername(reception);
-        var supervisorOnly = staff.loadUserByUsername(supervisor);
+        var receptionist = staff.login(est.id(), reception);
+        var supervisorOnly = staff.login(est.id(), supervisor);
         assertProblem(403, () -> booking.assist(est, supervisorOnly, request, UUID.randomUUID()));
-        assertProblem(403, () -> booking.assist(est, staff.loadUserByUsername(administrator), request, UUID.randomUUID()));
-        assertProblem(403, () -> booking.assist(est, staff.loadUserByUsername(operator), request, UUID.randomUUID()));
+        assertProblem(403, () -> booking.assist(est, staff.login(est.id(), administrator), request, UUID.randomUUID()));
+        assertProblem(403, () -> booking.assist(est, staff.login(est.id(), operator), request, UUID.randomUUID()));
         var outsideEstablishment = new WindowInventory.Establishment(UUID.randomUUID(), est.zone());
         assertProblem(403, () -> booking.assist(outsideEstablishment, receptionist, request, UUID.randomUUID()));
-        jdbc.update("INSERT INTO staff_role (staff_id,role) VALUES (?,'RECEPTIONIST')", bytes(supervisorOnly.id()));
+        jdbc.update("INSERT INTO staff_role (est_id,staff_id,role) VALUES (?,?,'RECEPTIONIST')", bytes(est.id()), bytes(supervisorOnly.id()));
 
         UUID key = UUID.randomUUID();
         Receipt assisted = booking.assist(est, receptionist, request, key);
@@ -656,7 +752,7 @@ class BookingIT {
                 new AssistedSelection(option, UUID.randomUUID(), true), key));
         assertThat(booking.status(est, customerWith(assisted, Scope.VIEW), assisted.booking().id(), BASE).status())
                 .isEqualTo("CONFIRMED");
-        var multiRole = staff.loadUserByUsername(supervisor);
+        var multiRole = staff.login(est.id(), supervisor);
         var secondRequest = new AssistedSelection(option("COLLECTION", 1), UUID.randomUUID(), true);
         UUID secondKey = UUID.randomUUID();
         Receipt second = booking.assist(est, multiRole, secondRequest, secondKey);
@@ -665,8 +761,8 @@ class BookingIT {
         jdbc.update("DELETE FROM staff_role WHERE staff_id=? AND role='RECEPTIONIST'", bytes(multiRole.id()));
         jdbc.update("UPDATE staff_account SET auth_version=auth_version+1 WHERE id=?", bytes(multiRole.id()));
         assertProblem(403, () -> booking.assist(est, multiRole, secondRequest, secondKey));
-        assertProblem(403, () -> booking.assist(est, staff.loadUserByUsername(supervisor), secondRequest, secondKey));
-        assertProblem(403, () -> booking.assist(est, staff.loadUserByUsername(operator), request, key));
+        assertProblem(403, () -> booking.assist(est, staff.login(est.id(), supervisor), secondRequest, secondKey));
+        assertProblem(403, () -> booking.assist(est, staff.login(est.id(), operator), request, key));
         assertThat(audits(second, "BOOK")).isOne();
         jdbc.update("UPDATE staff_account SET enabled=FALSE,auth_version=auth_version+1 WHERE id=?", bytes(receptionist.id()));
         assertProblem(403, () -> booking.assist(est, receptionist, request, key));
@@ -675,8 +771,8 @@ class BookingIT {
 
     @Test
     void mvcContextCsrfNoStoreStrictInputAndThrottle() throws Exception {
-        mvc.perform(post("/api/v1/customer/context")).andExpect(status().isForbidden());
-        MvcResult established = mvc.perform(post("/api/v1/customer/context").with(csrf())).andExpect(status().isOk())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/customer/context")).andExpect(status().isForbidden());
+        MvcResult established = mvc.perform(post("/t/citycare-diagnostics/api/v1/customer/context").with(csrf())).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store")).andReturn();
         Cookie cookie = established.getResponse().getCookie("QN_CUSTOMER");
         assertThat(cookie).isNotNull();
@@ -684,17 +780,17 @@ class BookingIT {
         Selection option = option("REGISTRATION", 0);
         String body = json.writeValueAsString(java.util.Map.of("sessionId", option.sessionId(), "inventoryId", option.inventoryId(),
                 "serviceCode", option.service(), "businessDate", option.date()));
-        mvc.perform(post("/api/v1/bookings").cookie(cookie).with(csrf()).contentType("application/json")
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/bookings").cookie(cookie).with(csrf()).contentType("application/json")
                 .header("Idempotency-Key", UUID.randomUUID()).content(body.replaceFirst("\\{", "{\"unexpected\":0,")))
                 .andExpect(status().isBadRequest());
         var key = UUID.randomUUID();
         for (int i = 0; i < 5; i++) {
-            mvc.perform(post("/api/v1/bookings").cookie(cookie).with(csrf()).contentType("application/json")
+            mvc.perform(post("/t/citycare-diagnostics/api/v1/bookings").cookie(cookie).with(csrf()).contentType("application/json")
                     .header("Idempotency-Key", key).content(body))
                     .andExpect(status().isCreated()).andExpect(jsonPath("$.delivery.grants.length()").value(2))
                     .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
         }
-        mvc.perform(post("/api/v1/bookings").cookie(cookie).with(csrf()).contentType("application/json")
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/bookings").cookie(cookie).with(csrf()).contentType("application/json")
                 .header("Idempotency-Key", key).content(body))
                 .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMIT_EXCEEDED"));
         assertThat(used(option)).isOne();
@@ -704,7 +800,8 @@ class BookingIT {
     void contextCapsAreDurableAndScopedByServiceAndDate() {
         String owner = customer();
         booking.book(est, owner, option("REGISTRATION", 0), UUID.randomUUID());
-        assertProblem(409, () -> booking.book(est, owner, option("REGISTRATION", 1), UUID.randomUUID()));
+        assertProblemCode(409, "DUPLICATE_SERVICE_DATE",
+                () -> booking.book(est, owner, option("REGISTRATION", 1), UUID.randomUUID()));
         booking.book(est, owner, option("COLLECTION", 0), UUID.randomUUID());
         var dayTwo = inventory.sessions(est, "REGISTRATION", DAY.plusDays(1), BASE).getFirst();
         var choice = inventory.availability(est, dayTwo.id(), "REGISTRATION", DAY.plusDays(1), BASE).getFirst();
@@ -712,8 +809,83 @@ class BookingIT {
                 UUID.randomUUID());
         var dayThree = inventory.sessions(est, "REGISTRATION", DAY.plusDays(2), BASE).getFirst();
         var next = inventory.availability(est, dayThree.id(), "REGISTRATION", DAY.plusDays(2), BASE).getFirst();
-        assertProblem(409, () -> booking.book(est, owner,
-                new Selection(dayThree.id(), next.inventoryId(), "REGISTRATION", DAY.plusDays(2)), UUID.randomUUID()));
+        Selection fourth = new Selection(dayThree.id(), next.inventoryId(), "REGISTRATION", DAY.plusDays(2));
+        assertProblemCode(409, "ACTIVE_BOOKING_LIMIT_REACHED",
+                () -> booking.book(est, owner, fourth, UUID.randomUUID()));
+        assertThat(booking.book(est, customer(), fourth, UUID.randomUUID())).isNotNull();
+    }
+
+    @Test
+    void bookingApiReturnsDistinctDuplicateCodeAndLogsMatchingCorrelation(CapturedOutput output) throws Exception {
+        String context = customer();
+        Selection first = option("REGISTRATION", 0);
+        String payload = json.writeValueAsString(java.util.Map.of("sessionId", first.sessionId(),
+                "inventoryId", first.inventoryId(), "serviceCode", first.service(), "businessDate", first.date()));
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/bookings").cookie(new Cookie("QN_CUSTOMER", context)).with(csrf())
+                .contentType("application/json").header("Idempotency-Key", UUID.randomUUID()).content(payload))
+                .andExpect(status().isCreated());
+
+        Selection duplicate = option("REGISTRATION", 1);
+        String duplicatePayload = json.writeValueAsString(java.util.Map.of("sessionId", duplicate.sessionId(),
+                "inventoryId", duplicate.inventoryId(), "serviceCode", duplicate.service(), "businessDate", duplicate.date()));
+        var result = mvc.perform(post("/t/citycare-diagnostics/api/v1/bookings").cookie(new Cookie("QN_CUSTOMER", context)).with(csrf())
+                .contentType("application/json").header("Idempotency-Key", UUID.randomUUID()).content(duplicatePayload))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE_SERVICE_DATE"))
+                .andExpect(jsonPath("$.detail").value("A booking already exists for this service and date."))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
+                .andReturn();
+
+        String correlation = json.readTree(result.getResponse().getContentAsByteArray()).path("correlationId").asText();
+        assertThat(UUID.fromString(correlation)).isNotNull();
+        assertThat(output.getOut() + output.getErr()).contains("correlation=" + correlation,
+                "status=409", "code=DUPLICATE_SERVICE_DATE", "method=POST", "endpoint=/api/v1/bookings")
+                .doesNotContain(context, duplicatePayload, "A booking already exists for this service and date.");
+    }
+
+    @Test
+    void cancelledAndClaimedReservationsReleaseUnclaimedContextCapacity() {
+        String cancelledOwner = customer();
+        Selection registration = option("REGISTRATION", DAY, 0);
+        Selection collection = option("COLLECTION", DAY, 0);
+        Selection nextDayRegistration = option("REGISTRATION", DAY.plusDays(1), 0);
+        booking.book(est, cancelledOwner, registration, UUID.randomUUID());
+        Receipt cancelled = booking.book(est, cancelledOwner, collection, UUID.randomUUID());
+        booking.book(est, cancelledOwner, nextDayRegistration, UUID.randomUUID());
+        booking.cancel(est, cancelledOwner, null, cancelled.booking().id(),
+                CancellationReason.CUSTOMER_REQUEST, UUID.randomUUID());
+        assertThat(booking.book(est, cancelledOwner, option("COLLECTION", DAY.plusDays(1), 0), UUID.randomUUID()))
+                .isNotNull();
+
+        String claimedOwner = customer();
+        Selection claimedSelection = option("REGISTRATION", DAY, 1);
+        Receipt claimedBooking = booking.book(est, claimedOwner, claimedSelection, UUID.randomUUID());
+        booking.book(est, claimedOwner, option("COLLECTION", DAY, 1), UUID.randomUUID());
+        booking.book(est, claimedOwner, option("REGISTRATION", DAY.plusDays(1), 1), UUID.randomUUID());
+        WindowInventory.Window window = inventory.window(est, claimedSelection.sessionId(),
+                claimedSelection.inventoryId(), claimedSelection.service());
+        clock.set(window.start());
+        queue.claim(est.id(), principal("RECEPTIONIST"), claimedBooking.booking().id(),
+                admission(claimedSelection), UUID.randomUUID());
+        assertThat(booking.book(est, claimedOwner, option("REGISTRATION", DAY.plusDays(2), 1), UUID.randomUUID()))
+                .isNotNull();
+    }
+
+    @Test
+    void concurrentDistinctBookingsCannotExceedContextActiveLimit() throws Exception {
+        String owner = customer();
+        booking.book(est, owner, option("REGISTRATION", 0), UUID.randomUUID());
+        booking.book(est, owner, option("COLLECTION", 0), UUID.randomUUID());
+        Selection registration = option("REGISTRATION", DAY.plusDays(1), 0);
+        Selection collection = option("COLLECTION", DAY.plusDays(1), 0);
+
+        List<Object> outcomes = race(
+                () -> booking.book(est, owner, registration, UUID.randomUUID()),
+                () -> booking.book(est, owner, collection, UUID.randomUUID()));
+
+        assertThat(outcomes).filteredOn(Receipt.class::isInstance).hasSize(1);
+        assertThat(outcomes).contains("ACTIVE_BOOKING_LIMIT_REACHED");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reservation WHERE status='CONFIRMED'", Integer.class))
+                .isEqualTo(3);
     }
 
     @Test
@@ -836,7 +1008,8 @@ class BookingIT {
         assertProblem(403, () -> queue.priority(est.id(), reception, ticket, PriorityAction.GRANT, grant, grantKey));
         assertProblem(403, () -> queue.priority(est.id(), operator, ticket, PriorityAction.GRANT, grant, grantKey));
         UUID other = UUID.randomUUID();
-        jdbc.update("INSERT INTO establishment (id,code,name,zone,policy) VALUES (?,?,?,?,?)",
+        jdbc.update("INSERT INTO establishment (id,code,name,zone,policy,tenant_slug,lifecycle_state,manual_entitlement_state,first_activated_at) "
+                        + "VALUES (?,?,?,?,?,'priority-scope','ACTIVE','ACTIVE',CURRENT_TIMESTAMP(6))",
                 bytes(other), "priority-scope", "Synthetic scope fixture", "UTC", "FIFO");
         jdbc.update("INSERT INTO est_coordination (est_id) VALUES (?)", bytes(other));
         try {
@@ -909,7 +1082,7 @@ class BookingIT {
         }
         var receptionSession = signIn(reception.getUsername(), password);
         var supervisorSession = signIn(supervisor.getUsername(), password);
-        String route = "/api/v1/staff/tickets/{id}/priority";
+        String route = "/t/citycare-diagnostics/api/v1/staff/tickets/{id}/priority";
         String valid = """
                 {"action":"GRANT","reason":"VERIFIED_ADMINISTRATIVE_PRIORITY"}
                 """;
@@ -1005,15 +1178,15 @@ class BookingIT {
         UUID group = UUID.randomUUID();
         UUID windowId = UUID.randomUUID();
         jdbc.update("""
-                INSERT INTO session_service (id,session_id,service_id,mode,duration_minutes)
-                SELECT ?,?,id,'TIME_WINDOW_BASED',duration_minutes FROM service WHERE est_id=? AND code='COLLECTION'
+                INSERT INTO session_service (id,session_id,service_id,mode,duration_minutes,est_id,arrival_window_minutes)
+                SELECT ?,?,id,'TIME_WINDOW_BASED',duration_minutes,est_id,30 FROM service WHERE est_id=? AND code='COLLECTION'
                 """, bytes(group), bytes(sequence.sessionId()), bytes(est.id()));
         Instant start = session.start();
         jdbc.update("""
-                INSERT INTO booking_inventory (id,session_service_id,slot_start,slot_end,booking_cutoff,claim_deadline,unit_cap)
-                VALUES (?,?,?,?,?,?,1)
+                INSERT INTO booking_inventory (id,session_service_id,slot_start,slot_end,booking_cutoff,claim_deadline,unit_cap,est_id)
+                VALUES (?,?,?,?,?,?,1,?)
                 """, bytes(windowId), bytes(group), java.sql.Timestamp.from(start), java.sql.Timestamp.from(start.plusSeconds(1800)),
-                java.sql.Timestamp.from(start.minusSeconds(600)), java.sql.Timestamp.from(start.plusSeconds(2400)));
+                java.sql.Timestamp.from(start.minusSeconds(600)), java.sql.Timestamp.from(start.plusSeconds(2400)), bytes(est.id()));
         var window = new Selection(sequence.sessionId(), windowId, "COLLECTION", DAY);
         jdbc.update("UPDATE counter SET operational_state='PAUSED' WHERE code='C2'");
         booking.book(est, customer(), window, UUID.randomUUID());
@@ -1187,7 +1360,7 @@ class BookingIT {
         var operatorSession = signIn(operator.getUsername(), password);
         String payload = json.writeValueAsString(admission(selection));
         UUID key = UUID.randomUUID();
-        String verifyRoute = "/api/v1/staff/bookings/{id}/verify-early";
+        String verifyRoute = "/t/citycare-diagnostics/api/v1/staff/bookings/{id}/verify-early";
         mvc.perform(post(verifyRoute, id).session(staffSession).header("Idempotency-Key", key)
                 .contentType("application/json").content(payload)).andExpect(status().isForbidden());
         mvc.perform(post(verifyRoute, id).session(operatorSession).with(csrf()).header("Idempotency-Key", key)
@@ -1195,7 +1368,7 @@ class BookingIT {
         mvc.perform(post(verifyRoute, id).session(staffSession).with(csrf()).header("Idempotency-Key", key)
                 .contentType("application/json").content(payload)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.reservationId").value(id.toString()));
-        mvc.perform(post("/api/v1/staff/counters/{id}/early-call", counter).session(operatorSession).with(csrf())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/counters/{id}/early-call", counter).session(operatorSession).with(csrf())
                 .header("Idempotency-Key", UUID.randomUUID()).contentType("application/json").content("{}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.outcome").value("EARLY_SERVICE_AVAILABLE_CAPACITY"));
     }
@@ -1217,17 +1390,17 @@ class BookingIT {
                 VALUES (?,?,?,?,?,?,?)
                 """, bytes(ARRIVAL_FIXTURE_SESSION), bytes(est.id()), DAY, DEMO_ZONE.getId(), startAt, endAt, supportUntil);
         jdbc.update("""
-                INSERT INTO session_service (id,session_id,service_id,mode,duration_minutes)
-                SELECT ?,?,id,?,duration_minutes FROM service WHERE est_id=? AND code='REGISTRATION'
-                """, bytes(group), bytes(ARRIVAL_FIXTURE_SESSION), mode, bytes(est.id()));
+                INSERT INTO session_service (id,session_id,service_id,mode,duration_minutes,est_id,arrival_window_minutes)
+                SELECT ?,?,id,?,duration_minutes,est_id,? FROM service WHERE est_id=? AND code='REGISTRATION'
+                """, bytes(group), bytes(ARRIVAL_FIXTURE_SESSION), mode, mode.equals("TIME_WINDOW_BASED") ? (int) Duration.between(open, end).toMinutes() : null, bytes(est.id()));
         jdbc.update("""
-                INSERT INTO staffed_interval (id,session_id,counter_id,starts_at,ends_at)
-                SELECT UUID_TO_BIN(UUID()),?,id,?,? FROM counter WHERE est_id=?
+                INSERT INTO staffed_interval (id,session_id,counter_id,starts_at,ends_at,est_id)
+                SELECT UUID_TO_BIN(UUID()),?,id,?,?,est_id FROM counter WHERE est_id=?
                 """, bytes(ARRIVAL_FIXTURE_SESSION), startAt, supportUntil, bytes(est.id()));
         jdbc.update("""
-                INSERT INTO booking_inventory (id,session_service_id,slot_start,slot_end,booking_cutoff,claim_deadline,unit_cap)
-                VALUES (?,?,?,?,?,?,?)
-                """, bytes(inventoryId), bytes(group), startAt, endAt, java.sql.Timestamp.from(open.minusSeconds(600)), supportUntil, 6);
+                INSERT INTO booking_inventory (id,session_service_id,slot_start,slot_end,booking_cutoff,claim_deadline,unit_cap,est_id)
+                VALUES (?,?,?,?,?,?,?,?)
+                """, bytes(inventoryId), bytes(group), startAt, endAt, java.sql.Timestamp.from(open.minusSeconds(600)), supportUntil, 6, bytes(est.id()));
         return new Selection(ARRIVAL_FIXTURE_SESSION, inventoryId, "REGISTRATION", DAY);
     }
 
@@ -1675,12 +1848,12 @@ class BookingIT {
         var bookingReceipt = booking.book(est, owner, selection, UUID.randomUUID()).booking();
         var reception = principal("RECEPTIONIST");
         clock.set(window.deadline());
-        mvc.perform(get("/api/v1/bookings/{id}", bookingReceipt.id()).cookie(new Cookie("QN_CUSTOMER", owner)))
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/bookings/{id}", bookingReceipt.id()).cookie(new Cookie("QN_CUSTOMER", owner)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.lateArrivalWindowOpen").value(true));
         var late = queue.admitLate(est.id(), reception, bookingReceipt.id(), admission(selection), UUID.randomUUID()).ticket();
         assertThat(late.displayNumber()).isEqualTo(bookingReceipt.displayNumber());
         assertThat(used(selection)).isZero();
-        mvc.perform(get("/api/v1/bookings/{id}", bookingReceipt.id()).cookie(new Cookie("QN_CUSTOMER", owner)))
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/bookings/{id}", bookingReceipt.id()).cookie(new Cookie("QN_CUSTOMER", owner)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("EXPIRED"))
                 .andExpect(jsonPath("$.ticketId").value(late.ticketId().toString()))
                 .andExpect(jsonPath("$.ticket.status").value("WAITING"))
@@ -1723,7 +1896,7 @@ class BookingIT {
         clock.set(window.deadline());
         var staffSession = signIn(reception.getUsername(), password);
         var operatorSession = signIn(operator.getUsername(), password);
-        var lateRoute = "/api/v1/staff/bookings/{id}/admit-late";
+        var lateRoute = "/t/citycare-diagnostics/api/v1/staff/bookings/{id}/admit-late";
         String body = json.writeValueAsString(admission(select));
         mvc.perform(post(lateRoute, id).session(staffSession).header("Idempotency-Key", UUID.randomUUID())
                 .contentType("application/json").content(body)).andExpect(status().isForbidden());
@@ -1737,13 +1910,13 @@ class BookingIT {
         var first = queue.callNext(est.id(), operator, counter, UUID.randomUUID());
         assertThat(first.outcome()).isEqualTo("FIFO_ORDER");
         assertThat(first.assignment().ticketId()).isEqualTo(late);
-        var absenceRoute = "/api/v1/staff/tickets/{id}/absence";
+        var absenceRoute = "/t/citycare-diagnostics/api/v1/staff/tickets/{id}/absence";
         mvc.perform(post(absenceRoute, ordinary).session(staffSession).header("Idempotency-Key", UUID.randomUUID())
                 .contentType("application/json").content("{\"verified\":true}")).andExpect(status().isForbidden());
         mvc.perform(post(absenceRoute, ordinary).session(staffSession).header("Idempotency-Key", UUID.randomUUID()).with(csrf())
                 .contentType("application/json").content("{\"verified\":true}")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ABSENT"));
-        mvc.perform(post("/api/v1/staff/tickets/{id}/return", ordinary).session(staffSession)
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/tickets/{id}/return", ordinary).session(staffSession)
                 .header("Idempotency-Key", UUID.randomUUID()).with(csrf())
                 .contentType("application/json").content("{\"verified\":true}")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("WAITING"));
@@ -2093,14 +2266,14 @@ class BookingIT {
             jdbc.update("UPDATE staff_account SET password_hash=? WHERE id=?", passwords.encode(password), bytes(member.id()));
         }
         clock.set(window.deadline());
-        var lookup = "/api/v1/bookings/{id}/replacement-options";
+        var lookup = "/t/citycare-diagnostics/api/v1/bookings/{id}/replacement-options";
         mvc.perform(get(lookup, id).cookie(new Cookie("QN_CUSTOMER", viewOnly)).param("date", DAY.toString()))
                 .andExpect(status().isNotFound());
         mvc.perform(get(lookup, id).cookie(new Cookie("QN_CUSTOMER", owner)).param("date", DAY.toString()))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
                 .andExpect(jsonPath("$.sessions[0].options").isArray());
         String selectionJson = json.writeValueAsString(new BookingApiPayload(destination));
-        String route = "/api/v1/bookings/{id}/replace";
+        String route = "/t/citycare-diagnostics/api/v1/bookings/{id}/replace";
         UUID key = UUID.randomUUID();
         mvc.perform(post(route, id).cookie(new Cookie("QN_CUSTOMER", owner)).header("Idempotency-Key", key)
                 .contentType("application/json").content(selectionJson)).andExpect(status().isForbidden());
@@ -2123,11 +2296,11 @@ class BookingIT {
         UUID ticket = queue.claim(est.id(), reception, replacement, admission(destination), UUID.randomUUID()).ticket().ticketId();
         String repair = json.writeValueAsString(java.util.Map.of("action", "REMEDY", "reservationId", replacement,
                 "expectedTicketId", ticket, "verifiedPresent", true, "reason", "ERRONEOUS_CHECK_IN"));
-        mvc.perform(post("/api/v1/staff/corrections").session(supervisorSession).header("Idempotency-Key", UUID.randomUUID())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/corrections").session(supervisorSession).header("Idempotency-Key", UUID.randomUUID())
                 .contentType("application/json").content(repair)).andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/staff/corrections").session(staffSession).with(csrf()).header("Idempotency-Key", UUID.randomUUID())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/corrections").session(staffSession).with(csrf()).header("Idempotency-Key", UUID.randomUUID())
                 .contentType("application/json").content(repair)).andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/staff/corrections").session(supervisorSession).with(csrf()).header("Idempotency-Key", UUID.randomUUID())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/corrections").session(supervisorSession).with(csrf()).header("Idempotency-Key", UUID.randomUUID())
                 .contentType("application/json").content(repair)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("WAITING"));
     }
@@ -2206,8 +2379,8 @@ class BookingIT {
         assertThat(calls).extracting(CoordinatedCall::counterId).containsExactly(narrow, flexible);
         assertThat(calls).extracting(CoordinatedCall::outcome).containsExactly("RESERVATION_PREFERENCE", "FAIRNESS_PROTECTION");
         assertThat(calls).extracting(call -> call.assignment().ticketId()).containsExactly(preferredReservation, oldest);
-        assertThat(workspace.dashboard(operator, flexible).lastDispatchReason()).isEqualTo("FAIRNESS_PROTECTION");
-        assertProblem(403, () -> workspace.dashboard(reception, flexible));
+        assertThat(workspace.dashboard(est, operator, flexible).lastDispatchReason()).isEqualTo("FAIRNESS_PROTECTION");
+        assertProblem(403, () -> workspace.dashboard(est, reception, flexible));
         assertThat(tally(oldest)).isEqualTo(2);
         assertThat(tally(ageTie)).isEqualTo(2);
         assertThat(tally(incompatible)).isZero();
@@ -2354,10 +2527,10 @@ class BookingIT {
         }
         var supervisorSession = signIn(supervisor.getUsername(), password);
         var receptionSession = signIn(reception.getUsername(), password);
-        String route = "/api/v1/staff/dispatch/coordinated";
+        String route = "/t/citycare-diagnostics/api/v1/staff/dispatch/coordinated";
         String content = json.writeValueAsString(java.util.Map.of("counterIds", List.of(narrow, flexible)));
         UUID key = UUID.randomUUID();
-        mvc.perform(get("/staff/operations").session(supervisorSession))
+        mvc.perform(get("/t/citycare-diagnostics/staff/operations").session(supervisorSession))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("coordinate-form")));
         mvc.perform(post(route).session(supervisorSession).header("Idempotency-Key", key)
                 .contentType("application/json").content(content)).andExpect(status().isForbidden());
@@ -2486,42 +2659,48 @@ class BookingIT {
                 bytes(receptionist.id()), bytes(operator));
         var session = signIn(receptionist.getUsername(), rolePassword);
         String admission = json.writeValueAsString(admission(selected));
-        mvc.perform(post("/api/v1/staff/walk-ins").header("Idempotency-Key", UUID.randomUUID())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/walk-ins").header("Idempotency-Key", UUID.randomUUID())
                 .contentType("application/json").content(admission).with(csrf())).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/v1/staff/walk-ins").session(session).header("Idempotency-Key", UUID.randomUUID())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/walk-ins").session(session).header("Idempotency-Key", UUID.randomUUID())
                 .contentType("application/json").content(admission)).andExpect(status().isForbidden());
-        var response = mvc.perform(post("/api/v1/staff/walk-ins").session(session).with(csrf())
+        var response = mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/walk-ins").session(session).with(csrf())
                 .header("Idempotency-Key", UUID.randomUUID()).contentType("application/json").content(admission))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("WAITING"))
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
                 .andReturn().getResponse();
         String ticket = json.readTree(response.getContentAsString()).get("ticketId").asText();
-        mvc.perform(get("/api/v1/tickets/" + ticket).cookie(new Cookie("QN_CUSTOMER", customer())))
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/tickets/" + ticket).cookie(new Cookie("QN_CUSTOMER", customer())))
                 .andExpect(status().isNotFound());
-        mvc.perform(post("/api/v1/staff/counters/{id}/call-next", counter).session(session).with(csrf())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/counters/{id}/call-next", counter).session(session).with(csrf())
                 .header("Idempotency-Key", UUID.randomUUID()).contentType("application/json")
                 .content("{\"ticketId\":\"" + ticket + "\"}")).andExpect(status().isBadRequest());
-        var called = mvc.perform(post("/api/v1/staff/counters/{id}/call-next", counter).session(session).with(csrf())
+        var called = mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/counters/{id}/call-next", counter).session(session).with(csrf())
                 .header("Idempotency-Key", UUID.randomUUID()).contentType("application/json").content("{}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.outcome").value("FIFO_ORDER"))
                 .andReturn().getResponse();
         String assignment = json.readTree(called.getContentAsString()).get("assignment").get("assignmentId").asText();
-        mvc.perform(post("/api/v1/staff/assignments/{id}/start", assignment).session(session).with(csrf())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/assignments/{id}/start", assignment).session(session).with(csrf())
                 .header("Idempotency-Key", UUID.randomUUID()).contentType("application/json")
                 .content("{\"expectedState\":\"CALLED\"}")).andExpect(status().isForbidden());
     }
 
     @Test
     void customerPagesRenderAndPrivateProjectionKeepsAuthoritySeparate() throws Exception {
-        mvc.perform(get("/book")).andExpect(status().isOk()).andExpect(view().name("book"))
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(view().name("home"));
+        mvc.perform(get("/t/citycare-diagnostics/demo")).andExpect(status().isOk()).andExpect(view().name("demo"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Synthetic demonstration")));
+        mvc.perform(get("/t/citycare-diagnostics/book")).andExpect(status().isOk()).andExpect(view().name("book"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/assets/journey.js")))
                 .andExpect(header().string("Content-Security-Policy",
-                        org.hamcrest.Matchers.containsString("connect-src 'self'")));
-        mvc.perform(get("/access")).andExpect(status().isOk()).andExpect(view().name("access"));
+                        org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.containsString("connect-src 'self'"),
+                                org.hamcrest.Matchers.containsString("img-src 'self' data:"))));
+        mvc.perform(get("/t/citycare-diagnostics/access")).andExpect(status().isOk()).andExpect(view().name("access"));
+        mvc.perform(get("/t/citycare-diagnostics/my-visits")).andExpect(status().isOk()).andExpect(view().name("my-visits"))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
         mvc.perform(get("/assets/journey.js")).andExpect(status().isOk());
-        mvc.perform(get("/api/v1/catalog/calendar")).andExpect(status().isOk())
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/catalog/calendar")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstDate").value(DAY.toString()));
-        var htmlServices = mvc.perform(get("/api/v1/catalog/services")).andExpect(status().isOk()).andReturn();
+        var htmlServices = mvc.perform(get("/t/citycare-diagnostics/api/v1/catalog/services")).andExpect(status().isOk()).andReturn();
         assertThat(htmlServices.getResponse().getContentAsString()).contains("General Registration");
 
         var selected = option("REGISTRATION", 0);
@@ -2529,28 +2708,109 @@ class BookingIT {
         var booked = booking.book(est, owner, selected, UUID.randomUUID());
         UUID id = booked.booking().id();
         String secret = booked.delivery().grants().getFirst().secret();
-        mvc.perform(get("/booking/{id}", id)).andExpect(status().isUnauthorized());
-        mvc.perform(get("/booking/{id}", id).cookie(new Cookie("QN_CUSTOMER", customer())))
+        mvc.perform(get("/t/citycare-diagnostics/booking/{id}", id)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/t/citycare-diagnostics/booking/{id}", id).cookie(new Cookie("QN_CUSTOMER", customer())))
                 .andExpect(status().isNotFound());
         Cookie viewer = new Cookie("QN_CUSTOMER", customer());
         String exchange = json.writeValueAsString(java.util.Map.of("secret", secret, "scope", "VIEW"));
-        mvc.perform(post("/api/v1/customer/credentials/exchange").cookie(viewer).with(csrf())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/customer/credentials/exchange").cookie(viewer).with(csrf())
                 .contentType("application/json").content(exchange)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookingId").value(id.toString()));
-        var page = mvc.perform(get("/booking/{id}", id).cookie(viewer)).andExpect(status().isOk())
+        var page = mvc.perform(get("/t/citycare-diagnostics/booking/{id}", id).cookie(viewer)).andExpect(status().isOk())
                 .andExpect(view().name("tracking"))
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
                 .andReturn().getResponse().getContentAsString();
         assertThat(page).doesNotContain(secret);
         long outcomes = count("SELECT COUNT(*) FROM operation_outcome");
-        mvc.perform(get("/api/v1/bookings/{id}", id).cookie(viewer)).andExpect(status().isOk())
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/bookings/{id}", id).cookie(viewer)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.manage").value(false)).andExpect(jsonPath("$.status").value("CONFIRMED"))
-                .andExpect(jsonPath("$.service").value("General Registration"));
-        mvc.perform(post("/api/v1/bookings/{id}/cancel", id).cookie(viewer).with(csrf())
+                .andExpect(jsonPath("$.service").value("General Registration"))
+                .andExpect(jsonPath("$.mode").value("TIME_WINDOW_BASED"));
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/bookings/{id}/cancel", id).cookie(viewer).with(csrf())
                 .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isNotFound());
         assertThat(count("SELECT COUNT(*) FROM operation_outcome")).isEqualTo(outcomes);
-        mvc.perform(get("/api/v1/bookings/{id}", id).cookie(new Cookie("QN_CUSTOMER", owner)))
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/bookings/{id}", id).cookie(new Cookie("QN_CUSTOMER", owner)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.manage").value(true));
+    }
+
+    @Test
+    void customerCatalogExposesAuthoritativeModeForBothBookingJourneys() throws Exception {
+        var timeSessions = mvc.perform(get("/t/citycare-diagnostics/api/v1/catalog/services/{service}/sessions", "REGISTRATION")
+                .param("date", DAY.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(timeSessions).contains("TIME_WINDOW_BASED");
+        Selection sequence = sequenceFixture();
+        var sequenceSessions = mvc.perform(get("/t/citycare-diagnostics/api/v1/catalog/services/{service}/sessions", sequence.service())
+                .param("date", DAY.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(sequenceSessions).contains(sequence.sessionId().toString(), "SEQUENCE_BASED");
+        var availability = inventory.availability(est, sequence.sessionId(), sequence.service(), sequence.date(), clock.instant());
+        assertThat(availability).hasSize(1);
+        String sequenceOwner = customer();
+        var receipt = booking.book(est, sequenceOwner, sequence, UUID.randomUUID());
+        assertThat(receipt.booking().displayNumber()).isNotNull();
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/bookings/{id}", receipt.booking().id()).cookie(new Cookie("QN_CUSTOMER", sequenceOwner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.mode").value("SEQUENCE_BASED"))
+                .andExpect(jsonPath("$.displayNumber").value(receipt.booking().displayNumber()));
+    }
+
+    @Test
+    void myVisitsListsOnlyExplicitlyBoundResourcesAndReportsAuthoritativeAllowance() throws Exception {
+        Selection selected = option("REGISTRATION",0);
+        String owner = customer();
+        Receipt receipt = booking.book(est, owner, selected, UUID.randomUUID());
+        Cookie ownerCookie = new Cookie("QN_CUSTOMER",owner);
+        Cookie viewerCookie = new Cookie("QN_CUSTOMER",customer());
+        booking.exchange(est,viewerCookie.getValue(),receipt.delivery().grants().getFirst().secret(),Scope.VIEW);
+        Cookie unrelatedCookie = new Cookie("QN_CUSTOMER",customer());
+
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/customer/visits"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/customer/visits").cookie(unrelatedCookie))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control",org.hamcrest.Matchers.containsString("no-store")))
+                .andExpect(jsonPath("$.allowance.active").value(0)).andExpect(jsonPath("$.allowance.maximum").value(3))
+                .andExpect(jsonPath("$.visits").isEmpty());
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/customer/visits").cookie(viewerCookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.allowance.active").value(0))
+                .andExpect(jsonPath("$.visits.length()").value(1))
+                .andExpect(jsonPath("$.visits[0].manage").value(false))
+                .andExpect(jsonPath("$.visits[0].mode").value("TIME_WINDOW_BASED"))
+                .andExpect(jsonPath("$.visits[0].viewCredentialId").doesNotExist())
+                .andExpect(jsonPath("$.visits[0].manageCredentialId").doesNotExist());
+        String ownerVisits = mvc.perform(get("/t/citycare-diagnostics/api/v1/customer/visits").cookie(ownerCookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.allowance.active").value(1))
+                .andExpect(jsonPath("$.allowance.maximum").value(3)).andExpect(jsonPath("$.visits.length()").value(1))
+                .andExpect(jsonPath("$.visits[0].bookingId").value(receipt.booking().id().toString()))
+                .andExpect(jsonPath("$.visits[0].manage").value(true))
+                .andExpect(jsonPath("$.visits[0].viewCredentialId").isNotEmpty())
+                .andExpect(jsonPath("$.visits[0].manageCredentialId").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+
+        var viewGrant = receipt.delivery().grants().getFirst();
+        assertThat(ownerVisits).doesNotContain(viewGrant.secret(),receipt.delivery().grants().get(1).secret());
+        var replacementBody = java.util.Map.of("expectedCredentialId",viewGrant.credentialId(),"scope","VIEW","reason","LOST");
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/customer/credentials/{id}/replace",viewGrant.credentialId()).cookie(ownerCookie)
+                .header("Idempotency-Key",UUID.randomUUID()).contentType("application/json")
+                .content(json.writeValueAsString(replacementBody))).andExpect(status().isForbidden());
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/customer/credentials/{id}/replace",viewGrant.credentialId()).cookie(viewerCookie).with(csrf())
+                .header("Idempotency-Key",UUID.randomUUID()).contentType("application/json")
+                .content(json.writeValueAsString(replacementBody))).andExpect(status().isNotFound());
+        UUID replacementKey = UUID.randomUUID();
+        var replaced = mvc.perform(post("/t/citycare-diagnostics/api/v1/customer/credentials/{id}/replace",viewGrant.credentialId()).cookie(ownerCookie).with(csrf())
+                .header("Idempotency-Key",replacementKey).contentType("application/json")
+                .content(json.writeValueAsString(replacementBody))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.credentialDelivery").value("AVAILABLE"))
+                .andExpect(jsonPath("$.credentialId").isNotEmpty()).andReturn().getResponse();
+        UUID newCredential = UUID.fromString(json.readTree(replaced.getContentAsString()).get("credentialId").asText());
+        assertThat(newCredential).isNotEqualTo(viewGrant.credentialId());
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/customer/visits").cookie(ownerCookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.visits[0].viewCredentialId").value(newCredential.toString()));
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/customer/credentials/{id}/replace",viewGrant.credentialId()).cookie(ownerCookie).with(csrf())
+                .header("Idempotency-Key",UUID.randomUUID()).contentType("application/json")
+                .content(json.writeValueAsString(replacementBody))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CREDENTIAL_VERSION_CONFLICT"));
+        booking.cancel(est,owner,null,receipt.booking().id(),CancellationReason.CUSTOMER_REQUEST,UUID.randomUUID());
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/customer/visits").cookie(ownerCookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.allowance.active").value(0))
+                .andExpect(jsonPath("$.visits[0].reservationStatus").value("CANCELLED"));
     }
 
     @Test
@@ -2564,25 +2824,25 @@ class BookingIT {
         UUID ticketId = walkIn.ticket().ticketId();
 
         for (int i = 0; i < 14; i++) {
-            mvc.perform(get("/booking/{id}", bookingId).cookie(customer)).andExpect(status().isOk());
-            mvc.perform(get("/api/v1/bookings/{id}", bookingId).cookie(customer)).andExpect(status().isOk());
+            mvc.perform(get("/t/citycare-diagnostics/booking/{id}", bookingId).cookie(customer)).andExpect(status().isOk());
+            mvc.perform(get("/t/citycare-diagnostics/api/v1/bookings/{id}", bookingId).cookie(customer)).andExpect(status().isOk());
         }
-        mvc.perform(get("/ticket/{id}", ticketId).cookie(customer)).andExpect(status().isOk());
-        mvc.perform(get("/api/v1/tickets/{id}", ticketId).cookie(customer)).andExpect(status().isOk());
-        mvc.perform(get("/booking/{id}", bookingId).cookie(customer)).andExpect(status().isTooManyRequests())
+        mvc.perform(get("/t/citycare-diagnostics/ticket/{id}", ticketId).cookie(customer)).andExpect(status().isOk());
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/tickets/{id}", ticketId).cookie(customer)).andExpect(status().isOk());
+        mvc.perform(get("/t/citycare-diagnostics/booking/{id}", bookingId).cookie(customer)).andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
-        mvc.perform(get("/ticket/{id}", ticketId).cookie(customer)).andExpect(status().isTooManyRequests());
-        mvc.perform(get("/api/v1/bookings/{id}", bookingId).cookie(customer)).andExpect(status().isTooManyRequests())
+        mvc.perform(get("/t/citycare-diagnostics/ticket/{id}", ticketId).cookie(customer)).andExpect(status().isTooManyRequests());
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/bookings/{id}", bookingId).cookie(customer)).andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("RATE_LIMIT_EXCEEDED"));
-        mvc.perform(get("/api/v1/tickets/{id}", ticketId).cookie(customer)).andExpect(status().isTooManyRequests());
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/tickets/{id}", ticketId).cookie(customer)).andExpect(status().isTooManyRequests());
 
         clock.set(clock.instant().plusSeconds(60));
-        mvc.perform(get("/ticket/{id}", ticketId).cookie(customer)).andExpect(status().isOk());
+        mvc.perform(get("/t/citycare-diagnostics/ticket/{id}", ticketId).cookie(customer)).andExpect(status().isOk());
     }
 
     @Test
     void scopedStaffPagesLookupAndPollingDoNotMutateQueue() throws Exception {
-        mvc.perform(get("/staff/reception")).andExpect(redirectedUrl("/staff/login"));
+        mvc.perform(get("/t/citycare-diagnostics/staff/reception")).andExpect(redirectedUrl("/t/citycare-diagnostics/staff/login"));
         UUID counter = counter("C1");
         UUID other = counter("C2");
         String password = UUID.randomUUID().toString();
@@ -2595,27 +2855,28 @@ class BookingIT {
         var receptionSession = signIn(reception.getUsername(), password);
         var supervisorSession = signIn(supervisor.getUsername(), password);
         var adminSession = signIn(admin.getUsername(), password);
-        mvc.perform(get("/staff/reception").session(receptionSession)).andExpect(status().isOk())
-                .andExpect(view().name("reception"));
-        mvc.perform(get("/staff/reception").session(supervisorSession)).andExpect(status().isForbidden());
-        mvc.perform(get("/staff/counters/{id}", other).session(receptionSession)).andExpect(status().isForbidden());
-        mvc.perform(get("/staff/operations").session(supervisorSession)).andExpect(status().isOk());
-        mvc.perform(get("/staff/operations").session(adminSession)).andExpect(status().isForbidden());
-        mvc.perform(get("/staff/admin").session(adminSession)).andExpect(status().isOk());
+        mvc.perform(get("/t/citycare-diagnostics/staff/reception").session(receptionSession)).andExpect(status().isOk())
+                .andExpect(view().name("reception"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"receipt-card-template\"")));
+        mvc.perform(get("/t/citycare-diagnostics/staff/reception").session(supervisorSession)).andExpect(status().isForbidden());
+        mvc.perform(get("/t/citycare-diagnostics/staff/counters/{id}", other).session(receptionSession)).andExpect(status().isForbidden());
+        mvc.perform(get("/t/citycare-diagnostics/staff/operations").session(supervisorSession)).andExpect(status().isOk());
+        mvc.perform(get("/t/citycare-diagnostics/staff/operations").session(adminSession)).andExpect(status().isForbidden());
+        mvc.perform(get("/t/citycare-diagnostics/staff/admin").session(adminSession)).andExpect(status().isOk());
         var selected = option("REGISTRATION", 0);
         Receipt booked = booking.book(est, customer(), selected, UUID.randomUUID());
-        mvc.perform(get("/api/v1/staff/bookings/lookup").session(receptionSession)
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/staff/bookings/lookup").session(receptionSession)
                 .param("reference", booked.booking().bookingReference())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED")).andExpect(jsonPath("$.delivery").doesNotExist());
-        mvc.perform(get("/api/v1/staff/dashboard").session(receptionSession).param("counter", counter.toString()))
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/staff/dashboard").session(receptionSession).param("counter", counter.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.counters[0].occupancy").value("IDLE"))
                 .andExpect(jsonPath("$.mayServe").value(false));
-        mvc.perform(get("/api/v1/staff/dashboard").session(supervisorSession).param("counter", other.toString()))
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/staff/dashboard").session(supervisorSession).param("counter", other.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.mayCall").value(false));
         assertThat(count("SELECT COUNT(*) FROM ticket")).isZero();
         assertThat(count("SELECT COUNT(*) FROM dispatch_record")).isZero();
         jdbc.update("DELETE FROM staff_counter WHERE staff_id=?", bytes(reception.id()));
-        mvc.perform(get("/api/v1/staff/dashboard").session(receptionSession).param("counter", counter.toString()))
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/staff/dashboard").session(receptionSession).param("counter", counter.toString()))
                 .andExpect(status().isForbidden());
     }
 
@@ -2794,12 +3055,12 @@ class BookingIT {
         }
         assertProblem(409, () -> booking.book(est, customer(), registration, UUID.randomUUID()));
         assertThat(booking.status(est, customer, booked.id(), clock.instant()).claimDeadline()).isEqualTo(booked.claimDeadline());
-        assertThat(workspace.booking(booked.id(), customer).capacityReduced()).isTrue();
+        assertThat(workspace.booking(est, booked.id(), customer).capacityReduced()).isTrue();
         queue.counterMode(est.id(), operator, c1, PAUSED, OPEN, OPERATION_RESTORED, UUID.randomUUID());
         assertThat(inventory.availability(est, selected.sessionId(), selected.service(), selected.date(), clock.instant()))
                 .anyMatch(option -> option.inventoryId().equals(future.inventoryId()));
         booking.book(est, customer(), registration, UUID.randomUUID());
-        assertThat(workspace.booking(booked.id(), customer).capacityReduced()).isFalse();
+        assertThat(workspace.booking(est, booked.id(), customer).capacityReduced()).isFalse();
 
         queue.counterMode(est.id(), supervisor, c1, OPEN, CLOSED, OPERATIONAL_DISRUPTION, UUID.randomUUID());
         clock.set(window.deadline().minusSeconds(1));
@@ -2886,10 +3147,10 @@ class BookingIT {
         var mode = """
                 {"expectedState":"OPEN","state":"PAUSED","reason":"PLANNED_PAUSE"}
                 """;
-        mvc.perform(post("/api/v1/staff/counters/{id}/state", c1).session(operatorSession)
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/counters/{id}/state", c1).session(operatorSession)
                         .header("Idempotency-Key", UUID.randomUUID()).contentType("application/json").content(mode))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/staff/counters/{id}/state", c2).session(operatorSession).with(csrf())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/counters/{id}/state", c2).session(operatorSession).with(csrf())
                         .header("Idempotency-Key", UUID.randomUUID()).contentType("application/json").content(mode))
                 .andExpect(status().isForbidden());
         walkTicket(reception, selected);
@@ -2898,21 +3159,21 @@ class BookingIT {
                 {"reason":"ERRONEOUS_ASSIGNMENT"}
                 """;
         var key = UUID.randomUUID();
-        mvc.perform(post("/api/v1/staff/assignments/{id}/release", call.assignmentId()).session(operatorSession).with(csrf())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/assignments/{id}/release", call.assignmentId()).session(operatorSession).with(csrf())
                         .header("Idempotency-Key", key).contentType("application/json").content(release))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/staff/assignments/{id}/release", UUID.randomUUID()).session(operatorSession).with(csrf())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/assignments/{id}/release", UUID.randomUUID()).session(operatorSession).with(csrf())
                         .header("Idempotency-Key", key).contentType("application/json").content(release))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/staff/assignments/{id}/interrupt", UUID.randomUUID()).session(operatorSession).with(csrf())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/assignments/{id}/interrupt", UUID.randomUUID()).session(operatorSession).with(csrf())
                         .header("Idempotency-Key", UUID.randomUUID()).contentType("application/json")
                         .content("{\"reason\":\"OPERATIONAL_DISRUPTION\"}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/staff/assignments/{id}/release", call.assignmentId()).session(supervisorSession).with(csrf())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/assignments/{id}/release", call.assignmentId()).session(supervisorSession).with(csrf())
                         .header("Idempotency-Key", key).contentType("application/json").content(release))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RELEASED"));
         jdbc.update("DELETE FROM staff_role WHERE staff_id=? AND role='SUPERVISOR'", bytes(supervisor.id()));
-        mvc.perform(post("/api/v1/staff/assignments/{id}/release", call.assignmentId()).session(supervisorSession).with(csrf())
+        mvc.perform(post("/t/citycare-diagnostics/api/v1/staff/assignments/{id}/release", call.assignmentId()).session(supervisorSession).with(csrf())
                         .header("Idempotency-Key", key).contentType("application/json").content(release))
                 .andExpect(status().isUnauthorized());
         assertThat(count("SELECT COUNT(*) FROM business_audit WHERE action='RELEASE'")).isOne();
@@ -3046,7 +3307,7 @@ class BookingIT {
         assertProblem(409, () -> queue.correct(est.id(), supervisor, walk, correction, UUID.randomUUID()));
         var alternative = queue.correct(est.id(), supervisor, claimed.ticketId(), correction, key);
         assertThat(alternative.ticketId()).isNotEqualTo(claimed.ticketId());
-        assertThat(workspace.booking(reservation, owner).ticketId()).isEqualTo(alternative.ticketId());
+        assertThat(workspace.booking(est, reservation, owner).ticketId()).isEqualTo(alternative.ticketId());
         assertThat(used(selected)).isOne();
         assertThat(used(option("COLLECTION", 0))).isZero();
         assertThat(queue.correct(est.id(), supervisor, claimed.ticketId(), correction, key)).isEqualTo(alternative);
@@ -3166,6 +3427,19 @@ class BookingIT {
         var account = staffAdmin.provision(est.id(), admin, username, password, StaffRole.RECEPTIONIST, key);
         assertThat(staffAdmin.provision(est.id(), admin, username, password, StaffRole.RECEPTIONIST, key)).isEqualTo(account);
         assertProblem(409, () -> staffAdmin.provision(est.id(), admin, username, "different-test-password", StaffRole.RECEPTIONIST, key));
+        String originalOutcome = jdbc.queryForObject("SELECT safe_result FROM operation_outcome WHERE est_id=? AND actor_id=? AND operation='ADMIN_PROVISION' AND client_key=?", String.class, bytes(est.id()), bytes(admin.id()), bytes(key));
+        byte[] originalFingerprint = jdbc.queryForObject("SELECT fingerprint FROM operation_outcome WHERE est_id=? AND actor_id=? AND operation='ADMIN_PROVISION' AND client_key=?", byte[].class, bytes(est.id()), bytes(admin.id()), bytes(key));
+        jdbc.update("UPDATE operation_outcome SET safe_result=JSON_SET(safe_result,'$.keyId','unavailable-key') WHERE est_id=? AND actor_id=? AND operation='ADMIN_PROVISION' AND client_key=?", bytes(est.id()), bytes(admin.id()), bytes(key));
+        assertProblem(503, () -> staffAdmin.provision(est.id(), admin, username, password, StaffRole.RECEPTIONIST, key));
+        jdbc.update("UPDATE operation_outcome SET safe_result=JSON_SET(CAST(? AS JSON),'$.format','tenant-provision-hmac-v9') WHERE est_id=? AND actor_id=? AND operation='ADMIN_PROVISION' AND client_key=?", originalOutcome, bytes(est.id()), bytes(admin.id()), bytes(key));
+        assertProblem(503, () -> staffAdmin.provision(est.id(), admin, username, password, StaffRole.RECEPTIONIST, key));
+        jdbc.update("UPDATE operation_outcome SET safe_result=CAST(? AS JSON), fingerprint=? WHERE est_id=? AND actor_id=? AND operation='ADMIN_PROVISION' AND client_key=?", records.serialize(account), records.fingerprint(List.of(username, StaffRole.RECEPTIONIST)), bytes(est.id()), bytes(admin.id()), bytes(key));
+        assertThat(staffAdmin.provision(est.id(), admin, username, password, StaffRole.RECEPTIONIST, key)).isEqualTo(account);
+        jdbc.update("UPDATE operation_outcome SET safe_result=CAST(? AS JSON), fingerprint=? WHERE est_id=? AND actor_id=? AND operation='ADMIN_PROVISION' AND client_key=?", originalOutcome, originalFingerprint, bytes(est.id()), bytes(admin.id()), bytes(key));
+        jdbc.update("UPDATE staff_account SET password_hash=? WHERE id=?", new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode("new-synthetic-password"), bytes(account.staffId()));
+        assertThat(staffAdmin.provision(est.id(), admin, username, password, StaffRole.RECEPTIONIST, key)).isEqualTo(account);
+        assertProblem(409, () -> staffAdmin.provision(est.id(), admin, username, password, StaffRole.COUNTER_OPERATOR, key));
+        assertThat(count("SELECT COUNT(*) FROM business_audit WHERE est_id=? AND action='ADMIN_PROVISION' AND target_id=?", bytes(est.id()), bytes(account.staffId()))).isOne();
         var grant = new StaffAdministration.Change(StaffAdministration.Action.GRANT_ROLE,
                 StaffAdministration.Reason.ROLE_AUTHORIZED, StaffRole.COUNTER_OPERATOR, null);
         assertProblem(409, () -> staffAdmin.change(est.id(), admin, admin.id(), grant, UUID.randomUUID()));
@@ -3177,6 +3451,31 @@ class BookingIT {
                 bytes(account.staffId()), bytes(counter))).isOne();
         assertThat(count("SELECT COUNT(*) FROM business_audit WHERE target_id=? AND action IN ('ADMIN_PROVISION','STAFF_CHANGE')",
                 bytes(account.staffId()))).isEqualTo(3);
+        String concurrentUsername = "concurrent-" + UUID.randomUUID();
+        UUID concurrentKey = UUID.randomUUID();
+        var gate = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Callable<StaffAdministration.Provisioned> attempt = () -> {
+                if (!gate.await(10, java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("start barrier timed out");
+                return staffAdmin.provision(est.id(), admin, concurrentUsername, password, StaffRole.RECEPTIONIST, concurrentKey);
+            };
+            var first = pool.submit(attempt);
+            var second = pool.submit(attempt);
+            gate.countDown();
+            var firstResult = first.get(30, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(second.get(30, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(firstResult);
+            assertThat(count("SELECT COUNT(*) FROM staff_account WHERE est_id=? AND username=?", bytes(est.id()), concurrentUsername)).isOne();
+            assertThat(count("SELECT COUNT(*) FROM business_audit WHERE target_id=? AND action='ADMIN_PROVISION'", bytes(firstResult.staffId()))).isOne();
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(failure);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException failure) {
+            throw new AssertionError(failure);
+        } finally {
+            pool.shutdownNow();
+        }
+
     }
 
     @Test
@@ -3374,7 +3673,7 @@ class BookingIT {
                 bytes(supervisor.id()), bytes(operator.id()));
         var supSession = signIn(supervisor.getUsername(), "test-password");
         var opSession = signIn(operator.getUsername(), "test-password");
-        String route = "/api/v1/staff/incidents";
+        String route = "/t/citycare-diagnostics/api/v1/staff/incidents";
         String body = """
                 {"reason":"MANUAL_ACTIVITY_REPORTED"}
                 """;
@@ -3537,8 +3836,8 @@ class BookingIT {
     }
 
     private org.springframework.mock.web.MockHttpSession signIn(String username, String password) throws Exception {
-        var response = mvc.perform(post("/staff/login").with(csrf()).param("username", username).param("password", password))
-                .andExpect(redirectedUrl("/staff")).andReturn();
+        var response = mvc.perform(post("/t/citycare-diagnostics/staff/login").with(csrf()).param("username", username).param("password", password))
+                .andExpect(redirectedUrl("/t/citycare-diagnostics/staff")).andReturn();
         return (org.springframework.mock.web.MockHttpSession) response.getRequest().getSession(false);
     }
 
@@ -3584,7 +3883,7 @@ class BookingIT {
     }
 
     private StaffPrincipal principal(String role, UUID... counters) {
-        StaffPrincipal account = staff.loadUserByUsername(seedStaff(role));
+        StaffPrincipal account = staff.login(est.id(), seedStaff(role));
         for (UUID counter : counters) {
             jdbc.update("INSERT INTO staff_counter (est_id,staff_id,counter_id) VALUES (?,?,?)",
                     bytes(est.id()), bytes(account.id()), bytes(counter));
@@ -3601,7 +3900,26 @@ class BookingIT {
         String user = "synthetic-" + id;
         jdbc.update("INSERT INTO staff_account (id,est_id,username,password_hash) VALUES (?,?,?,?)",
                 bytes(id), bytes(est.id()), user, passwords.encode(UUID.randomUUID().toString()));
-        jdbc.update("INSERT INTO staff_role (staff_id,role) VALUES (?,?)", bytes(id), role);
+        jdbc.update("INSERT INTO staff_role (est_id,staff_id,role) VALUES (?,?,?)", bytes(est.id()), bytes(id), role);
+        if (role.equals("ADMINISTRATOR")) {
+            UUID platform = UUID.fromString("b38f1b47-88a4-4f8f-9fe5-d766e81b3a16");
+            jdbc.update("""
+                    INSERT INTO platform_admin_account(id,username,password_hash,enabled,created_at)
+                    VALUES (?,'test-only-platform-admin','disabled-test-fixture',FALSE,CURRENT_TIMESTAMP(6))
+                    ON DUPLICATE KEY UPDATE id=id
+                    """, bytes(platform));
+            for (String permission : List.of("STAFF_ACCOUNTS_MANAGE", "STAFF_ROLE_ASSIGN",
+                    "SCHEDULING_POLICY_MANAGE", "COUNTERS_MANAGE", "TENANT_AUDIT_VIEW")) {
+                jdbc.update("""
+                        INSERT INTO tenant_permission_ceiling(est_id,permission_code,changed_by,changed_at)
+                        VALUES (?,?,?,CURRENT_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE est_id=est_id
+                        """, bytes(est.id()),permission,bytes(platform));
+                jdbc.update("""
+                        INSERT INTO tenant_permission_grant(est_id,staff_id,permission_code,granted_by_staff_id,granted_at)
+                        VALUES (?,?,?,?,CURRENT_TIMESTAMP(6))
+                        """, bytes(est.id()),bytes(id),permission,bytes(id));
+            }
+        }
         return user;
     }
 
@@ -3644,6 +3962,14 @@ class BookingIT {
     private static void assertProblem(int status, org.assertj.core.api.ThrowableAssert.ThrowingCallable runnable) {
         assertThatThrownBy(runnable).isInstanceOfSatisfying(BusinessProblem.class,
                 failure -> assertThat(failure.status()).isEqualTo(status));
+    }
+
+    private static void assertProblemCode(int status, String code,
+            org.assertj.core.api.ThrowableAssert.ThrowingCallable runnable) {
+        assertThatThrownBy(runnable).isInstanceOfSatisfying(BusinessProblem.class, failure -> {
+            assertThat(failure.status()).isEqualTo(status);
+            assertThat(failure.code()).isEqualTo(code);
+        });
     }
 
     private static List<Object> race(Callable<?> first, Callable<?> second) throws Exception {

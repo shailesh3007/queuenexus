@@ -56,7 +56,7 @@ class QueueAuthority {
         if (principal == null || !establishment.equals(principal.establishmentId())) {
             throw BusinessProblem.forbidden();
         }
-        return staff.current(principal.id()).filter(principal::hasSameAuthority).orElseThrow(BusinessProblem::forbidden);
+        return staff.current(establishment, principal.id()).filter(principal::hasSameAuthority).orElseThrow(BusinessProblem::forbidden);
     }
 
     private static boolean role(StaffPrincipal principal, String role) {

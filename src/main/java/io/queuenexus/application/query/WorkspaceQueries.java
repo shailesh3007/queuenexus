@@ -28,7 +28,12 @@ public class WorkspaceQueries {
                              boolean capacityReduced) { }
     public record BookingView(BookingService.Status reservation, String service, LocalDate date, Instant start, Instant end,
                               Instant early, boolean manage, UUID ticketId, TicketView ticket, boolean lateArrivalWindowOpen,
-                              boolean mayReplace, boolean capacityReduced) { }
+                              boolean mayReplace, boolean capacityReduced, String mode) { }
+    public record CustomerVisit(UUID bookingId, String service, LocalDate date, Instant start, Instant end, Instant early,
+                                Instant claimDeadline, String reservationStatus, Long displayNumber, String ticketStatus,
+                                String counter, boolean manage, boolean mayReplace, boolean capacityReduced, String mode,
+                                UUID viewCredentialId, UUID manageCredentialId) { }
+    public record CustomerVisits(BookingService.BookingAllowance allowance, List<CustomerVisit> visits) { }
     public record ReceptionBooking(UUID id, UUID sessionId, String serviceCode, String service, LocalDate businessDate,
                                    String status, Instant early, Instant deadline, boolean veryEarly, boolean earlyVerified, boolean mayConvert,
                                    boolean mayAdmitLate) { }
@@ -60,18 +65,18 @@ public class WorkspaceQueries {
         this.clock = clock;
     }
 
-    public BookingView booking(UUID id, String cookie) {
-        var est = inventory.establishment();
+    public BookingView booking(WindowInventory.Establishment tenant, UUID id, String cookie) {
+        var est = tenant;
         Instant now = clock.instant();
         var booking = bookings.status(est, cookie, id, now);
         UUID context = authority.require(est.id(), cookie, now).id();
-        boolean manage = hasManage(context, id, now);
+        boolean manage = hasManage(est.id(), context, id, now);
         UUID ticket = queue.ticketForAuthorizedReservation(est.id(), id);
         TicketView ticketDetails = ticket == null ? null : ticketView(est.id(), ticket);
         boolean mayReplace = manage && booking.status().equals("EXPIRED") && bookings.mayReplace(est, id, now);
         return jdbc.query("""
                 SELECT s.label,o.business_date,i.slot_start,i.slot_end,r.early_at,
-                       COALESCE(o.late_recovery_cutoff_at,o.scheduled_end_at),o.open_at,o.zone,o.id,s.id
+                       COALESCE(o.late_recovery_cutoff_at,o.scheduled_end_at),o.open_at,o.zone,o.id,s.id,ss.mode
                 FROM reservation r JOIN booking_inventory i ON i.id=r.inventory_id
                 JOIN session_service ss ON ss.id=i.session_service_id JOIN service s ON s.id=ss.service_id
                 JOIN operating_session o ON o.id=ss.session_id WHERE r.est_id=? AND r.id=?
@@ -80,13 +85,40 @@ public class WorkspaceQueries {
                 ticket == null && booking.status().equals("EXPIRED") && !now.isBefore(time(rs, 7))
                     && now.isBefore(time(rs, 6)) && now.isBefore(booking.claimDeadline().plus(Recovery.LATE_ADMISSION_LIMIT))
                     && rs.getObject(2, LocalDate.class).equals(now.atZone(java.time.ZoneId.of(rs.getString(8))).toLocalDate()), mayReplace,
-                inventory.capacityReduced(est.id(), fromBytes(rs.getBytes(9)), fromBytes(rs.getBytes(10)))),
+                inventory.capacityReduced(est.id(), fromBytes(rs.getBytes(9)), fromBytes(rs.getBytes(10))), rs.getString(11)),
                 bytes(est.id()), bytes(id)).stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
 
-    private boolean hasManage(UUID context, UUID id, Instant now) {
+    public CustomerVisits customerVisits(WindowInventory.Establishment tenant, String cookie) {
+        var est = tenant;
+        var context = authority.require(est.id(), cookie, clock.instant());
+        var allowance = bookings.allowance(est, cookie, clock.instant());
+        List<UUID> ids = authority.visibleReservations(est.id(), context.id(), clock.instant());
+        List<CustomerVisit> visits = ids.stream().map(id -> customerVisit(tenant, id, cookie, context.id())).toList();
+        return new CustomerVisits(allowance, visits);
+    }
+
+    private CustomerVisit customerVisit(WindowInventory.Establishment tenant, UUID id, String cookie, UUID context) {
+        BookingView view = booking(tenant, id, cookie); // Recheck scoped VIEW authority for each returned resource.
+        UUID viewCredential = null;
+        UUID manageCredential = null;
+        if (view.manage()) {
+            List<CustomerAuthority.BoundCredential> credentials = authority.boundCredentials(tenant.id(), context,id,clock.instant());
+            viewCredential = credentials.stream().filter(value -> value.scope() == Scope.VIEW)
+                    .map(CustomerAuthority.BoundCredential::id).findFirst().orElse(null);
+            manageCredential = credentials.stream().filter(value -> value.scope() == Scope.MANAGE)
+                    .map(CustomerAuthority.BoundCredential::id).findFirst().orElse(null);
+        }
+        return new CustomerVisit(id, view.service(), view.date(), view.start(), view.end(), view.early(),
+                view.reservation().claimDeadline(), view.reservation().status(), view.reservation().displayNumber(),
+                view.ticket() == null ? null : view.ticket().status(), view.ticket() == null ? null : view.ticket().counter(),
+                view.manage(), view.mayReplace(), view.capacityReduced(), view.mode(), viewCredential, manageCredential);
+    }
+
+
+    private boolean hasManage(UUID establishment, UUID context, UUID id, Instant now) {
         try {
-            authority.authorize(context, id, Scope.MANAGE, now);
+            authority.authorize(establishment, context, id, Scope.MANAGE, now);
             return true;
         } catch (BusinessProblem denied) {
             if (denied.status() == 404) return false;
@@ -94,8 +126,8 @@ public class WorkspaceQueries {
         }
     }
 
-    public TicketView ticket(UUID id, String cookie) {
-        UUID est = inventory.establishment().id();
+    public TicketView ticket(WindowInventory.Establishment tenant, UUID id, String cookie) {
+        UUID est = tenant.id();
         queue.status(est, cookie, id);
         return ticketView(est, id);
     }
@@ -115,14 +147,14 @@ public class WorkspaceQueries {
                 .stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
 
-    public WindowInventory.Establishment reception(StaffPrincipal staffMember) {
-        var est = current(staffMember);
+    public WindowInventory.Establishment reception(WindowInventory.Establishment tenant, StaffPrincipal staffMember) {
+        var est = current(tenant, staffMember);
         if (!hasRole(staffMember,"RECEPTIONIST")) throw BusinessProblem.forbidden();
         return est;
     }
 
-    public ReceptionBooking lookup(StaffPrincipal staffMember, UUID reference) {
-        var est = reception(staffMember);
+    public ReceptionBooking lookup(WindowInventory.Establishment tenant, StaffPrincipal staffMember, UUID reference) {
+        var est = reception(tenant, staffMember);
         Instant now = clock.instant();
         return jdbc.query("""
                 SELECT r.id,ss.session_id,s.code,s.label,o.business_date,r.status,r.early_at,r.claim_deadline,
@@ -153,8 +185,8 @@ public class WorkspaceQueries {
                 }, bytes(est.id()), bytes(reference)).stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
 
-    public ReceptionTicket lookupTicket(StaffPrincipal staffMember, LocalDate date, long displayNumber) {
-        var est = reception(staffMember);
+    public ReceptionTicket lookupTicket(WindowInventory.Establishment tenant, StaffPrincipal staffMember, LocalDate date, long displayNumber) {
+        var est = reception(tenant, staffMember);
         return jdbc.query("""
                 SELECT t.id,d.number,IF(t.status='WAITING' AND t.presence='ABSENT','ABSENT',t.status)
                 FROM display_issue d JOIN ticket t ON t.display_issue_id=d.id AND t.est_id=d.est_id
@@ -163,8 +195,8 @@ public class WorkspaceQueries {
                 bytes(est.id()), date, displayNumber).stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
 
-    public Dashboard dashboard(StaffPrincipal staffMember, UUID counterId) {
-        var est = current(staffMember);
+    public Dashboard dashboard(WindowInventory.Establishment tenant, StaffPrincipal staffMember, UUID counterId) {
+        var est = current(tenant, staffMember);
         boolean supervisor = hasRole(staffMember,"SUPERVISOR");
         boolean operator = hasRole(staffMember,"COUNTER_OPERATOR");
         boolean reception = hasRole(staffMember,"RECEPTIONIST");
@@ -204,10 +236,10 @@ public class WorkspaceQueries {
                 supervisor || (granted && operator && !counter.operational().equals("CLOSED")),supervisor);
     }
 
-    private WindowInventory.Establishment current(StaffPrincipal principal) {
-        var est = inventory.establishment();
+    private WindowInventory.Establishment current(WindowInventory.Establishment tenant, StaffPrincipal principal) {
+        var est = tenant;
         if (principal == null || !est.id().equals(principal.establishmentId())
-                || staff.current(principal.id()).filter(principal::hasSameAuthority).isEmpty()) {
+                || staff.current(tenant.id(), principal.id()).filter(principal::hasSameAuthority).isEmpty()) {
             throw BusinessProblem.forbidden();
         }
         return est;

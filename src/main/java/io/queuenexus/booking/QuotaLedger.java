@@ -21,24 +21,24 @@ public class QuotaLedger {
         this.jdbc = jdbc;
     }
 
-    public void lock(UUID inventory) {
-        jdbc.queryForObject("SELECT id FROM booking_inventory WHERE id=? FOR UPDATE", byte[].class, bytes(inventory));
+    public void lock(UUID establishment, UUID inventory) {
+        jdbc.queryForObject("SELECT id FROM booking_inventory WHERE est_id=? AND id=? FOR UPDATE", byte[].class, bytes(establishment), bytes(inventory));
     }
 
-    void consume(UUID inventory, UUID reservation, UUID operation, Instant now) {
-        move(inventory, reservation, operation, true, now);
+    void consume(UUID establishment, UUID inventory, UUID reservation, UUID operation, Instant now) {
+        move(establishment, inventory, reservation, operation, true, now);
     }
 
-    public void release(UUID inventory, UUID reservation, UUID operation, Instant now) {
-        move(inventory, reservation, operation, false, now);
+    public void release(UUID establishment, UUID inventory, UUID reservation, UUID operation, Instant now) {
+        move(establishment, inventory, reservation, operation, false, now);
     }
 
-    private void move(UUID inventoryId, UUID reservationId, UUID operationId, boolean consume, Instant now) {
+    private void move(UUID establishment, UUID inventoryId, UUID reservationId, UUID operationId, boolean consume, Instant now) {
         int writes = consume ? jdbc.update("""
-                UPDATE booking_inventory SET used_units=used_units+1 WHERE id=? AND used_units<unit_cap
-                """, bytes(inventoryId)) : jdbc.update("""
-                UPDATE booking_inventory SET used_units=used_units-1 WHERE id=? AND used_units>0
-                """, bytes(inventoryId));
+                UPDATE booking_inventory SET used_units=used_units+1 WHERE est_id=? AND id=? AND used_units<unit_cap
+                """, bytes(establishment), bytes(inventoryId)) : jdbc.update("""
+                UPDATE booking_inventory SET used_units=used_units-1 WHERE est_id=? AND id=? AND used_units>0
+                """, bytes(establishment), bytes(inventoryId));
         if (writes != 1) {
             if (consume) {
                 throw BusinessProblem.conflict("BOOKING_QUOTA_EXHAUSTED", "This booking window has no remaining quota.");
@@ -46,8 +46,8 @@ public class QuotaLedger {
             throw new IllegalStateException("Missing reserved quota");
         }
         jdbc.update("""
-                INSERT INTO quota_movement (reservation_id,inventory_id,kind,at,operation_id) VALUES (?,?,?,?,?)
-                """, bytes(reservationId), bytes(inventoryId), consume ? "CONSUME" : "RELEASE",
+                INSERT INTO quota_movement (est_id,reservation_id,inventory_id,kind,at,operation_id) VALUES (?,?,?,?,?,?)
+                """, bytes(establishment), bytes(reservationId), bytes(inventoryId), consume ? "CONSUME" : "RELEASE",
                 Timestamp.from(now), bytes(operationId));
     }
 }

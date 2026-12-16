@@ -1,6 +1,54 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('QueueNexus', ~{::main})}">
-<main class="container py-4">
-<h1>QueueNexus</h1><p class="lead">Less Waiting. Fairer Queues. Smarter Service.</p><div class="d-flex flex-wrap gap-2"><a class="btn btn-primary" th:href="@{/book}">Book a visit</a><a class="btn btn-outline-primary" th:href="@{/access}">Access a visit</a><a class="btn btn-outline-secondary" th:href="@{/staff/login}">Staff sign-in</a></div>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('QueueNexus · Fairer, clearer service journeys', ~{::main})}">
+<main id="main-content" class="container py-4 product-home">
+  <section class="hero-card mb-4">
+    <p class="eyebrow">Arrival-aware queue and service orchestration</p>
+    <h1>QueueNexus</h1>
+    <p class="hero-copy">Less Waiting. Fairer Queues. Smarter Service.</p>
+    <p>Help customers plan when to arrive, give teams a clearer view of the work ahead and coordinate service fairly across locations.</p>
+    <div class="d-flex flex-wrap gap-2 mt-4"><a class="btn btn-primary" href="#business-enquiry">Talk with our team</a><a class="btn btn-outline-primary" th:href="@{/demo}">Explore the synthetic demo</a><a class="btn btn-outline-secondary" href="#client-login">Client sign-in</a></div>
+  </section>
+
+  <section class="mb-4" aria-labelledby="value-title"><p class="eyebrow">Designed around real service flow</p><h2 id="value-title">Less waiting starts with a clearer plan</h2>
+    <div class="service-grid">
+      <article class="service-card"><h3>Book remotely</h3><p>Customers can reserve a place before travelling, helping reduce unnecessary time in a physical queue.</p></article>
+      <article class="service-card"><h3>Arrival-aware and fair</h3><p>Teams coordinate arrivals, compatible service counters and queue progress with fairness protections.</p></article>
+      <article class="service-card"><h3>Two booking models</h3><p>Choose arrival windows for planned visits or a sequence-based queue when a service time cannot be estimated.</p></article>
+      <article class="service-card"><h3>Configure for your operation</h3><p>Authorized teams manage services, sessions, capacity, staffing and customer-facing business details.</p></article>
+    </div>
+  </section>
+
+  <section class="qn-panel mb-4" aria-labelledby="industries-title"><h2 id="industries-title">For teams serving people in person</h2><p>QueueNexus is configurable for healthcare and diagnostics, banking, government services, retail, education, hospitality and other appointment or walk-in operations.</p><h3>How it works</h3><ol><li>A business configures its services, sessions, capacity and booking approach.</li><li>Customers choose an available visit or join the appropriate sequence.</li><li>Staff coordinate arrivals and service through tenant-scoped workspaces.</li></ol><p class="mb-0">The demonstration uses fictional data and does not represent a real customer or deployment.</p></section>
+
+  <section class="mb-4" aria-labelledby="featured-title"><p class="eyebrow">With publication permission</p><h2 id="featured-title">Featured businesses</h2>
+    <div th:if="${featuredBusinesses != null and !#lists.isEmpty(featuredBusinesses)}" class="service-grid">
+      <article class="service-card" th:each="business : ${featuredBusinesses}"><p class="eyebrow" th:text="${business.industry}">Industry</p><h3 th:text="${business.name}">Business</h3><p th:text="${business.description}">Approved public description</p><a th:if="${business.website != null}" th:href="${business.website}" rel="noopener noreferrer" target="_blank">Visit business website</a></article>
+    </div>
+    <p th:if="${featuredBusinesses == null or #lists.isEmpty(featuredBusinesses)}" class="qn-panel">No businesses have chosen to publish a featured profile yet. QueueNexus does not publish tenant profiles automatically.</p>
+  </section>
+
+  <section id="business-enquiry" class="qn-panel mb-4" aria-labelledby="enquiry-title">
+    <p class="eyebrow">For prospective clients</p><h2 id="enquiry-title">Let's transform your queues</h2>
+    <p>Tell us about your organization, queue challenges and what you need. We use these details to respond to your business enquiry. Do not include patient information, financial records, identity documents, passwords or customer-level personal data.</p>
+    <p>Prefer email? Contact <a href="mailto:queuenexus30@gmail.com">queuenexus30@gmail.com</a>.</p>
+    <form id="public-enquiry-form" class="row g-3" novalidate>
+      <div class="col-md-6"><label class="form-label" for="enquiry-name">Full name <span>(required)</span></label><input class="form-control" id="enquiry-name" name="fullName" maxlength="120" autocomplete="name" required></div>
+      <div class="col-md-6"><label class="form-label" for="enquiry-business">Business or organization <span>(required)</span></label><input class="form-control" id="enquiry-business" name="businessName" maxlength="160" autocomplete="organization" required></div>
+      <div class="col-md-6"><label class="form-label" for="enquiry-email">Business email <span>(required)</span></label><input class="form-control" id="enquiry-email" name="email" type="email" maxlength="254" autocomplete="email" required></div>
+      <div class="col-md-6"><label class="form-label" for="enquiry-industry">Industry <span>(required)</span></label><select class="form-select" id="enquiry-industry" name="industry" required><option value="">Select an industry</option><option value="healthcare">Healthcare</option><option value="diagnostics">Diagnostics</option><option value="banking">Banking</option><option value="government">Government services</option><option value="retail">Retail</option><option value="education">Education</option><option value="hospitality">Hospitality</option><option value="other">Other</option></select></div>
+      <div class="col-12"><label class="form-label" for="enquiry-description">Business description and queue requirements <span>(required)</span></label><textarea class="form-control" id="enquiry-description" name="description" maxlength="4000" rows="5" required></textarea></div>
+      <div class="col-md-6"><label class="form-label" for="enquiry-phone">Contact number <span>(optional)</span></label><input class="form-control" id="enquiry-phone" name="contactNumber" maxlength="40" autocomplete="tel" inputmode="tel"></div>
+      <div class="col-md-6"><label class="form-label" for="enquiry-location">City and country <span>(optional)</span></label><input class="form-control" id="enquiry-location" name="location" maxlength="120" autocomplete="address-level2"></div>
+      <div class="col-md-6"><label class="form-label" for="enquiry-volume">Approximate daily visitor volume <span>(optional)</span></label><select class="form-select" id="enquiry-volume" name="dailyVisitors"><option value="">Prefer not to say</option><option value="under-100">Under 100</option><option value="100-500">100–500</option><option value="501-2000">501–2,000</option><option value="over-2000">Over 2,000</option><option value="unsure">Not sure</option></select></div>
+      <div class="col-md-6"><label class="form-label" for="enquiry-booking">Booking preference <span>(optional)</span></label><select class="form-select" id="enquiry-booking" name="bookingPreference"><option value="">Choose if known</option><option value="TIME_WINDOW">Time-window booking</option><option value="SEQUENCE_BASED">Sequence-based queue</option><option value="BOTH">Both</option><option value="GUIDANCE">Need guidance</option></select></div>
+      <div class="visually-hidden" aria-hidden="true"><label for="enquiry-website">Leave this field empty</label><input id="enquiry-website" name="website" tabindex="-1" autocomplete="off"></div>
+      <div class="col-12"><div class="form-check"><input class="form-check-input" id="enquiry-consent" name="consent" type="checkbox" required><label class="form-check-label" for="enquiry-consent">I agree that QueueNexus may contact me about this business enquiry. <span>(required)</span></label></div></div>
+      <div class="col-12"><button class="btn btn-primary" id="enquiry-submit" type="submit">Send business enquiry</button><p id="enquiry-feedback" class="qn-message mt-3" role="status" aria-live="polite"></p></div>
+    </form>
+  </section>
+  <section id="client-login" class="qn-panel mb-4" aria-labelledby="client-login-title">
+    <h2 id="client-login-title">Already use QueueNexus?</h2><p>Enter the workspace slug supplied by your organization to continue to its sign-in page. The slug selects a workspace; staff still authenticate with their own credentials.</p>
+    <form id="client-login-form" class="row g-2"><div class="col-md-8"><label for="client-slug" class="form-label">Workspace slug</label><input id="client-slug" name="slug" class="form-control" minlength="3" maxlength="63" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" required aria-describedby="client-slug-help"><div id="client-slug-help" class="form-text">Use the lowercase workspace name provided by your organization.</div></div><div class="col-md-4 align-self-end"><button class="btn btn-outline-primary" type="submit">Continue to sign-in</button></div></form>
+  </section>
 </main>
 </html>

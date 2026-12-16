@@ -132,11 +132,11 @@ public class CredentialDelivery {
             byte[] plain = records.serialize(credentials).getBytes(StandardCharsets.UTF_8);
             byte[] encrypted = crypt(Cipher.ENCRYPT_MODE, allocation.keyId(), allocation.nonce(),
                     aad(establishment, outcome, allocation.keyId(), scope, expiry), plain);
-            jdbc.update("INSERT INTO credential_delivery (outcome_id,key_id,nonce,delivery_scope,ciphertext,expires_at) VALUES (?,?,?,?,?,?)", bytes(outcome.id()),
+            jdbc.update("INSERT INTO credential_delivery (est_id,outcome_id,key_id,nonce,delivery_scope,ciphertext,expires_at) VALUES (?,?,?,?,?,?,?)", bytes(establishment), bytes(outcome.id()),
                     allocation.keyId(), allocation.nonce(), scope, encrypted, Timestamp.from(expiry));
             for (Grant grant : credentials.grants()) {
-                jdbc.update("INSERT INTO credential_delivery_grant (outcome_id,credential_id) VALUES (?,?)",
-                        bytes(outcome.id()), bytes(grant.credentialId()));
+                jdbc.update("INSERT INTO credential_delivery_grant (est_id,outcome_id,credential_id) VALUES (?,?,?)",
+                        bytes(establishment), bytes(outcome.id()), bytes(grant.credentialId()));
             }
         } catch (GeneralSecurityException failure) {
             throw BusinessProblem.unavailable();
@@ -146,9 +146,9 @@ public class CredentialDelivery {
     public Optional<Credentials> recover(UUID establishment, CommandRecords.Outcome outcome, Instant now) {
         Optional<Envelope> envelope = jdbc.query("""
                 SELECT key_id,nonce,delivery_scope,ciphertext,expires_at FROM credential_delivery
-                WHERE outcome_id=? AND expires_at>?
+                WHERE est_id=? AND outcome_id=? AND expires_at>?
                 """, (rs,row) -> new Envelope(rs.getString(1), rs.getBytes(2), rs.getString(3), rs.getBytes(4),
-                rs.getTimestamp(5).toInstant()), bytes(outcome.id()), Timestamp.from(now)).stream().findFirst();
+                rs.getTimestamp(5).toInstant()), bytes(establishment), bytes(outcome.id()), Timestamp.from(now)).stream().findFirst();
         if (envelope.isEmpty() || !keyring.containsKey(envelope.get().keyId())) {
             return Optional.empty();
         }

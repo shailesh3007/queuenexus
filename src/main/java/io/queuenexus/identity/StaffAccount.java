@@ -1,7 +1,6 @@
 package io.queuenexus.identity;
 
 import jakarta.persistence.*;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -31,25 +30,18 @@ class StaffAccount {
     @Column(nullable = false)
     private long authVersion;
 
-    @ElementCollection
-    @CollectionTable(name = "staff_role", joinColumns = @JoinColumn(name = "staff_id"))
-    @Enumerated(EnumType.STRING)
-    @Column(name = "role", nullable = false, length = 48)
-    private Set<StaffRole> roles = new HashSet<>();
-
     protected StaffAccount() {
     }
 
-    StaffAccount(UUID establishmentId, String username, String passwordHash, StaffRole initialRole) {
+    StaffAccount(UUID establishmentId, String username, String passwordHash) {
         this.id = UUID.randomUUID();
         this.establishmentId = establishmentId;
         this.username = username;
         this.passwordHash = passwordHash;
         this.enabled = true;
-        this.roles.add(initialRole);
     }
 
-    StaffPrincipal principal() {
+    StaffPrincipal principal(Set<StaffRole> roles) {
         return new StaffPrincipal(id, establishmentId, username, passwordHash, enabled, authVersion, roles);
     }
 

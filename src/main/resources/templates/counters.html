@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Counters · QueueNexus', ~{::main})}">
-<main class="container py-4" data-page="counters">
+<main id="main-content" class="container py-4" data-page="counters">
   <h1>Counters</h1>
   <p>Configured dispatch policy <strong id="policy" th:text="${dashboard.policy}"></strong></p>
   <section class="qn-panel" aria-label="Authorized counters">
@@ -17,6 +17,35 @@
     <p id="freshness" role="status"></p>
     <button type="button" class="btn btn-outline-secondary" id="refresh">Refresh counters</button>
     <p th:replace="~{journey-parts :: feedback}"></p>
+  </section>
+  <section class="qn-panel mt-4" th:if="${coordinated}" aria-labelledby="credential-recovery-title">
+    <h2 class="h4" id="credential-recovery-title">Supervisor-assisted credential replacement</h2>
+    <p>Replacement requires the customer’s current private credential for this exact visit. Supervisor attestation or a booking reference alone is not proof. If no valid private credential remains, digital recovery is denied; existing service obligations remain unchanged.</p>
+    <p class="text-warning-emphasis">The presented credential for the selected scope will be revoked. VIEW access cannot be upgraded to MANAGE.</p>
+    <form id="staff-credential-recovery" method="post" autocomplete="off">
+      <label class="form-label" for="recovery-target-kind">Visit type</label>
+      <select class="form-select" id="recovery-target-kind" required><option value="RESERVATION">Booking visit</option><option value="TICKET">Walk-in ticket</option></select>
+      <label class="form-label mt-2" for="recovery-visit-id">Exact visit ID</label>
+      <input class="form-control" id="recovery-visit-id" maxlength="36" required autocomplete="off">
+      <label class="form-label mt-2" for="recovery-credential-id">Credential ID</label>
+      <input class="form-control" id="recovery-credential-id" maxlength="36" required autocomplete="off">
+      <label class="form-label mt-2" for="recovery-private-credential">Existing private credential</label>
+      <input class="form-control" id="recovery-private-credential" type="password" minlength="43" maxlength="43" pattern="[A-Za-z0-9_-]{43}" required autocomplete="off" spellcheck="false">
+      <label class="form-label mt-2" for="recovery-scope">Scope being replaced</label>
+      <select class="form-select" id="recovery-scope" required><option value="">Select the scope the customer presented</option><option value="VIEW">VIEW</option><option value="MANAGE">MANAGE</option></select>
+      <label class="form-label mt-2" for="recovery-reason">Reason</label>
+      <select class="form-select" id="recovery-reason" required><option value="">Select a reason</option><option value="LOST">Other credential lost</option><option value="COMPROMISED">Credential may be compromised</option></select>
+      <div class="form-check mt-3"><input class="form-check-input" type="checkbox" id="recovery-customer-requested" required><label class="form-check-label" for="recovery-customer-requested">The customer requested replacement of this credential.</label></div>
+      <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="recovery-confirmed" required><label class="form-check-label" for="recovery-confirmed">I reviewed the verified scope and revocation warning and confirm this replacement.</label></div>
+      <button class="btn btn-primary mt-3" id="recovery-submit">Replace credential</button>
+    </form>
+    <p id="recovery-feedback" role="status" aria-live="polite"></p>
+    <div id="recovery-delivery" class="mt-3" hidden>
+      <p>New private access details are available only in this response. Save them securely; they will not be stored here.</p>
+      <button type="button" class="btn btn-outline-primary" id="recovery-reveal">Reveal new credential</button>
+      <button type="button" class="btn btn-outline-secondary" id="recovery-clear" hidden>Hide and clear</button>
+      <p id="recovery-secret" class="font-monospace mt-2" hidden></p>
+    </div>
   </section>
   <section class="qn-panel mt-4" th:if="${coordinated}" aria-labelledby="remedy-title">
     <h2 class="h4" id="remedy-title">Correct an unassigned check-in</h2>

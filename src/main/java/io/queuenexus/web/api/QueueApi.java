@@ -1,5 +1,7 @@
 package io.queuenexus.web.api;
 
+import io.queuenexus.tenant.TenantContext;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import static io.queuenexus.web.api.BookingApi.CONTEXT;
 import static io.queuenexus.web.api.BookingApi.OPERATION_KEY;
 import static io.queuenexus.web.api.BookingApi.operationKey;
@@ -114,96 +116,111 @@ class QueueApi {
     }
 
     @PostMapping("/staff/bookings/{id}/check-in")
-    ResponseEntity<TicketResponse> claim(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<TicketResponse> claim(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid AdmissionRequest request) {
-        return privateResponse(201, response(queue.claim(establishment(), caller, id, request.admission(), operationKey(key))));
+        return privateResponse(201, response(queue.claim(tenant.id(), caller, id, request.admission(), operationKey(key))));
     }
 
     @PostMapping("/staff/bookings/{id}/verify-early")
-    ResponseEntity<EarlyVerification> verifyEarly(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<EarlyVerification> verifyEarly(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid AdmissionRequest request) {
-        return privateResponse(200, queue.verifyEarly(establishment(), caller, id, request.admission(), operationKey(key)));
+        return privateResponse(200, queue.verifyEarly(tenant.id(), caller, id, request.admission(), operationKey(key)));
     }
 
     @PostMapping("/staff/bookings/{id}/convert-early")
-    ResponseEntity<TicketResponse> convertEarly(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<TicketResponse> convertEarly(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid ConversionRequest request) {
-        return privateResponse(201, response(queue.convertEarly(establishment(), caller, id, request.admission(),
+        return privateResponse(201, response(queue.convertEarly(tenant.id(), caller, id, request.admission(),
                 request.consent(), operationKey(key))));
     }
 
     @PostMapping("/staff/bookings/{id}/admit-late")
-    ResponseEntity<TicketResponse> admitLate(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<TicketResponse> admitLate(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid AdmissionRequest request) {
-        return privateResponse(201, response(queue.admitLate(establishment(), caller, id, request.admission(), operationKey(key))));
+        return privateResponse(201, response(queue.admitLate(tenant.id(), caller, id, request.admission(), operationKey(key))));
     }
 
     @GetMapping("/staff/tickets/lookup")
-    ResponseEntity<WorkspaceQueries.ReceptionTicket> lookupTicket(@AuthenticationPrincipal StaffPrincipal caller,
+    ResponseEntity<WorkspaceQueries.ReceptionTicket> lookupTicket(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller,
             @RequestParam LocalDate date, @RequestParam long displayNumber) {
-        return privateResponse(200, views.lookupTicket(caller, date, displayNumber));
+        return privateResponse(200, views.lookupTicket(tenant.establishment(), caller, date, displayNumber));
     }
 
     @PostMapping("/staff/tickets/{id}/return")
-    ResponseEntity<TicketStatus> returnTicket(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<TicketStatus> returnTicket(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody VerifiedPresence request) {
-        return privateResponse(200, queue.returnTicket(establishment(), caller, id, request.verified(), operationKey(key)));
+        return privateResponse(200, queue.returnTicket(tenant.id(), caller, id, request.verified(), operationKey(key)));
     }
 
     @PostMapping("/staff/tickets/{id}/absence")
-    ResponseEntity<TicketStatus> markAbsent(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<TicketStatus> markAbsent(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody VerifiedPresence request) {
-        return privateResponse(200, queue.markAbsent(establishment(), caller, id, request.verified(), operationKey(key)));
+        return privateResponse(200, queue.markAbsent(tenant.id(), caller, id, request.verified(), operationKey(key)));
     }
 
     @PostMapping("/staff/tickets/{id}/withdraw")
-    ResponseEntity<TicketStatus> withdraw(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<TicketStatus> withdraw(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody Withdrawal request) {
-        return privateResponse(200, queue.withdraw(establishment(), caller, id, request.consent(), operationKey(key)));
+        return privateResponse(200, queue.withdraw(tenant.id(), caller, id, request.consent(), operationKey(key)));
     }
 
     @PostMapping("/staff/corrections")
-    ResponseEntity<TicketStatus> remedyClaim(@AuthenticationPrincipal StaffPrincipal caller,
+    ResponseEntity<TicketStatus> remedyClaim(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid RemedyRequest request) {
-        return privateResponse(200, queue.remedyClaim(establishment(), caller, request.reservationId(),
+        return privateResponse(200, queue.remedyClaim(tenant.id(), caller, request.reservationId(),
                 request.expectedTicketId(), request.verifiedPresent(), request.reason(), operationKey(key)));
     }
 
     @PostMapping("/staff/corrections/{id}")
-    ResponseEntity<TicketStatus> correct(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<TicketStatus> correct(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid VerifiedCorrection request) {
-        return privateResponse(200, queue.correct(establishment(), caller, id, new Correction(request.reason(),
+        return privateResponse(200, queue.correct(tenant.id(), caller, id, new Correction(request.reason(),
                 request.verified(), request.assignmentId(), request.destinationSessionId(), request.destinationService()),
                 operationKey(key)));
     }
 
     @GetMapping("/staff/sessions")
-    ResponseEntity<List<SessionStatus>> sessions(@AuthenticationPrincipal StaffPrincipal caller, @RequestParam LocalDate date) {
-        return privateResponse(200, queue.sessions(establishment(), caller, date));
+    ResponseEntity<List<SessionStatus>> sessions(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @RequestParam LocalDate date) {
+        return privateResponse(200, queue.sessions(tenant.id(), caller, date));
     }
 
     @PostMapping("/staff/sessions/{id}/finalize")
-    ResponseEntity<SessionStatus> finalizeSession(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<SessionStatus> finalizeSession(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid Finalization request) {
-        return privateResponse(200, queue.finalizeSession(establishment(), caller, id, request.reason(), operationKey(key)));
+        return privateResponse(200, queue.finalizeSession(tenant.id(), caller, id, request.reason(), operationKey(key)));
     }
 
     @GetMapping("/staff/sessions/{id}/unserved-candidates")
-    ResponseEntity<List<TicketStatus>> unservedCandidates(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id) {
-        return privateResponse(200, queue.unservedCandidates(establishment(), caller, id));
+    ResponseEntity<List<TicketStatus>> unservedCandidates(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id) {
+        return privateResponse(200, queue.unservedCandidates(tenant.id(), caller, id));
     }
 
     @PostMapping("/staff/sessions/{id}/resolve-unserved")
-    ResponseEntity<SessionStatus> resolveUnserved(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<SessionStatus> resolveUnserved(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid Unserved request) {
-        return privateResponse(200, queue.resolveUnserved(establishment(), caller, id, request.ticketId(),
+        return privateResponse(200, queue.resolveUnserved(tenant.id(), caller, id, request.ticketId(),
                 request.reason(), operationKey(key)));
     }
 
     @PostMapping("/staff/walk-ins")
-    ResponseEntity<?> walk(@AuthenticationPrincipal StaffPrincipal caller, @RequestHeader(OPERATION_KEY) UUID key,
+    ResponseEntity<?> walk(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @RequestHeader(OPERATION_KEY) UUID key,
             @RequestBody @Valid AdmissionRequest request, @RequestParam(defaultValue = "false") boolean printable) {
-        var receipt = queue.walk(establishment(), caller, request.admission(), operationKey(key));
+        var receipt = queue.walk(tenant.id(), caller, request.admission(), operationKey(key));
         return printable ? paper(receipt) : privateResponse(201, response(receipt));
     }
 
@@ -211,77 +228,87 @@ class QueueApi {
                          boolean capacityReduced) { }
 
     @GetMapping("/tickets/{id}")
-    ResponseEntity<PrivateTicket> status(@PathVariable UUID id, @CookieValue(name = CONTEXT, required = false) String cookie) {
-        throttle.checkCustomerStatus(cookie);
-        var view = views.ticket(id, cookie);
+    ResponseEntity<PrivateTicket> status(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @PathVariable UUID id, @CookieValue(name = CONTEXT, required = false) String cookie) {
+        throttle.checkCustomerStatus(tenant.id(), cookie);
+        var view = views.ticket(tenant.establishment(), id, cookie);
         return privateResponse(200, new PrivateTicket(id, view.displayNumber(), view.status(), view.service(),
                 view.date(), view.counter(), view.capacityReduced()));
     }
 
     @PostMapping("/staff/tickets/{id}/priority")
-    ResponseEntity<TicketStatus> priority(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<TicketStatus> priority(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid PriorityRequest request) {
-        return privateResponse(200, queue.priority(establishment(), caller, id, request.action(),
+        return privateResponse(200, queue.priority(tenant.id(), caller, id, request.action(),
                 request.reason(), operationKey(key)));
     }
 
     @PostMapping("/staff/counters/{id}/call-next")
-    ResponseEntity<CallResult> call(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<CallResult> call(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody(required = false) EmptyCall empty) {
-        return privateResponse(200, queue.callNext(establishment(), caller, id, operationKey(key)));
+        return privateResponse(200, queue.callNext(tenant.id(), caller, id, operationKey(key)));
     }
 
     @PostMapping("/staff/counters/{id}/early-call")
-    ResponseEntity<CallResult> earlyCall(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<CallResult> earlyCall(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody(required = false) EmptyCall empty) {
-        return privateResponse(200, queue.earlyCall(establishment(), caller, id, operationKey(key)));
+        return privateResponse(200, queue.earlyCall(tenant.id(), caller, id, operationKey(key)));
     }
 
     @PostMapping("/staff/counters/{id}/state")
-    ResponseEntity<CounterStatus> counterMode(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<CounterStatus> counterMode(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid CounterChange request) {
-        return privateResponse(200, queue.counterMode(establishment(), caller, id, request.expectedState(),
+        return privateResponse(200, queue.counterMode(tenant.id(), caller, id, request.expectedState(),
                 request.state(), request.reason(), operationKey(key)));
     }
 
     @PostMapping("/staff/assignments/{id}/interrupt")
-    ResponseEntity<AssignmentStatus> interrupt(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<AssignmentStatus> interrupt(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid Disruption request) {
-        return privateResponse(200, queue.interrupt(establishment(), caller, id, request.reason(), operationKey(key)));
+        return privateResponse(200, queue.interrupt(tenant.id(), caller, id, request.reason(), operationKey(key)));
     }
 
     @PostMapping("/staff/assignments/{id}/release")
-    ResponseEntity<AssignmentStatus> release(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<AssignmentStatus> release(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid Disruption request) {
-        return privateResponse(200, queue.release(establishment(), caller, id, request.reason(), operationKey(key)));
+        return privateResponse(200, queue.release(tenant.id(), caller, id, request.reason(), operationKey(key)));
     }
 
     @PostMapping("/staff/assignments/{id}/resolve")
-    ResponseEntity<AssignmentStatus> resolve(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<AssignmentStatus> resolve(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid InterruptionResolution request) {
-        return privateResponse(200, queue.resolve(establishment(), caller, id, request.resolution(),
+        return privateResponse(200, queue.resolve(tenant.id(), caller, id, request.resolution(),
                 request.reason(), request.verified(), request.actualCompletion(), operationKey(key)));
     }
 
     @PostMapping("/staff/dispatch/coordinated")
-    ResponseEntity<List<CoordinatedCall>> coordinate(@AuthenticationPrincipal StaffPrincipal caller,
+    ResponseEntity<List<CoordinatedCall>> coordinate(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid CoordinateRequest request) {
-        return privateResponse(200, queue.coordinate(establishment(), caller, request.counterIds(), operationKey(key)));
+        return privateResponse(200, queue.coordinate(tenant.id(), caller, request.counterIds(), operationKey(key)));
     }
 
     @PostMapping("/staff/assignments/{id}/start")
-    ResponseEntity<AssignmentStatus> start(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<AssignmentStatus> start(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid Transition request) {
-        return privateResponse(200, queue.start(establishment(), caller, id, request.expectedState(), operationKey(key)));
+        return privateResponse(200, queue.start(tenant.id(), caller, id, request.expectedState(), operationKey(key)));
     }
 
     @PostMapping("/staff/assignments/{id}/complete")
-    ResponseEntity<AssignmentStatus> complete(@AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
+    ResponseEntity<AssignmentStatus> complete(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @PathVariable UUID id,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid Transition request) {
-        return privateResponse(200, queue.complete(establishment(), caller, id, request.expectedState(), operationKey(key)));
+        return privateResponse(200, queue.complete(tenant.id(), caller, id, request.expectedState(), operationKey(key)));
     }
 
-    private UUID establishment() { return inventory.establishment().id(); }
 
     private static TicketResponse response(TicketReceipt receipt) {
         var ticket = receipt.ticket();

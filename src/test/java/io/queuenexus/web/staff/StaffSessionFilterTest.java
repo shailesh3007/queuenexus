@@ -34,17 +34,20 @@ class StaffSessionFilterTest {
         SecurityContextHolder.getContext().setAuthentication(authentication);
         try {
             var request = new MockHttpServletRequest("POST", "/api/v1/staff/walk-ins");
+            request.setAttribute(io.queuenexus.tenant.TenantContext.ATTRIBUTE,
+                    new io.queuenexus.tenant.TenantContext(principal.establishmentId(), "synthetic",
+                            ZoneOffset.UTC, io.queuenexus.tenant.TenantContext.State.ACTIVE, true));
             var response = new MockHttpServletResponse();
             var chain = new MockFilterChain();
             var session = request.getSession();
             session.setAttribute(StaffSessionFilter.AUTHENTICATED_AT, now);
-            when(directory.current(principal.id())).thenThrow(new CannotCreateTransactionException("Synthetic outage"));
+            when(directory.current(principal.establishmentId(), principal.id())).thenThrow(new CannotCreateTransactionException("Synthetic outage"));
             when(problems.isApi(request)).thenReturn(true);
 
             new StaffSessionFilter(directory, Clock.fixed(now, ZoneOffset.UTC), problems)
                     .doFilter(request, response, chain);
 
-            verify(problems).write(response, HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE",
+            verify(problems).write(request, response, HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE",
                     "Staff access could not be verified.");
             assertThat(chain.getRequest()).isNull();
             assertThat(request.getSession(false)).isSameAs(session);

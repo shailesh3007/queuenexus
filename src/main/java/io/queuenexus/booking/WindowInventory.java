@@ -61,23 +61,20 @@ public class WindowInventory {
             """;
 
     private final JdbcTemplate jdbc;
-    private final String establishmentCode;
     private final int horizon;
 
     public WindowInventory(JdbcTemplate jdbc,
-            @Value("${QUEUENEXUS_ESTABLISHMENT_CODE:demo}") String establishmentCode,
             @Value("${queuenexus.booking.horizon-days:7}") int horizon) {
         if (horizon < 1 || horizon > 365) {
             throw new IllegalArgumentException("Booking horizon must be between one and 365 days");
         }
         this.jdbc = jdbc;
-        this.establishmentCode = establishmentCode;
         this.horizon = horizon;
     }
 
-    public Establishment establishment() {
-        return jdbc.query("SELECT id,zone FROM establishment WHERE code=?", (rs,row) ->
-                new Establishment(fromBytes(rs.getBytes(1)), ZoneId.of(rs.getString(2))), establishmentCode)
+    public Establishment establishment(UUID id) {
+        return jdbc.query("SELECT zone FROM establishment WHERE id=?", (rs,row) ->
+                new Establishment(id, ZoneId.of(rs.getString(1))), bytes(id))
                 .stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
 

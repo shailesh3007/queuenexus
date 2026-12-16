@@ -53,6 +53,7 @@ services:
       QUEUENEXUS_DB_URL: jdbc:mysql://mysql:3306/queuenexus?connectionTimeZone=UTC
       QUEUENEXUS_DB_USER: ${QUEUENEXUS_DB_USER:?Set QUEUENEXUS_DB_USER}
       QUEUENEXUS_LOG_RETENTION_DAYS: 14
+      QUEUENEXUS_ENQUIRY_ENABLED: ${QUEUENEXUS_ENQUIRY_ENABLED:-false}
     secrets:
       - source: app_db_password
         target: QUEUENEXUS_DB_PASSWORD

@@ -4,7 +4,8 @@ Proposed Thymeleaf, Bootstrap 5 and vanilla JavaScript screens for FR-009/010/01
 
 | Page | Actor and operations | Interaction |
 | --- | --- | --- |
-| `/book` | Public/context, catalog, availability, BOOK | Choose service/session and option, show cutoff and status. Availability is advisory. Preserve operation key on lost response and refresh availability after quota conflict. |
+| `/book` | Public/context, catalog, availability, BOOK | Choose service/session; follow the authoritative session mode. TIME_WINDOW_BASED requires an available arrival window; SEQUENCE_BASED uses its server-provided full-session inventory without a time-window choice. Show actual cutoff/token information and status. Availability is advisory. Preserve operation key on lost response and refresh availability after quota conflict. |
+| `/my-visits` | Existing anonymous context; each listed visit requires its exchanged/bound VIEW or MANAGE grant | Read the authorized context projection and shared active booking allowance; view a visit, or use an existing management grant for cancellation and credential replacement. No arbitrary context ID or cookie-only status authority. |
 | `/booking/{id}` | Scoped view/manage, private status, CANCEL, REPLACE, DECLINE | Show approved arrival terms and missed status. Scope management buttons independently of view. Render controlled replacement choices, opt out and revalidate on confirmation. |
 | `/access`, `/ticket/{id}` | Anonymous context and valid scoped credentials | Secure POST credential exchange. One-time display panel offers permitted recovery instructions. Show own token, status and disruption without exposing another customer. |
 | `/staff/login` | Staff login/logout | Credentials POST with CSRF, rotate session, generic login failure and no browser password echoes. |

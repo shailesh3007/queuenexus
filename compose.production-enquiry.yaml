@@ -1,0 +1,17 @@
+# Optional overlay: use only when protected SMTP account files are provisioned.
+# Base production Compose keeps enquiry delivery disabled.
+services:
+  app:
+    environment:
+      QUEUENEXUS_ENQUIRY_ENABLED: "true"
+    secrets:
+      - source: smtp_username
+        target: spring.mail.username
+      - source: smtp_password
+        target: spring.mail.password
+
+secrets:
+  smtp_username:
+    file: ${QUEUENEXUS_SMTP_USERNAME_FILE:?Set protected SMTP username file}
+  smtp_password:
+    file: ${QUEUENEXUS_SMTP_PASSWORD_FILE:?Set protected SMTP password file}

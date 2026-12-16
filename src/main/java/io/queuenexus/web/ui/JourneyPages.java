@@ -1,5 +1,7 @@
 package io.queuenexus.web.ui;
 
+import io.queuenexus.tenant.TenantContext;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import io.queuenexus.application.query.WorkspaceQueries;
 import io.queuenexus.identity.StaffPrincipal;
 import io.queuenexus.shared.BusinessProblem;
@@ -15,6 +17,8 @@ import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import jakarta.servlet.http.HttpServletRequest;
 
 @Controller
 class JourneyPages {
@@ -26,66 +30,77 @@ class JourneyPages {
         this.throttle = throttle;
     }
 
+    @ModelAttribute("tenant")
+    TenantContext tenantModel(HttpServletRequest request) {
+        return (TenantContext) request.getAttribute(TenantContext.ATTRIBUTE);
+    }
+
     @GetMapping("/book")
-    String book(HttpServletResponse response) {
+    String book(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant, HttpServletResponse response) {
         privatePage(response);
         return "book";
     }
 
     @GetMapping("/access")
-    String access(HttpServletResponse response) {
+    String access(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant, HttpServletResponse response) {
         privatePage(response);
         return "access";
     }
 
+    @GetMapping("/my-visits")
+    String myVisits(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant, HttpServletResponse response) {
+        privatePage(response);
+        return "my-visits";
+    }
+
     @GetMapping("/booking/{id}")
-    String booking(@PathVariable UUID id, @CookieValue(name="QN_CUSTOMER", required=false) String cookie,
+    String booking(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant, @PathVariable UUID id, @CookieValue(name="QN_CUSTOMER", required=false) String cookie,
                    Model model, HttpServletResponse response) {
         privatePage(response);
-        throttle.checkCustomerStatus(cookie);
-        views.booking(id,cookie);
+        throttle.checkCustomerStatus(tenant.id(), cookie);
+        views.booking(tenant.establishment(), id,cookie);
         model.addAttribute("resource", id);
         model.addAttribute("kind", "bookings");
         return "tracking";
     }
 
     @GetMapping("/ticket/{id}")
-    String ticket(@PathVariable UUID id, @CookieValue(name="QN_CUSTOMER", required=false) String cookie,
+    String ticket(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant, @PathVariable UUID id, @CookieValue(name="QN_CUSTOMER", required=false) String cookie,
                   Model model, HttpServletResponse response) {
         privatePage(response);
-        throttle.checkCustomerStatus(cookie);
-        views.ticket(id,cookie);
+        throttle.checkCustomerStatus(tenant.id(), cookie);
+        views.ticket(tenant.establishment(), id,cookie);
         model.addAttribute("resource", id);
         model.addAttribute("kind", "tickets");
         return "tracking";
     }
 
     @GetMapping("/staff/reception")
-    String reception(@AuthenticationPrincipal StaffPrincipal member, Model model, HttpServletResponse response) {
+    String reception(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant, @AuthenticationPrincipal StaffPrincipal member, Model model, HttpServletResponse response) {
         privatePage(response);
-        views.reception(member);
-        model.addAttribute("dashboard", views.dashboard(member,null));
+        views.reception(tenant.establishment(), member);
+        model.addAttribute("dashboard", views.dashboard(tenant.establishment(), member,null));
         return "reception";
     }
 
     @GetMapping("/staff/counters")
-    String counters(@AuthenticationPrincipal StaffPrincipal member, Model model, HttpServletResponse response) {
+    String counters(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant, @AuthenticationPrincipal StaffPrincipal member, Model model, HttpServletResponse response) {
         privatePage(response);
-        model.addAttribute("dashboard", views.dashboard(member,null));
+        model.addAttribute("dashboard", views.dashboard(tenant.establishment(), member,null));
         return "counters";
     }
 
     @GetMapping("/staff/operations")
-    String operations(@AuthenticationPrincipal StaffPrincipal member, Model model, HttpServletResponse response) {
+    String operations(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant, @AuthenticationPrincipal StaffPrincipal member, Model model, HttpServletResponse response) {
         model.addAttribute("coordinated", true);
-        return counters(member, model, response);
+        return counters(tenant, member, model, response);
     }
 
     @GetMapping("/staff/counters/{id}")
-    String counter(@AuthenticationPrincipal StaffPrincipal member, @PathVariable UUID id,
+    String counter(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant, @AuthenticationPrincipal StaffPrincipal member, @PathVariable UUID id,
                    Model model, HttpServletResponse response) {
         privatePage(response);
-        model.addAttribute("counter", views.dashboard(member,id).counters().getFirst());
+        model.addAttribute("counter", views.dashboard(tenant.establishment(), member,id).counters().getFirst());
         return "counter";
     }
 
