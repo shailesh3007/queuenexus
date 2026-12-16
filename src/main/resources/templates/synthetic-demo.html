@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Synthetic demonstration · QueueNexus', ~{::main})}">
+<main id="main-content" class="container py-4">
+  <section class="hero-card mb-4"><p class="eyebrow">Illustrative flow · no live business data</p><h1>See how a visit can flow</h1><p class="hero-copy">QueueNexus adapts to the way a service team works.</p><p>This static demonstration is fictional. It is not connected to a tenant, live booking inventory or customer records.</p><a class="btn btn-light" th:href="@{/#business-enquiry}">Ask about a business demonstration</a></section>
+  <section class="service-grid" aria-label="Illustrative booking models"><article class="service-card"><p class="eyebrow">Time-window booking</p><h2>Plan an arrival</h2><p>A customer chooses an available window from the business's published inventory. The window guides arrival; it is distinct from the expected service duration.</p></article><article class="service-card"><p class="eyebrow">Sequence-based queue</p><h2>Join a service sequence</h2><p>A customer selects an available operating session and receives a queue token. Sequence order does not promise a guaranteed service time.</p></article></section>
+  <section class="qn-panel mt-4"><h2>Operationally configured</h2><p>Authorized business teams define services, schedules, compatible counters and capacity. Staff coordinate arrivals and service through tenant-scoped workspaces.</p><p class="mb-0"><a th:href="@{/}">Return to QueueNexus</a></p></section>
+</main>
+</html>

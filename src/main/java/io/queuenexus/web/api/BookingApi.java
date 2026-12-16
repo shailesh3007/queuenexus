@@ -1,5 +1,7 @@
 package io.queuenexus.web.api;
 
+import io.queuenexus.tenant.TenantContext;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import static io.queuenexus.web.api.BookingThrottle.Limit.*;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
@@ -104,22 +106,25 @@ class BookingApi {
     }
 
     @GetMapping("/catalog/services")
-    ResponseEntity<List<WindowInventory.CatalogService>> services(CsrfToken csrf) {
+    ResponseEntity<List<WindowInventory.CatalogService>> services(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            CsrfToken csrf) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header(csrf.getHeaderName(), csrf.getToken())
-                .body(inventory.services(inventory.establishment()));
+                .body(inventory.services(tenant.establishment()));
     }
 
     @GetMapping("/catalog/services/{service}/sessions")
-    List<WindowInventory.Session> sessions(@PathVariable String service, @RequestParam LocalDate date) {
-        return inventory.sessions(inventory.establishment(), service, date, clock.instant());
+    List<WindowInventory.Session> sessions(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @PathVariable String service, @RequestParam LocalDate date) {
+        return inventory.sessions(tenant.establishment(), service, date, clock.instant());
     }
 
     @PostMapping("/customer/context")
-    ResponseEntity<Map<String, String>> context(@CookieValue(name = CONTEXT, required = false) String cookie,
+    ResponseEntity<Map<String, String>> context(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @CookieValue(name = CONTEXT, required = false) String cookie,
             HttpServletRequest request, CsrfToken csrf) {
-        throttle.check(CONTEXT_IP, request.getRemoteAddr());
+        throttle.checkIp(CONTEXT_IP, tenant.id(), request.getRemoteAddr());
         Instant now = clock.instant();
-        var context = authority.establish(inventory.establishment().id(), cookie, now);
+        var context = authority.establish(tenant.establishment().id(), cookie, now);
         var responseCookie = ResponseCookie.from(CONTEXT, context.cookie()).httpOnly(true).secure(secureCookie)
                 .sameSite("Lax").path(request.getContextPath() + "/")
                 .maxAge(Duration.between(now, context.expiresAt())).build();
@@ -131,30 +136,33 @@ class BookingApi {
     }
 
     @GetMapping("/catalog/sessions/{id}/availability")
-    ResponseEntity<List<WindowInventory.Option>> options(@PathVariable UUID id, @RequestParam String serviceCode,
+    ResponseEntity<List<WindowInventory.Option>> options(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @PathVariable UUID id, @RequestParam String serviceCode,
             @RequestParam LocalDate date, @CookieValue(name = CONTEXT, required = false) String cookie) {
-        var establishment = inventory.establishment();
+        var establishment = tenant.establishment();
         Instant now = clock.instant();
         authority.require(establishment.id(), cookie, now);
         return privateResponse(200, inventory.availability(establishment, id, serviceCode, date, now));
     }
 
     @PostMapping("/bookings")
-    ResponseEntity<DeliveryResponse> book(@CookieValue(name = CONTEXT, required = false) String cookie,
+    ResponseEntity<DeliveryResponse> book(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @CookieValue(name = CONTEXT, required = false) String cookie,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid Book request, HttpServletRequest http) {
-        Establishment est = inventory.establishment();
-        throttle.check(BOOKING_IP, http.getRemoteAddr());
+        Establishment est = tenant.establishment();
+        throttle.checkIp(BOOKING_IP, tenant.id(), http.getRemoteAddr());
         customerLimit(est, cookie, MUTATION);
         return delivered(booking.book(est, cookie, request.selection(), operationKey(key)));
     }
 
     @PostMapping("/staff/bookings")
-    ResponseEntity<?> assisted(@AuthenticationPrincipal StaffPrincipal principal,
+    ResponseEntity<?> assisted(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal principal,
             @RequestHeader(OPERATION_KEY) UUID key, @RequestBody @Valid Assisted request, HttpServletRequest http,
             @RequestParam(defaultValue = "false") boolean printable) {
-        throttle.check(BOOKING_IP, http.getRemoteAddr());
+        throttle.checkIp(BOOKING_IP, tenant.id(), http.getRemoteAddr());
         throttle.check(MUTATION, requireStaff(principal));
-        Receipt receipt = booking.assist(inventory.establishment(), principal,
+        Receipt receipt = booking.assist(tenant.establishment(), principal,
                 new AssistedSelection(request.booking().selection(), request.recipientReference(), request.verifiedPresent()),
                 operationKey(key));
         return printable ? privatePaper(receipt) : delivered(receipt);
@@ -164,31 +172,42 @@ class BookingApi {
     record LinkedBookingStatus(@JsonUnwrapped BookingService.Status booking, UUID ticketId,
                                String service, LocalDate date, Instant start, Instant end, Instant early,
                                boolean manage, WorkspaceQueries.TicketView ticket, boolean lateArrivalWindowOpen,
-                               boolean mayReplace, boolean capacityReduced) { }
+                               boolean mayReplace, boolean capacityReduced, String mode) { }
 
     @GetMapping("/bookings/{id}")
-    ResponseEntity<LinkedBookingStatus> status(@PathVariable UUID id,
+    ResponseEntity<LinkedBookingStatus> status(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @PathVariable UUID id,
             @CookieValue(name = CONTEXT, required = false) String cookie) {
-        throttle.checkCustomerStatus(cookie);
-        var view = views.booking(id, cookie);
+        throttle.checkCustomerStatus(tenant.id(), cookie);
+        var view = views.booking(tenant.establishment(), id, cookie);
         return privateResponse(200, new LinkedBookingStatus(view.reservation(), view.ticketId(), view.service(),
                 view.date(), view.start(), view.end(), view.early(), view.manage(), view.ticket(), view.lateArrivalWindowOpen(),
-                view.mayReplace(), view.capacityReduced()));
+                view.mayReplace(), view.capacityReduced(), view.mode()));
+    }
+
+    @GetMapping("/customer/visits")
+    ResponseEntity<WorkspaceQueries.CustomerVisits> myVisits(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+
+            @CookieValue(name = CONTEXT, required = false) String cookie) {
+        throttle.checkCustomerStatus(tenant.id(), cookie);
+        return privateResponse(200, views.customerVisits(tenant.establishment(), cookie));
     }
 
     @GetMapping("/bookings/{id}/replacement-options")
-    ResponseEntity<BookingService.ReplacementOptions> replacementOptions(@PathVariable UUID id,
+    ResponseEntity<BookingService.ReplacementOptions> replacementOptions(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @PathVariable UUID id,
             @RequestParam LocalDate date, @CookieValue(name = CONTEXT, required = false) String cookie) {
-        throttle.checkCustomerStatus(cookie);
-        return privateResponse(200, booking.replacementOptions(inventory.establishment(), cookie, id, date));
+        throttle.checkCustomerStatus(tenant.id(), cookie);
+        return privateResponse(200, booking.replacementOptions(tenant.establishment(), cookie, id, date));
     }
 
     @PostMapping("/bookings/{id}/replace")
-    ResponseEntity<DeliveryResponse> replaceBooking(@PathVariable UUID id,
+    ResponseEntity<DeliveryResponse> replaceBooking(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @PathVariable UUID id,
             @CookieValue(name = CONTEXT, required = false) String cookie, @RequestHeader(OPERATION_KEY) UUID key,
             @RequestBody @Valid Book request, HttpServletRequest http) {
-        Establishment est = inventory.establishment();
-        throttle.check(BOOKING_IP, http.getRemoteAddr());
+        Establishment est = tenant.establishment();
+        throttle.checkIp(BOOKING_IP, tenant.id(), http.getRemoteAddr());
         customerLimit(est, cookie, MUTATION);
         return delivered(booking.replaceBooking(est, cookie, id, request.selection(), operationKey(key)));
     }
@@ -196,48 +215,53 @@ class BookingApi {
     record Decline() implements StrictRequest { }
 
     @PostMapping("/bookings/{id}/decline")
-    ResponseEntity<BookingService.Status> decline(@PathVariable UUID id,
+    ResponseEntity<BookingService.Status> decline(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @PathVariable UUID id,
             @CookieValue(name = CONTEXT, required = false) String cookie, @RequestHeader(OPERATION_KEY) UUID key,
             @RequestBody(required = false) Decline request) {
-        Establishment est = inventory.establishment();
+        Establishment est = tenant.establishment();
         customerLimit(est, cookie, MUTATION);
         return privateResponse(200, booking.declineRecovery(est, cookie, id, operationKey(key)));
     }
 
     @PostMapping("/bookings/{id}/cancel")
-    ResponseEntity<BookingService.Status> cancel(@PathVariable UUID id,
+    ResponseEntity<BookingService.Status> cancel(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @PathVariable UUID id,
             @CookieValue(name = CONTEXT, required = false) String cookie, @RequestHeader(OPERATION_KEY) UUID key,
             @RequestBody(required = false) @Valid Cancel request) {
-        Establishment est = inventory.establishment();
+        Establishment est = tenant.establishment();
         customerLimit(est, cookie, MUTATION);
         return privateResponse(200, booking.cancel(est, cookie, null, id, reason(request), operationKey(key)).booking());
     }
 
     @PostMapping("/staff/bookings/{id}/cancel")
-    ResponseEntity<BookingService.Status> staffCancel(@PathVariable UUID id,
+    ResponseEntity<BookingService.Status> staffCancel(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @PathVariable UUID id,
             @AuthenticationPrincipal StaffPrincipal principal, @RequestHeader(OPERATION_KEY) UUID key,
             @RequestBody @Valid Cancel request) {
         throttle.check(MUTATION, requireStaff(principal));
         if (request.reason() == null) {
             throw new BusinessProblem(400, "VALIDATION_FAILED", "A cancellation reason is required.");
         }
-        return privateResponse(200, booking.cancel(inventory.establishment(), null, principal, id,
+        return privateResponse(200, booking.cancel(tenant.establishment(), null, principal, id,
                 reason(request), operationKey(key)).booking());
     }
 
     @PostMapping("/customer/credentials/exchange")
-    ResponseEntity<CustomerAuthority.Access> exchange(@CookieValue(name = CONTEXT, required = false) String cookie,
+    ResponseEntity<CustomerAuthority.Access> exchange(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @CookieValue(name = CONTEXT, required = false) String cookie,
             @RequestBody @Valid Exchange request, HttpServletRequest http) {
-        Establishment est = inventory.establishment();
-        throttle.check(EXCHANGE_IP, http.getRemoteAddr());
+        Establishment est = tenant.establishment();
+        throttle.checkIp(EXCHANGE_IP, tenant.id(), http.getRemoteAddr());
         customerLimit(est, cookie, RECOVERY);
         return privateResponse(200, booking.exchange(est, cookie, request.secret(), request.scope()));
     }
 
     @PostMapping("/customer/credentials/{id}/replace")
-    ResponseEntity<DeliveryResponse> replace(@PathVariable UUID id, @RequestHeader(OPERATION_KEY) UUID key,
+    ResponseEntity<DeliveryResponse> replace(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @PathVariable UUID id, @RequestHeader(OPERATION_KEY) UUID key,
             @CookieValue(name = CONTEXT, required = false) String cookie, @RequestBody @Valid Replace request) {
-        Establishment est = inventory.establishment();
+        Establishment est = tenant.establishment();
         customerLimit(est, cookie, RECOVERY);
         return delivered(booking.replace(est, cookie, id, request.expectedCredentialId(), request.scope(),
                 request.reason(), operationKey(key)));

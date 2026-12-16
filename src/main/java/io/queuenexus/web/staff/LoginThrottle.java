@@ -1,6 +1,7 @@
 package io.queuenexus.web.staff;
 
 import io.queuenexus.web.api.ApiProblems;
+import io.queuenexus.tenant.TenantContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,8 +43,9 @@ final class LoginThrottle extends OncePerRequestFilter {
             response.sendRedirect(request.getContextPath() + "/staff/login?error");
             return;
         }
-        if (!tryLogin(request.getRemoteAddr(), username.strip().toLowerCase(Locale.ROOT))) {
-            problems.write(response, HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMIT_EXCEEDED",
+        if (!(request.getAttribute(TenantContext.ATTRIBUTE) instanceof TenantContext tenant)
+                || !tryLogin(request.getRemoteAddr(), tenant.id() + ":" + username.strip().toLowerCase(Locale.ROOT))) {
+            problems.write(request, response, HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMIT_EXCEEDED",
                     "Too many sign-in attempts. Try again later.");
             return;
         }

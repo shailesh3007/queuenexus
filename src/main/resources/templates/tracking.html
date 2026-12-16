@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Private visit status · QueueNexus', ~{::main})}">
-<main class="container py-4" data-page="tracking" th:data-resource="${resource}" th:data-kind="${kind}">
-  <h1>Private visit status</h1>
+<main id="main-content" class="container py-4" data-page="tracking" th:data-resource="${resource}" th:data-kind="${kind}">
+  <p class="eyebrow">Private visit</p><h1>Your visit status</h1>
   <section class="qn-panel" aria-label="Visit details">
     <dl class="qn-details" id="visit-details"></dl>
     <p id="visit-message"></p>
+    <ol id="visit-timeline" class="visit-timeline" aria-label="Visit progress"></ol>
     <p id="disruption-warning" hidden>Counter disruption may delay service. Check with reception for assistance.</p>
     <p id="freshness" role="status">Loading visit status…</p>
     <button type="button" class="btn btn-outline-secondary" id="refresh">Refresh status</button>
@@ -25,4 +26,5 @@
     <a th:href="@{/access}" id="restore-access" hidden>Use a private access credential</a>
   </section>
   <section th:replace="~{journey-parts :: receipt}"></section>
+  <th:block th:replace="~{journey-parts :: receiptCard}"></th:block>
 </main></html>

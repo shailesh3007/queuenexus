@@ -1,20 +1,19 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Book a visit · QueueNexus', ~{::main})}">
-<main class="container py-4" data-page="book">
-  <h1>Book a visit</h1>
-  <p>Choose a service and available window. Capacity is checked when you confirm.</p>
-  <section class="qn-panel" aria-labelledby="booking-title">
-    <h2 id="booking-title" class="h4">Choose your arrival window</h2>
+<main id="main-content" class="container py-4" data-page="book">
+  <p class="eyebrow">Customer booking</p><h1>Book a visit</h1>
+  <p class="lead">Choose a service and operating session. Depending on that session, select an arrival window or book a sequence token. We recheck the rules when you confirm.</p>
+  <p class="small text-secondary">You can keep up to three active unclaimed bookings in this browser context, with one per service and business date. A session uses either an arrival window or a sequence token, as configured. Manage current bookings from <a th:href="@{/my-visits}">My Visits</a>.</p>
+  <p id="current-outcome" class="outcome-banner" role="status" aria-live="polite"></p>
+  <nav class="progress-steps" aria-label="Booking progress"><span aria-current="step" data-progress="1">1 <span>Service</span></span><span data-progress="2">2 <span>Session</span></span><span data-progress="3">3 <span>Review</span></span></nav>
+  <section class="qn-panel" aria-label="Booking details">
     <form id="selection" method="post">
-      <div th:replace="~{journey-parts :: selection}"></div>
-      <p id="window-note" class="mt-3" aria-live="polite"></p>
-      <div class="d-flex flex-wrap gap-2">
-        <button class="btn btn-primary" id="book-submit" disabled>Confirm booking</button>
-        <button class="btn btn-outline-secondary" type="button" id="availability-refresh">Refresh availability</button>
-      </div>
+      <div th:replace="~{journey-parts :: customerSelection}"></div>
+      <p th:replace="~{journey-parts :: feedback}"></p>
+      <button type="button" class="btn btn-link px-0" id="availability-refresh">Refresh availability</button>
     </form>
-    <p th:replace="~{journey-parts :: feedback}"></p>
   </section>
   <section th:replace="~{journey-parts :: receipt}"></section>
+  <th:block th:replace="~{journey-parts :: receiptCard}"></th:block>
   <noscript>JavaScript is required to review availability and confirm a booking.</noscript>
 </main></html>

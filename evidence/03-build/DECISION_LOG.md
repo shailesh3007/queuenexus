@@ -272,6 +272,12 @@ The prompt raised supervisor-only assisted booking and conditioned the expected 
 - Oracle Container Registry's supported Community Server 8.4.13.1 image has patched `certifi` versions and no detected `gosu`, so its exact scan has zero Critical rows. It also has 88 High rows with reported fixes, principally older Oracle Linux 9.8 packages and Python libraries. SD-04 requires compatible supported remediation or individual owner approval; it does not automatically accept these findings. Oracle warns that altered images lose its support. Do not silently derive a custom updated database image or accept the High rows.
 - The owner must select a path: wait for a patched official 8.4 image, authorize investigation of a derived image with explicit support trade-offs, or authorize package-specific applicability review and individual High exceptions. No path is approved here. The previous Dockerfile/Compose references remain in place. SD-03 Java/Nginx image work and all candidate verification are deferred until database image selection is resolved; Prompt 33D is not started.
 
+## Prompt 34 · Owner direction for private product acceptance
+
+- The owner approved a persistent private local deployment before manual product acceptance. Public deployment is not approved; free or temporary external hosting will be evaluated separately during release preparation. Full manual acceptance follows local deployment.
+- SD-06 through SD-10 remain effective; keep Java 21, Spring Boot 4.0.10, MySQL 8.4.13, Nginx and existing image pins frozen. SD-04 and its zero-unresolved-Critical public deployment gate remain effective. No security exception is granted.
+- The accepted Prompt 33D artifact and existing production Compose architecture are reused without source, application, dependency, image, migration or business-rule change. Local use is synthetic and loopback-only; this is not a public release or a security-gate disposition.
+
 ## Official Prompt 33C-A · Revised owner direction and pending dispositions
 
 - **SD-06:** retain the existing digest-pinned MySQL 8.4.13 image for assessment. **SD-07:** do not pursue custom or derived MySQL images. These supersede Prompt 33C's proposed candidate replacement/derived-image paths, but do not retroactively change its observed scans or accept the old image for release.
@@ -285,3 +291,232 @@ The prompt raised supervisor-only assisted booking and conditioned the expected 
 - Current pinned Trivy still reports `CVE-2026-144304` (`certifi` in MySQL Shell) and `CVE-2025-68121` (Go stdlib in `gosu`) as two MySQL Critical rows. The 33C-A non-applicability proposals remain unapproved. Current data also adds 26 fixable MySQL OpenSSL High rows and 17 app OS Medium rows. SD-04 requires individual disposition; neither local tests nor the freeze grant an exception.
 - A single-instance restart caused approximately ten seconds of HTTP 502 before readiness recovered. The runbook now calls for a maintenance window and post-restart health verification. The local isolated restore preserved logical bytes/V13 and decrypted a retained delivery; it is not target-host recovery or availability proof.
 - **Local engineering gate passed; public deployment gate remains blocked.** Remote CI, target-host prerequisites, security dispositions, first-administrator/operations decisions, demo/submission and final owner acceptance remain open. No Git integration occurred. [Record](../../docs/design/INTEGRATED_VERIFICATION_33D.md)
+
+## Prompt 34C · Booking limit and diagnostic response
+
+- The owner supplied a 409 `INVALID_STATE_TRANSITION` response with active-limit detail and authorized focused verification/fixes. D-02/D-06/P-03/P-05 booking, quota, idempotency, claim and maximum-three active-unclaimed semantics remain unchanged.
+- The persistent database aggregate was two active reservations across one anonymous context, one each for Collection and Registration on 2026-12-15. Without the browser cookie, the captured request cannot be tied to that inspected context or exact state at request time; no root cause is claimed for that request.
+- Confirmed contract defect: ordinary duplicate service/date and active-cap rejection shared one error code/detail. Ordinary bookings now return distinct stable `DUPLICATE_SERVICE_DATE` and `ACTIVE_BOOKING_LIMIT_REACHED`; replacement same-chain conflicts retain their prior code. Customer messages map the codes to safe actions. API responses now log sanitized matching correlation/status/code/method/route, without body, credentials, details, or a stack for expected rejection.
+- Build a separate local app candidate only. The owner acceptance deployment remains on Prompt 33D until explicit owner approval to switch; the documented app-only procedure preserves MySQL data, secrets and TLS material. No vulnerability exception is granted and the SD-04 public release gate is unchanged.
+
+## Prompt 34C.1 · Owner authorization to activate verified app candidate
+
+The owner authorized switching only the app service to the verified Prompt 34C local image. The update retained the existing MySQL 8.4.13 image/container/volume and data, Nginx image/container/TLS configuration, secrets and local loopback boundary. This authorization is specific to private local manual acceptance and does not grant an SD-04 vulnerability exception or authorize public release. The prior app image remains the documented rollback target.
+
+## Prompt 34D · Customer Experience V2
+
+Owner-authorized scope preserved the technology freeze and business rules. My Visits derives identity from the existing anonymous cookie and requires explicitly bound VIEW/MANAGE resource grants; possession of context alone gives no visit authority. The allowance uses the same count query as booking enforcement. Credential replacement retains current MANAGE scope, expected credential ID, reason, CSRF, idempotency and revocation. The approved `/staff/credentials/recovery` design endpoint remains absent from application source and is an unresolved P0 gap; no substitute recovery mechanism was invented. Only CSP `img-src` gained `data:` after identifying embedded images in local Bootstrap CSS. Public security status is unchanged.
+
+## Prompt 34D.1 · Private Customer Experience V2 activation
+
+Applied only the explicitly authorized application image override. MySQL/Nginx identities and existing volume/secrets/TLS were retained. The database's anonymized pre/post counts for contexts, reservations, credential scopes, staff accounts, audit events, operation outcomes, delivery records and Flyway V1–V13 matched byte-for-byte. No new migration or business-rule decision was made. The Prompt 34D image remains local rollback-independent and the Prompt 34C app image remains the rollback target. Public deployment remains blocked under SD-04. A previous isolated no-context My Visits smoke recorded 404 while this persistent deployment returned 401 `AUTHENTICATION_REQUIRED`; both denied access, the API contract documents current source behavior, and no authenticated visit access is claimed.
+
+## Prompt 34D.A.1 · Product positioning and configuration boundary
+
+The owner-approved industry-independent product identity is reflected in the generic QueueNexus landing page; diagnostic-centre services remain synthetic demonstration data. Deployment remains single-establishment under the approved architecture: no SaaS or multi-tenant capability is implied. Booking mode derives from authoritative session configuration; customers cannot override it. Sequence booking uses the server-provided session inventory option and displays only actual server-issued token/session data. Scheduling policies remain separate from booking mode. Existing limits, duplicate rules, quota, cutoffs, idempotency and recovery semantics are unchanged.
+
+The configuration audit found no supported product workflow to provision a second synthetic establishment and the existing seed creates only time-window sessions. These are documented capability gaps for later administration work; no persistent DB mutation or new schema was introduced. Browser checks remain pending due unavailable browser host. Staff-assisted credential recovery P0 and SD-04 public-release security blockers remain open; this checkpoint grants no exception.
+
+## Prompt 34D.A.4 · Approved SaaS architecture amendment
+
+Recorded owner approvals SA-D01–SA-D10 with their canonical meanings. SA-D04 (separate platform authority) is distinct from historical SD-04 (zero unresolved Critical release policy); SA-D06 (manual activation) and SA-D09 (technology freeze) do not rename historical SD-06–SD-10. SAAS-01–20 remain requirements, not decision IDs. Reuse establishment as the one-client tenant, shared app/MySQL, same-origin `/t/{slug}`, separate platform realm, layered isolation, manual entitlement, unchanged V1–V13 and preserved scheduling rules are approved as architecture direction. Exact V14+ SQL, bootstrap/MFA/recovery, slug policy, suspension effects, permission ceiling, config effective dates, support access, credential recovery proof, enquiry privacy/contact, promotion consent and delivery dates remain open. No implementation or migration authorization is inferred. The complete stated scope exceeds confirmed 38.4h and realistic 72h estimate exceeds conditional 57.6h; scope/date reassessment is required. No security exception or public release approval is made.
+
+## Prompt 34D.A.5 · SA-D11–SA-D20 and remaining approval gates
+
+Recorded owner decisions SA-D11–SA-D20 as approved direction. MFA deferral is limited to local competition MVP; internet exposure still requires separate platform-auth review. Migration direction is approved but exact DDL/backfill is not. Recommends slug regex/deny-list, tenant state matrix and separate platform/session realms for implementation review. Lifecycle preserves all existing customer obligations during suspension. No platform impersonation.
+
+Proposed supervised credential recovery requires a current anonymous context already bound to the visit plus same-tenant enabled supervisor attestation under an owner-approved human verification procedure; no raw credential retrieval, no PII/document/OTP. Existing MANAGE+context uses existing self-service route; all credentials and context lost fails closed. The context+supervisor proof is NOT approved yet.
+
+The owner confirmed 52.8 productive hours through Dec 23. At a realistic 72-hour reduced competition estimate, capacity gap is 19.2h before contingency or 24h with 4.8h reserved. The date/scope must be revisited; do not weaken isolation, P0 recovery or verification. No application or SQL migration executed.
+
+
+## Prompt 35A.1 · SA-D21–SA-D26 and migration review disposition
+
+Recorded the owner-approved SA-D21–SA-D26 direction in `SAAS_OWNER_DECISIONS.md`. SA-D21’s existing-establishment identity was verified from the isolated V13 copy; the existing UUID is retained, and the proposed `citycare-diagnostics`/ACTIVE/ACTIVE mapping remains pending exact SA-D20 package approval. SA-D22 requires 3–63 lowercase stable slugs; corrected V14/V17 definitions use `VARCHAR(63)` and V17 tracks first activation. SA-D23 preserves existing customer obligations during suspension. SA-D24 remains conditional; source provides bound VIEW/MANAGE grants, but no independently verified human identity proof for lost-all-authority recovery. SA-D25 remains pending; SA-D26 retains Dec 23 while the realistic estimate remains above 52.8 productive hours.
+
+The 34DA5 auto-`LOWER(code)` update and `COALESCE`-based ownership derivations are superseded by explicit validated placeholder mapping and exactly-one-parent CASE/backfill. Strict time-window intervals, consent reference, exact FK metadata/actions, atomic ceiling revocation, relation coverage and ACTIVE-entitlement/timestamp checks are documented. Owner approval is still required before any migration execution.
+
+
+## Prompt 35A.3 · SA-D27–SA-D34 execution disposition
+
+The owner approved the exact package and mapping for isolated rehearsal and
+subsequently approved the fixture-only continuation. The inherited staff-role
+fixture was corrected by choosing an unused permitted role, and a claim test
+fixture was corrected by removing an unrelated existing claim so the intended
+constraint could be reached. Neither change touched the approved SQL.
+
+Adopted the reconciled planning document from approved artifact SHA-256
+`2f2fea640bff2d1513b4988118bf720c4ab52e86392baf8621f77b5f625489bb`. Only status and execution wording were updated at
+adoption. The former repository document SHA-256 was `29e97db453c9a12a5e7f33caa8c497a3844658973bc0fff34d5c0771fc9eea42`.
+The distinct missing A.5 checksum remains in the reconciled document.
+This adoption is a documented replacement baseline, with no claim of
+byte-for-byte recovery of A.5.
+
+
+## Prompt 35B.1 · Assignment disclosure and adoption scope
+
+The actual scoped assignment lookup deliberately maps a foreign UUID to the
+existing missing-resource response. The failing historical test expected
+403. The continuation reproduced 404 on the fingerprinted source and
+corrected the test to assert equivalence with a nonexistent UUID and no
+database mutation. Production authorization behavior remains as implemented.
+
+SA-D35 adopts the fingerprinted continuation work within the existing
+approved boundaries. It does not certify every required two-tenant case.
+The prior 35A.3 mismatch evidence remains part of the checkpoint record.
+
+
+## Prompt 35B.2 · Test fixture and gate disposition
+
+The real scheduler methods are invoked directly with controlled test time
+and production service dependencies. Administrative permissions are
+seeded and revoked through disposable SQL fixtures, while actual authority,
+current-grant replay checks and administrator protections are exercised
+through the application API. No approved product semantics were changed.
+The inactive build stays gated by outstanding mandatory evidence.
+
+## Prompt 35C · Grant provenance boundary
+
+SA-D36–SA-D39 are approved. V16 requires a tenant staff grantor for each
+permission grant; platform-origin initial grants have no direct platform-actor
+reference. No self-grant attribution convention or migration exception has
+been approved. No platform implementation was introduced in this checkpoint.
+
+## Prompt 35C continuation · Independent work authorized
+
+The owner authorized platform components that do not depend on the unresolved
+initial-grant provenance or password-bearing idempotency contracts. Those
+operations remain pending; no migration exception or grant-attribution
+convention was introduced.
+## Prompt 35C.2
+
+SA-D40–SA-D46 approve platform/staff grant origins, versioned HMAC fingerprints,
+minimal branding, 30-day outcome retention, actor-first locking and V18.
+The earlier 35C provenance and replay design blockers are superseded by these
+decisions; final integrated verification remains open.
+## Prompt 35C.3
+
+No new owner decision was needed. Platform mutation source locks the current
+actor, checks outcome/audit state, then locks the target establishment; cleanup
+locks outcomes without acquiring actors, so it adds no reverse actor lock order.
+Full release gates remain unchanged.
+## Prompt 35D · Configuration safeguards
+
+Profile, service and permission mutations use tenant coordination, current
+delegated authority, idempotency and transactional audit. Service duration
+changes do not rewrite session snapshots; disabling rejects unresolved sessions
+or visits. No migration or new scheduling semantics were introduced.
+
+## Prompt 35D.1 · Session configuration boundary
+
+Future sessions are created through the tenant admin API with resolved tenant
+identity, current delegated permissions, a configuration-version check and
+transactional audit/idempotency. Session-service duration is snapshotted from
+the current service configuration. Time-window and sequence inventory use the
+existing booking semantics; no new scheduling policy or migration was added.
+Per-counter staffed intervals are constrained to session/grace bounds and
+overlap is rejected. Existing-session edits and mutable quota changes remain
+open for implementation rather than being inferred from this creation API.
+
+## Prompt 35D.2 · Session and capacity edits
+
+Session edits are limited to future SCHEDULED sessions and are rejected once
+any reservation, ticket or assignment exists; replacement of session service,
+staffing and inventory rows remains atomic. Future inventory capacity changes
+cannot go below used quota, cannot proceed when customer obligations exist, and
+capacity increases must fit the session's shared staffed-minute reservation
+budget. The fixed-clock non-UTC test failure was isolated to test JDBC timezone
+configuration, not application time handling: Testcontainers URLs now specify
+UTC, matching the application datasource's UTC session initialization.
+
+## Prompt 35E · Customer-facing public experience
+
+Implemented a generic marketing homepage, a static synthetic demo, and a
+consent/lifecycle-filtered featured profile projection. Added the public
+business enquiry API with fixed recipient, protected opt-in SMTP configuration,
+CSRF, validation, a 16 KiB aggregate body cap, honeypot, bounded peer rate limit,
+and no lead persistence. Unit tests use only a mocked mail transport. Live
+Gmail delivery and real browser accessibility remain unverified.
+Ingress abuse limiting uses Nginx `$binary_remote_addr` at five requests per
+minute with a burst of three; application peer throttling is a bounded
+backstop and does not trust forwarded headers. Ingress throttling returns a
+no-store RFC 9457 problem response.
+
+## Prompt 35F.1 · Recovery authorization and complete loss
+
+SA-D49–SA-D51 are approved and recorded in the owner register. Recovery accepts
+only a live exact-visit credential plus current supervisor authority. A VIEW
+credential can replace VIEW only; unrelated scopes and existing visit state are
+preserved. A revoked credential is proof only for the identical, already
+committed operation binding and only while its encrypted delivery remains
+available. Complete credential loss remains a fail-closed digital recovery case
+under SA-D51; it is not credited as a passed recovery capability.
+
+## Prompt 35G · Integrated Build result
+
+The final 57-unit/140-real-MySQL suite and all 24 canonical replay outputs
+passed. The inactive candidate built and passed isolated V18 readiness, HTTPS,
+platform and tenant-routing smoke. No persistent container was started.
+
+Build closure remains partial because the verified original populated V13
+backup and row-level digests are unavailable, so migrated-row preservation
+cannot be established. The exact current MySQL image scan retains two Critical
+findings under SD-04; app and Nginx image results and the 103-JAR scan are in the
+security assessment. Tenant staff provisioning still uses the approved legacy
+replay behavior: after account password change, an otherwise same-key retry
+conflicts because the stored BCrypt verifier no longer matches; no password,
+password hash or unkeyed password fingerprint is persisted. A broader SA-D41
+application to tenant staff provisioning has not been approved.
+
+## Prompt 35G.2.1 · Applied decisions and verification gaps
+
+SA-D52–SA-D56 are recorded in the owner register. New tenant provisioning
+uses versioned keyed HMAC in existing outcome fields; the historic replay path
+is retained. The acquired V13 baseline row comparison passed. Final regression
+passed; same-key concurrency passed in a subsequent targeted test; injected rollback
+and the full authorization matrix specific to the new replay path remain pending. No release
+security exception or persistent activation was authorized.
+
+## Prompt 35G.2.2 · Tenant replay verification
+
+The remaining requested targeted checks passed. Existing tenant outcome
+retention permits replay while an expired outcome remains stored; following
+cleanup, the identical staff provisioning request conflicts on the existing
+tenant username without changing the password or audit. SA-D44 applies to
+platform outcomes and was not silently extended. Build verification is ready
+for owner finalization; SD-04 public-release blocking and other release gates
+remain open.
+
+## Prompt 36 · Outcome expiry and Build exit reconciliation
+
+P-06 and SECURITY_DESIGN set 30-day operation-outcome retention and protected
+cleanup. OPERATIONS_AND_RECOVERY explicitly requires access-time expiration of
+tracking authority and encrypted delivery; it does not state that a retained
+tenant business outcome stops replaying at its cleanup eligibility boundary.
+SA-D44 imposes an explicit immediate expired-key conflict for platform outcomes.
+The focused tenant test's retained replay and post-cleanup username conflict
+therefore do not establish an observed conflict with a mandatory tenant
+expiry-at-access rule. Current authentication and authorization, HMAC key
+availability and separate credential/delivery expiry remain required. This
+conclusion does not create permanent tenant idempotency keys after cleanup.
+
+The 35G.2.2 readiness verdict is preserved as historical evidence. Prompt 36
+found that SaaS delivery baseline section 2/SaaS-07 explicitly requires
+responsive/browser/staff checks. Existing candidate-era evidence supports a
+homepage browser smoke and HTTP/template checks, not a completed representative
+client and staff browser check against the final candidate. Comprehensive
+browser/accessibility acceptance is separately retained for Stage 4; this
+missing minimum Build check is not claimed passed or waived.
+
+## Prompt 36.1 · Minimum browser gate remains open
+
+The available browser control host could not create a browser session.
+Installed Chrome alone does not establish that the authorized interactive
+customer/staff scenarios or responsive checks were executed. The owner has
+not waived the Build gate; retry with an available browser-control host.
+
+### Prompt 36.2 · Build browser evidence disposition
+
+The installed Chrome provided a safe alternative to the unavailable browser host: sandboxing and TLS verification remained enabled, with a temporary profile and loopback CDP. The reception page omitted the shared receipt template, so a successful walk-in had no visible receipt. Adding that existing fragment was a scoped UI correction; a rendered-page real-MySQL assertion and a browser recheck passed. The minimum Build browser gate can proceed to owner signoff. No scope, scheduling, migration or security decision changed. Full Stage 4 browser/accessibility and SD-04 remain open.
+
+The rebuilt image received an exact pinned-Trivy OS scan with unchanged findings; the nested-library scan applies by byte identity. The MySQL SD-04 blocker remains unchanged.

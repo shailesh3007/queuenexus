@@ -95,3 +95,120 @@ The [integrated verification record](INTEGRATED_VERIFICATION_33D.md) covers the 
 An isolated single-app, private-MySQL, loopback-HTTPS stack passed all 17 established browser checks. One synthetic reservation and delivery record survived app restart. A separate disposable database restored from a protected logical backup with byte-identical re-export, matching reservation/delivery/outcome/Flyway counts, V13 application startup and two successfully decrypted credential grants. A restart briefly returned 502 until readiness returned 200 after roughly ten seconds; spoofed forwarding headers then produced the correct HTTPS login redirect, and management remained restricted. All task-owned containers, networks, volume, backup and temporary secrets were removed. No target-host availability or public deployment is claimed.
 
 Current unsuppressed Trivy and OSV results are in the [security assessment](RELEASE_SECURITY_ASSESSMENT.md#prompt-33d-current-frozen-candidate-scan--december-13-2026). The same two MySQL Critical findings remain unresolved; fixable High and Unknown rows remain pending SD-04 review. Therefore **local engineering verification passed while the public deployment release gate remains blocked**. S06-01 target-host/owner infrastructure decisions, S06-02 remote CI and final acceptance, and S06-03 demo, submission and authorized Git/tag publication remain incomplete. The reviewed [candidate manifest](INTEGRATED_VERIFICATION_33D.md#git-integration-candidate) is prepared for owner-managed staging; no Git integration was performed.
+
+## Prompt 34 · Private local acceptance environment
+
+The owner approved private local deployment and manual product acceptance preparation only. On 2026-12-14 the frozen Prompt 33D application, MySQL 8.4.13 and Nginx images were used unchanged in the existing production Compose architecture. The persistent project `queuenexus-local-acceptance` is reachable only at `https://localhost:18473` via a loopback-bound HTTPS ingress; the app and database publish no host ports, MySQL has a persistent project-scoped volume, and only the three pinned services are running for this stack. The application uses the production profile and existing file-backed secrets. A self-signed local certificate and demo credentials are kept outside the repository in an owner-protected directory.
+
+Supported bootstrap seeded the existing synthetic diagnostic centre, C1/C2 service capabilities, seven days of sessions, and administrator/receptionist accounts. Counter operator and supervisor were provisioned through the authenticated administrator API. Basic HTTPS landing, booking page and staff login returned HTTP 200; `/actuator/env` returned 404; all Compose health checks reported healthy. These are smoke checks only. The owner-executable [manual acceptance checklist](MANUAL_ACCEPTANCE_CHECKLIST.md) is entirely **NOT RUN** until the owner exercises it. The [local runbook](LOCAL_ACCEPTANCE_RUNBOOK.md) documents access, certificate handling and persistent stack commands.
+
+This environment is private synthetic demo infrastructure, not public production. It does not alter the zero-unresolved-Critical deployment gate: the two pinned MySQL Critical scan rows and pending High/Unknown dispositions remain open, and SD-04 has not been waived. Public hosting, external infrastructure, domain/certificate operations, and formal product acceptance remain separate owner decisions.
+
+### Prompt 34D.A.1 · Product identity and dual-mode booking candidate
+
+The product landing page now describes the industry-independent QueueNexus platform and links to a separate synthetic customer demonstration portal. Booking selection follows the configured session mode: time-window sessions require an available arrival window; sequence sessions use the authoritative full-session inventory option and show only the server-issued token/session details available in the response. No scheduling rule, quota, booking limit, migration or dependency changed. Java 21 verification passed 46 unit and 102 real-MySQL integration tests; the core scheduling coverage gate remains at 96.78% line and 81.37% branch. All 24 deterministic replay outputs and report artifacts matched accepted checksums. The separate review candidate is `sha256:ef1cbd3b3ba5ee1a55097546746f74477db22b2eaee078879ec17d7f108f227f`, JAR `304a84ceeb497222a29c18c5a3e4dc83066701294d400b52a23708cf2a8f76db`; it has not replaced the running private acceptance image.
+
+This checkpoint does not satisfy browser acceptance: the browser access host was unavailable, so CX browser workflows, responsive viewports, keyboard/accessibility states, Chrome console attribution and certificate UI remain pending. MA-B02 and owner manual acceptance remain NOT RUN. The current synthetic bootstrap has no sequence-mode session, and there is no supported workflow to provision another synthetic establishment without additional audited configuration capability. Staff-assisted credential recovery remains a documented P0 gap. No new scan or vulnerability exception was performed; the unresolved MySQL Critical findings and pending High/Unknown dispositions continue to block public deployment under SD-04. See [Customer Experience V2](CUSTOMER_EXPERIENCE_V2.md) and [configuration audit](PRODUCT_CONFIGURATION_AUDIT_34DA1.md). The persistent private stack and its database were not changed.
+
+### Prompt 35F.1 status amendment
+
+The preceding release-readiness statement is historical. Staff-assisted
+credential replacement is now implemented and passed the focused real-MySQL
+tenant acceptance recorded in the SaaS traceability matrix. This closes the
+implementation gap for replacement when a valid exact-visit private credential
+is presented. Complete credential loss remains fail-closed by SA-D51; it is not
+a supported digital recovery scenario. Browser, full regression, 35G and the
+existing vulnerability/release gates remain open.
+
+## Prompt 34C · Booking limit diagnostics and customer errors
+
+The owner-supplied HTTP 409 response was `INVALID_STATE_TRANSITION` with a generic active-limit detail. Read-only inspection of the persistent synthetic database found one anonymous context with two active, unclaimed reservations for different services on 2026-12-15; the configured service default is three, and the running production-profile stack does not override it. The context could not be securely associated with the browser that produced the failure, and the captured correlation ID was not present in retained logs. Therefore the historical rejection's exact cause remains unconfirmed. At the observed two-reservation state, another distinct service/date booking should be allowed; a duplicate service/date should be rejected independently.
+
+No limit or scheduling rule changed. Ordinary duplicate bookings now return `DUPLICATE_SERVICE_DATE`; the fourth active unclaimed reservation returns `ACTIVE_BOOKING_LIMIT_REACHED`. The existing same-chain replacement error remains `INVALID_STATE_TRANSITION`. Customer booking UI maps these stable codes to separate actionable messages and retains safe retry handling for ambiguous results. RFC 9457 responses now emit sanitized method/route/status/code diagnostics with the same correlation ID, without logging request bodies, credentials, details or arbitrary exception text.
+
+Trace: FR-003, BR-002; AC-14/16; T-03; D-02/D-06; P-05. Verification: `TZ=UTC ./mvnw -o -B -ntp clean verify` on Java 21 passed 46 unit and 100 real-MySQL integration tests, zero failures/errors/skips; focused API, context scoping, concurrency, cancellation/claim capacity release, log-correlation and route-sanitization regressions passed. Overall coverage is 92.17% line and 75.29% branch; core policy/queue coverage is 96.78% line and 81.37% branch. V1–V13 files remain unchanged. The separately built local app candidate uses the existing pinned Dockerfile/base images, runs as `10001:10001`, and packages a JAR with SHA-256 `986a4ccf7d3c3ff4cec3447d9eb8b9a1d52fb9e3a8dbfd77c700cd07442bcbf5`, matching the Maven artifact. The owner stack remains on Prompt 33D; the new image is not deployed there. The manual MA-01 checklist now includes service/date and active-cap feedback checks and remains **NOT RUN** by the owner. Evidence is in private `/tmp/queuenexus-prompt34c/`.
+
+This fix clarifies expected rejection classes; it does not establish the owner-specific request's precise cause. The persistent database and three healthy services were not modified. The owner must approve any app-image switch and execute the manual acceptance path. The SD-04 zero-unresolved-Critical public deployment gate remains blocked by the recorded MySQL findings and pending dispositions.
+
+### Prompt 34C.1 · Candidate activation
+
+The owner authorized and the operator completed an app-only update of `queuenexus-local-acceptance`. Active image ID: `sha256:9691367a079fe64eeadc014201f9817f484593fc63112dbb4a21037d5e79aaa8`; packaged JAR SHA-256: `986a4ccf7d3c3ff4cec3447d9eb8b9a1d52fb9e3a8dbfd77c700cd07442bcbf5`. App is healthy as UID 10001; MySQL/Nginx containers, images, MySQL volume, file-backed secrets, TLS mounts and reservations were preserved. The before/after aggregate and V1–V13 migration-history captures matched byte-for-byte. HTTPS readiness/liveness and landing/booking/static-asset smoke probes passed; `/actuator/env` remained 404. The Prompt 33B app image remains available for rollback. Owner manual acceptance is not yet run. Public release security status is unchanged and remains blocked under SD-04.
+
+### Prompt 34D · Customer Experience V2
+
+Customer landing, guided booking, context-scoped My Visits, shared active-booking allowance, private receipt, customer status timeline, credential reveal/replacement UX and accessible visual-system changes were implemented without changing booking or scheduling rules. `GET /api/v1/customer/visits` derives the anonymous context from the existing cookie and returns only explicitly bound VIEW/MANAGE-granted visits; credential hashes and encrypted material are excluded. Integration tests cover context isolation, scope, allowance, cache headers, CSRF, replacement, stale identity, revocation and cancellation count release. One approved P0 gap remains: the design's `/staff/credentials/recovery` route has no application implementation, so lost management authority still lacks supervisor-assisted recovery.
+
+Java 21 `TZ=UTC ./mvnw -o -B -ntp clean verify` passed 46 unit and 101 real-MySQL integration tests, zero failures/errors/skips. Overall coverage is 92.38% line/75.30% branch; core scheduling is 96.78% line/81.37% branch. Separate US-English forward and Turkish reverse Java 21 JVM runs regenerated all 24 scenario-policy outputs and matched the accepted matrix hash `d30a2455682d970ddfc90afab144446c458b7a55976fa7bb02a6796d03453e85`. Deterministic report outputs excluding approved execution metadata matched accepted manifest hash `3570f4fe1244041d483b9886d22496821939f494d265a286bca0712b7cd8783d`. V1–V13 are unchanged. The separate linux/amd64 candidate image is `queuenexus:prompt34d-candidate`, local ID `sha256:780236532a98bd25c6e912695e2cc2faed1ccf6b383ffc0f23f31c8865636001`; its JAR SHA-256 `c935b7a7926068262131514da679ff0c73418b893f52185cd3af80a930c451d3` matches the Maven artifact. A disposable loopback HTTPS deployment passed route, health, security-header, non-root, restricted-management and migration smoke checks. The persistent owner acceptance environment remains on Prompt 34C.1 and is untouched.
+
+The computer-use browser host was unavailable; 360px/768px/1440px rendering, keyboard/focus, contrast, accessibility announcements, browser console and end-to-end customer browser journeys remain pending. MA-B02 and owner manual acceptance remain NOT RUN. Private command logs/HTTP samples/checksums are in `/tmp/queuenexus-prompt34d/`; the 40-path candidate manifest is `/tmp/queuenexus-prompt34d/candidate-manifest.sha256`, and `evidence-sha256.txt` lists artifact checksums. Temporary synthetic secrets and task-owned containers/networks/volume are removed at closeout. The candidate image remains available locally but is not deployed to the persistent environment. No public security gate has been cleared; previously documented unresolved Critical MySQL findings still block public deployment.
+
+### Prompt 34D.1 · Customer Experience V2 activation
+
+The owner-authorized app-only switch activated `queuenexus:prompt34d-candidate` in the persistent private local stack. Preflight verified branch `feature/s06-local-acceptance`, HEAD `8398e135132ecca6d5946e9828adcb73a3b3a1b5`, tree `b477f0bab5c7eda64f009479fa5ea73ae1cb2e04`, empty index, and the 40-path Prompt 34D manifest SHA-256 `5f6f2607e81d14a60ecb7f1d11205adfb5e610b5125f0eb0028afd13313271ca`. The selected application image is linux/amd64 ID `sha256:780236532a98bd25c6e912695e2cc2faed1ccf6b383ffc0f23f31c8865636001`; the running JAR hash is `c935b7a7926068262131514da679ff0c73418b893f52185cd3af80a930c451d3`. The former Prompt 34C image ID `sha256:9691367a079fe64eeadc014201f9817f484593fc63112dbb4a21037d5e79aaa8` remains available for app-only rollback.
+
+The app was the only recreated container and is healthy as UID/GID 10001. The MySQL container/image, Nginx container/image, named database volume identity, DB password and delivery-key mounts, TLS certificate/key mounts, and loopback-only ingress were unchanged. Before/after anonymized aggregates match: one context; two confirmed and one cancelled reservation; three active VIEW and three active MANAGE credentials; four staff accounts; 11 business-audit rows; six idempotency outcomes; three delivery records; successful Flyway V1–V13. No owner reservation, credential or account was changed.
+
+Certificate-validated HTTPS returned 200 for `/`, `/book`, `/my-visits`, `/access`, `/staff/login`, both customer static assets, readiness and liveness; `/actuator/env` remained 404. Private HTML responses returned `no-store, private`; the unauthenticated My Visits API returned 401 `AUTHENTICATION_REQUIRED` with `no-store`; a private booking URL without credentials returned 401 with `no-store, private`. These unauthenticated probes do not verify access to an existing visit. The same image's earlier disposable smoke record described a no-context My Visits response as 404; this activation observed 401. The API contract now records the current source and persistent-runtime behavior (401 without context; an authorized context with no bound resources gets an empty list). Both responses denied access; no authenticated existing visit was opened here.
+
+Browser automation was unavailable and owner browser acceptance has not been performed. MA-CX-01/02/03 and MA-B02 remain NOT RUN. `/docs/design/MANUAL_ACCEPTANCE_CHECKLIST.md` supplies the owner scenarios; detailed step-by-step actions are in this checkpoint report. Staff-assisted credential recovery remains an unimplemented P0 gap. The unresolved Critical MySQL findings continue to block public release under SD-04. The previous Prompt 34D manifest is preserved as historical evidence; this later activation documentation requires a separate post-activation fingerprint manifest under `/tmp/queuenexus-prompt34d1/`.
+
+## Prompt 35G status · 2026-12-16
+
+The integrated Java 21 build, real-MySQL suite, canonical replay and inactive
+packaged candidate smoke passed. Final full regression: 57 unit and 140
+integration tests, zero failures/errors/skips; coverage 92.10% line/72.08%
+branch overall. The candidate remains inactive. Build closure is partial because
+comprehensive original migrated-row preservation lacks its protected V13 backup
+and row-level digests. Public-release security remains blocked: the current
+exact pinned MySQL image scan reports two Criticals under SD-04. See the
+[35G scan report](RELEASE_SECURITY_ASSESSMENT.md#prompt-35g-final-inactive-candidate-scan--2026-12-16).
+Browser/accessibility acceptance, live Gmail delivery and formal later stages
+remain pending.
+
+## Prompt 35G.2.1 continuation
+
+The approved acquired V13 replacement baseline was upgraded to V18 and all
+35 original business-table row multisets matched across original columns.
+The final 58-unit/140-integration regression passed and a refreshed inactive
+candidate passed isolated startup and restart smoke. Tenant provisioning HMAC injected rollback and complete authorization
+verification remain open, so Build finalization is not yet cleared. Public release remains blocked
+under SD-04; browser/accessibility and live Gmail acceptance remain pending.
+
+## Prompt 35G.2.2 · Build verification ready for owner finalization
+
+The remaining tenant provisioning rollback, expiry, disclosure, cross-tenant
+and current-authorization focused checks passed on real MySQL. Prior clean
+regression, coverage, replay, acquired-baseline preservation, inactive candidate
+smoke and exact-image scan remain applicable to unchanged production inputs.
+The candidate remains inactive. Formal stage completion requires owner review;
+public release remains blocked by the two unresolved MySQL Critical findings
+under SD-04. Browser/accessibility and live Gmail acceptance remain pending.
+
+## Prompt 36 · Formal Build exit reconciliation
+
+Regression, coverage, replay, acquired-baseline row preservation, V18 upgrade,
+inactive candidate smoke and image scanning remain supported by prior evidence.
+The SaaS delivery baseline also requires responsive/browser/staff Build checks;
+the final candidate has not been shown to pass representative client and staff
+browser checks. A homepage browser smoke and HTTP/template checks do not close
+that requirement. The earlier 35G readiness statement is historical; formal
+Build finalization remains blocked pending the missing checks or an explicit
+owner-approved Build-gate revision. Comprehensive browser/accessibility
+acceptance remains in Stage 4. Two MySQL Critical findings continue to block
+public release under SD-04. Live Gmail, security disposition and activation
+approval remain open.
+
+## Prompt 36.1 · Browser gate attempt
+
+The candidate image and JAR identities matched, but the browser-control host
+was unavailable and could not create a blank tab. No representative tenant
+customer or staff browser workflows or responsive viewport checks were run.
+The minimum Build browser gate remains blocked; the existing homepage smoke
+and HTTP evidence do not substitute for it. Public-release and Stage 4 gates
+remain unchanged.
+
+## Prompt 36.2 · Minimum Build browser gate
+
+Local Chrome 151.0.7922.108 with a dedicated temporary profile and loopback-only DevTools verified real rendered interactions against an isolated TLS deployment. The two customer modes each reached a confirmed receipt and authorized status on the prior 35G21 image. The staff browser authenticated, admitted a synthetic walk-in, performed Call Next, start and complete, and showed counter state. A real browser exposed an omitted receipt template in reception; `reception.html` now includes the existing shared receipt card. A focused real-MySQL rendered-page test passed (1/1). The rebuilt inactive image `queuenexus:prompt362-candidate` is `sha256:a870bb65d763b08a4dc916d3938ae2d46c5c51d3741815ec15b28232b0b5a47c`, embedded JAR SHA-256 `ad6ce9a27f13483c5257d6a0a80999217a855c14ce47f631502a521c15c5170e`. On this image, browser reservation check-in, walk-in receipt/private-delivery controls, authorized customer status and staff logout passed. The reception-only template change leaves the customer booking and counter operation code unchanged.
+
+At 360, 768 and 1280 px, customer booking and reception each rendered usable controls without document horizontal overflow; six sanitized screenshots and measured viewport results are in protected `/tmp/queuenexus-prompt362/`. Monitored browser interactions recorded zero JavaScript exceptions or console error events. Keyboard Tab reached a focus-visible input with a visible box shadow. A task-local CA was trusted only in the dedicated browser profile; TLS validation and Chrome sandboxing stayed enabled. The prior 58-unit/140-integration, coverage, replay, migration and scan evidence is reused under change-impact review. All six base image layers and all 104 embedded runtime libraries match the previously scanned candidate byte-for-byte; the exact rebuilt image was rescanned with pinned Trivy 0.77.0 and the current approved database: 0 Critical, 3 High, 165 Medium and 29 Low OS findings; the nested JAR remains covered by the byte-identical 104-library prior extraction scan. SD-04 still blocks public release from two unresolved MySQL Critical findings. Comprehensive Stage 4 browser/accessibility, live Gmail, security disposition and persistent activation approval remain open. The minimum Build browser gate is satisfied subject to owner signoff.

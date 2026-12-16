@@ -93,7 +93,8 @@ class FoundationIT {
                 "customer_credential", "context_grant", "operation_outcome", "credential_nonce_cursor",
                 "credential_delivery", "credential_delivery_grant", "display_issue", "ticket",
                 "eligibility_episode", "claim_attempt", "dispatch_record", "assignment", "bypass_event", "missed_visit_recovery", "recovery_state",
-                "reconciliation_incident", "offline_observation");
+                "reconciliation_incident", "offline_observation", "platform_admin_account", "platform_audit",
+                "tenant_permission_ceiling", "tenant_permission_grant", "featured_client_profile", "platform_operation_outcome");
         assertThat(jdbc.queryForObject("select count(*) from establishment where code='DEMO'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from service where code='registration'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from counter where code='c1'", Integer.class)).isZero();
@@ -101,7 +102,7 @@ class FoundationIT {
 
     @Test
     void bcryptAndUuidRoundTripAcrossJpaAndJdbc() {
-        StaffPrincipal staff = directory.loadUserByUsername(ADMIN);
+        StaffPrincipal staff = directory.login(ESTABLISHMENT, ADMIN);
         assertThat(staff.getPassword()).startsWith("$2a$12$").doesNotContain(PASSWORD);
         assertThat(encoder.matches(PASSWORD, staff.getPassword())).isTrue();
         assertThat(jdbc.queryForObject("select hex(id) from staff_account where username=?", String.class, ADMIN))
@@ -115,7 +116,7 @@ class FoundationIT {
         transactions.executeWithoutResult(status -> {
             Number jpaConnection = (Number) entityManager.createNativeQuery("select connection_id()").getSingleResult();
             assertThat(jdbc.queryForObject("select connection_id()", Long.class)).isEqualTo(jpaConnection.longValue());
-            StaffAccount probe = accounts.saveAndFlush(new StaffAccount(ESTABLISHMENT, username, encoder.encode(PASSWORD), StaffRole.ADMINISTRATOR));
+            StaffAccount probe = accounts.saveAndFlush(new StaffAccount(ESTABLISHMENT, username, encoder.encode(PASSWORD)));
             assertThat(jdbc.queryForObject("select count(*) from staff_account where id=?", Integer.class,
                     BinaryUuid.bytes(probe.id()))).isEqualTo(1);
             jdbc.update("update establishment set config_version = config_version + 20 where id=?",
@@ -130,9 +131,9 @@ class FoundationIT {
     @Test
     void databaseRejectsDuplicateStaffAndMissingCounter() {
         assertThatThrownBy(() -> transactions.executeWithoutResult(status ->
-                accounts.saveAndFlush(new StaffAccount(ESTABLISHMENT, ADMIN, encoder.encode(PASSWORD), StaffRole.ADMINISTRATOR))))
+                accounts.saveAndFlush(new StaffAccount(ESTABLISHMENT, ADMIN, encoder.encode(PASSWORD)))))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        StaffPrincipal staff = directory.loadUserByUsername(ADMIN);
+        StaffPrincipal staff = directory.login(ESTABLISHMENT, ADMIN);
         assertThatThrownBy(() -> jdbc.update("""
                 insert into staff_counter (est_id, staff_id, counter_id) values (?, ?, ?)
                 """, BinaryUuid.bytes(ESTABLISHMENT), BinaryUuid.bytes(staff.id()), BinaryUuid.bytes(UUID.randomUUID())))
@@ -144,20 +145,20 @@ class FoundationIT {
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string(
                 org.hamcrest.Matchers.containsString("Less Waiting. Fairer Queues. Smarter Service.")))
                 .andExpect(header().exists("Content-Security-Policy"));
-        mvc.perform(get("/staff/login")).andExpect(status().isOk())
+        mvc.perform(get("/t/citycare-diagnostics/staff/login")).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"_csrf\"")));
-        mvc.perform(get("/staff")).andExpect(redirectedUrl("/staff/login"));
-        mvc.perform(post("/staff/login").param("username", ADMIN).param("password", PASSWORD))
+        mvc.perform(get("/t/citycare-diagnostics/staff")).andExpect(redirectedUrl("/t/citycare-diagnostics/staff/login"));
+        mvc.perform(post("/t/citycare-diagnostics/staff/login").param("username", ADMIN).param("password", PASSWORD))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/staff/login").with(csrf()).param("username", ADMIN).param("password", "invalid"))
-                .andExpect(redirectedUrl("/staff/login?error"));
+        mvc.perform(post("/t/citycare-diagnostics/staff/login").with(csrf()).param("username", ADMIN).param("password", "invalid"))
+                .andExpect(redirectedUrl("/t/citycare-diagnostics/staff/login?error"));
         MockHttpSession session = signIn();
-        mvc.perform(get("/staff").session(session)).andExpect(status().isOk());
-        mvc.perform(get("/staff/admin").session(session)).andExpect(status().isOk())
+        mvc.perform(get("/t/citycare-diagnostics/staff").session(session)).andExpect(status().isOk());
+        mvc.perform(get("/t/citycare-diagnostics/staff/admin").session(session)).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Blood Sample Collection")));
-        mvc.perform(post("/staff/logout").session(session)).andExpect(status().isForbidden());
-        mvc.perform(post("/staff/logout").session(session).with(csrf()))
-                .andExpect(redirectedUrl("/staff/login?logout"));
+        mvc.perform(post("/t/citycare-diagnostics/staff/logout").session(session)).andExpect(status().isForbidden());
+        mvc.perform(post("/t/citycare-diagnostics/staff/logout").session(session).with(csrf()))
+                .andExpect(redirectedUrl("/t/citycare-diagnostics/staff/login?logout"));
         assertThat(session.isInvalid()).isTrue();
     }
 
@@ -167,14 +168,14 @@ class FoundationIT {
         MockHttpSession expired = signIn();
         expired.setAttribute("io.queuenexus.web.staff.StaffSessionFilter.authenticatedAt",
                 Instant.now().minusSeconds(43_200));
-        mvc.perform(get("/staff").session(expired)).andExpect(redirectedUrl("/staff/login"));
+        mvc.perform(get("/t/citycare-diagnostics/staff").session(expired)).andExpect(redirectedUrl("/t/citycare-diagnostics/staff/login"));
         assertThat(expired.isInvalid()).isTrue();
         MockHttpSession revoked = signIn();
         try {
             jdbc.update("update staff_account set enabled=false where username=?", ADMIN);
-            mvc.perform(get("/staff").session(revoked)).andExpect(redirectedUrl("/staff/login"));
-            mvc.perform(post("/staff/login").with(csrf()).param("username", ADMIN).param("password", PASSWORD))
-                    .andExpect(redirectedUrl("/staff/login?error"));
+            mvc.perform(get("/t/citycare-diagnostics/staff").session(revoked)).andExpect(redirectedUrl("/t/citycare-diagnostics/staff/login"));
+            mvc.perform(post("/t/citycare-diagnostics/staff/login").with(csrf()).param("username", ADMIN).param("password", PASSWORD))
+                    .andExpect(redirectedUrl("/t/citycare-diagnostics/staff/login?error"));
         } finally {
             jdbc.update("update staff_account set enabled=true where username=?", ADMIN);
         }
@@ -182,14 +183,14 @@ class FoundationIT {
 
     @Test
     void realRoleChangeRevokesAccessAndReceptionistCannotViewAdmin() throws Exception {
-        byte[] admin = BinaryUuid.bytes(directory.loadUserByUsername(ADMIN).id());
+        byte[] admin = BinaryUuid.bytes(directory.login(ESTABLISHMENT, ADMIN).id());
         MockHttpSession adminSession = signIn();
         try {
             jdbc.update("update staff_role set role='RECEPTIONIST' where staff_id=?", admin);
-            mvc.perform(get("/staff/admin").session(adminSession)).andExpect(redirectedUrl("/staff/login"));
+            mvc.perform(get("/t/citycare-diagnostics/staff/admin").session(adminSession)).andExpect(redirectedUrl("/t/citycare-diagnostics/staff/login"));
             MockHttpSession reception = signIn();
-            mvc.perform(get("/staff").session(reception)).andExpect(status().isOk());
-            mvc.perform(get("/staff/admin").session(reception)).andExpect(status().isForbidden());
+            mvc.perform(get("/t/citycare-diagnostics/staff").session(reception)).andExpect(status().isOk());
+            mvc.perform(get("/t/citycare-diagnostics/staff/admin").session(reception)).andExpect(status().isForbidden());
         } finally {
             jdbc.update("update staff_role set role='ADMINISTRATOR' where staff_id=?", admin);
         }
@@ -197,7 +198,7 @@ class FoundationIT {
 
     @Test
     void counterGrantIsScopedAndRequiresAnOperationalRole() {
-        StaffPrincipal admin = directory.loadUserByUsername(ADMIN);
+        StaffPrincipal admin = directory.login(ESTABLISHMENT, ADMIN);
         byte[] counter = jdbc.queryForObject("select id from counter where code='C1'", byte[].class);
         ByteBuffer bytes = ByteBuffer.wrap(counter);
         UUID counterId = new UUID(bytes.getLong(), bytes.getLong());
@@ -207,10 +208,12 @@ class FoundationIT {
                     BinaryUuid.bytes(ESTABLISHMENT), staff, counter);
             assertThat(directory.mayOperateCounter(admin, counterId)).isFalse();
             StaffAccount fixture = accounts.saveAndFlush(new StaffAccount(ESTABLISHMENT, "counter-fixture",
-                    encoder.encode(PASSWORD), StaffRole.COUNTER_OPERATOR));
+                    encoder.encode(PASSWORD)));
             jdbc.update("insert into staff_counter (est_id, staff_id, counter_id) values (?, ?, ?)",
                     BinaryUuid.bytes(ESTABLISHMENT), BinaryUuid.bytes(fixture.id()), counter);
-            StaffPrincipal operator = directory.current(fixture.id()).orElseThrow();
+            jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'COUNTER_OPERATOR')",
+                    BinaryUuid.bytes(ESTABLISHMENT), BinaryUuid.bytes(fixture.id()));
+            StaffPrincipal operator = directory.current(ESTABLISHMENT, fixture.id()).orElseThrow();
             assertThat(directory.mayOperateCounter(operator, counterId)).isTrue();
             assertThat(directory.mayOperateCounter(operator, UUID.randomUUID())).isFalse();
             status.setRollbackOnly();
@@ -223,14 +226,14 @@ class FoundationIT {
                 .andExpect(jsonPath("$.status").value("UP")).andExpect(jsonPath("$.components").doesNotExist());
         mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
         mvc.perform(get("/actuator/env")).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/future")).andExpect(status().isUnauthorized())
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/future")).andExpect(status().isUnauthorized())
                 .andExpect(content().contentType("application/problem+json"))
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
 
     @Test
     void restartingContextDoesNotReapplyMigrationOrOverwriteBootstrap() {
-        String before = directory.loadUserByUsername(ADMIN).getPassword();
+        String before = directory.login(ESTABLISHMENT, ADMIN).getPassword();
         try (var restarted = new SpringApplicationBuilder(QueueNexusApplication.class)
                 .profiles("local")
                 .run("--server.port=0", "--spring.datasource.url=" + Database.url(),
@@ -238,7 +241,7 @@ class FoundationIT {
                         "--spring.datasource.password=" + Database.password(),
                         "--queuenexus.bootstrap.enabled=true", "--queuenexus.bootstrap.admin-username=" + ADMIN,
                         "--QUEUENEXUS_BOOTSTRAP_ADMIN_PASSWORD=" + UUID.randomUUID())) {
-            assertThat(restarted.getBean(StaffDirectory.class).loadUserByUsername(ADMIN).getPassword()).isEqualTo(before);
+            assertThat(restarted.getBean(StaffDirectory.class).login(ESTABLISHMENT, ADMIN).getPassword()).isEqualTo(before);
         }
         assertThat(jdbc.queryForObject("select count(*) from business_audit where action='STAFF_PROVISIONED'", Integer.class))
                 .isEqualTo(1);
@@ -258,28 +261,84 @@ class FoundationIT {
             int port = ((ServletWebServerApplicationContext) context).getWebServer().getPort();
             try (HttpClient client = HttpClient.newHttpClient()) {
                 URI base = URI.create("http://127.0.0.1:" + port);
-                var login = client.send(HttpRequest.newBuilder(base.resolve("/staff/login")).build(),
+                var login = client.send(HttpRequest.newBuilder(base.resolve("/t/citycare-diagnostics/staff/login")).build(),
                         HttpResponse.BodyHandlers.discarding());
                 assertThat(login.statusCode()).isEqualTo(200);
                 assertThat(login.headers().firstValue("Set-Cookie")).hasValueSatisfying(cookie ->
                         assertThat(cookie).startsWith("JSESSIONID=").contains("; Secure", "; HttpOnly", "; SameSite=Lax"));
                 assertThat(login.headers().firstValue("X-Frame-Options")).contains("DENY");
                 assertThat(login.headers().firstValue("X-Content-Type-Options")).contains("nosniff");
-                var registration = client.send(HttpRequest.newBuilder(base.resolve("/staff/register")).build(),
+                var registration = client.send(HttpRequest.newBuilder(base.resolve("/t/citycare-diagnostics/staff/register")).build(),
                         HttpResponse.BodyHandlers.discarding());
                 assertThat(registration.statusCode()).isEqualTo(302);
                 assertThat(registration.headers().firstValue("Location")).hasValueSatisfying(location ->
-                        assertThat(location).endsWith("/staff/login"));
+                        assertThat(location).endsWith("/t/citycare-diagnostics/staff/login"));
             }
+        }
+    }
+
+    @Test
+    void resolvedTenantControlsCatalogAndCannotBeOverriddenByRequestFields() throws Exception {
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/catalog/services")
+                        .header("X-Tenant", "unknown").queryParam("establishmentId", UUID.randomUUID().toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].code").value("COLLECTION"));
+        for (String route : java.util.List.of("/api/v1/catalog/services", "/t/unknown/api/v1/catalog/services",
+                "/t/admin/api/v1/catalog/services", "/t/Citycare-diagnostics/api/v1/catalog/services",
+                "/t/citycare--diagnostics/api/v1/catalog/services")) {
+            mvc.perform(get(route)).andExpect(status().isNotFound());
+        }
+        mvc.perform(get("/t/citycare-diagnostics/api/v1/catalog/services"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[1].code").value("REGISTRATION"));
+    }
+
+    @Test
+    void staffSessionAndCredentialsCannotCrossTenantEvenWithSameUsername() throws Exception {
+        byte[] tenantB = BinaryUuid.bytes(UUID.randomUUID());
+        byte[] staffB = BinaryUuid.bytes(UUID.randomUUID());
+        try {
+            jdbc.update("""
+                    INSERT INTO establishment(id,code,name,zone,policy,tenant_slug,lifecycle_state,
+                        manual_entitlement_state,first_activated_at)
+                    VALUES (?,'isolation-probe','Synthetic branch','UTC','FIFO',
+                        'isolation-probe','ACTIVE','ACTIVE',CURRENT_TIMESTAMP(6))
+                    """, tenantB);
+            String passwordB = UUID.randomUUID().toString();
+            jdbc.update("INSERT INTO staff_account(id,est_id,username,password_hash) VALUES (?,?,?,?)",
+                    staffB,tenantB,ADMIN,encoder.encode(passwordB));
+            jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'COUNTER_OPERATOR')",tenantB,staffB);
+            var tenantBLogin = "/t/isolation-probe/staff/login";
+            mvc.perform(post(tenantBLogin).with(csrf()).param("username",ADMIN).param("password",PASSWORD))
+                    .andExpect(redirectedUrl(tenantBLogin+"?error"));
+            var b = (MockHttpSession) mvc.perform(post(tenantBLogin).with(csrf())
+                            .param("username",ADMIN).param("password",passwordB))
+                    .andExpect(redirectedUrl("/t/isolation-probe/staff"))
+                    .andReturn().getRequest().getSession(false);
+            mvc.perform(get("/t/isolation-probe/staff").session(b)).andExpect(status().isOk());
+            mvc.perform(get("/t/citycare-diagnostics/api/v1/staff/dashboard").session(b))
+                    .andExpect(status().isUnauthorized());
+            var a = signIn();
+            mvc.perform(get("/t/isolation-probe/api/v1/staff/dashboard").session(a))
+                    .andExpect(status().isUnauthorized());
+            jdbc.update("UPDATE establishment SET lifecycle_state='DRAFT' WHERE id=?",tenantB);
+            mvc.perform(post(tenantBLogin).with(csrf()).param("username",ADMIN).param("password",passwordB))
+                    .andExpect(redirectedUrl(tenantBLogin+"?error"));
+            jdbc.update("UPDATE establishment SET lifecycle_state='SUSPENDED' WHERE id=?",tenantB);
+            mvc.perform(get("/t/isolation-probe/api/v1/catalog/services")).andExpect(status().isForbidden());
+            mvc.perform(post(tenantBLogin).with(csrf()).param("username",ADMIN).param("password",passwordB))
+                    .andExpect(redirectedUrl("/t/isolation-probe/staff"));
+        } finally {
+            jdbc.update("DELETE FROM staff_role WHERE est_id=?",tenantB);
+            jdbc.update("DELETE FROM staff_account WHERE est_id=?",tenantB);
+            jdbc.update("DELETE FROM establishment WHERE id=?",tenantB);
         }
     }
 
     private MockHttpSession signIn() throws Exception {
         MockHttpSession previous = new MockHttpSession();
         String oldId = previous.getId();
-        MockHttpSession session = (MockHttpSession) mvc.perform(post("/staff/login").session(previous).with(csrf())
+        MockHttpSession session = (MockHttpSession) mvc.perform(post("/t/citycare-diagnostics/staff/login").session(previous).with(csrf())
                         .param("username", ADMIN).param("password", PASSWORD))
-                .andExpect(redirectedUrl("/staff")).andReturn().getRequest().getSession(false);
+                .andExpect(redirectedUrl("/t/citycare-diagnostics/staff")).andReturn().getRequest().getSession(false);
         assertThat(session).isNotNull();
         assertThat(session.getId()).isNotEqualTo(oldId);
         return session;
@@ -290,7 +349,7 @@ class FoundationIT {
         static final MySQLContainer CONTAINER = EXTERNAL_URL == null ? startContainer() : null;
 
         private static MySQLContainer startContainer() {
-            MySQLContainer container = new MySQLContainer("mysql:8.4.13")
+            MySQLContainer container = io.queuenexus.testsupport.IntegrationMySql.create()
                     .withDatabaseName("queuenexus_test")
                     .withUsername("s00_it")
                     .withPassword(UUID.randomUUID().toString());

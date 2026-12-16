@@ -67,6 +67,7 @@ public class QueueService {
                                 SessionPhase phase, Instant finalizedAt, int entitlements, int unresolvedTickets,
                                 int activeAssignments, int activeAlternatives, boolean reconciliationHold) { }
 
+    private final io.queuenexus.tenant.Tenants tenants;
     private final QueueStore store;
     private final QueueAuthority staff;
     private final CustomerAuthority customer;
@@ -82,9 +83,10 @@ public class QueueService {
     private final SessionStore sessions;
     private final DispatchPolicy policy = new DispatchPolicy();
 
-    QueueService(QueueStore store, QueueAuthority staff, CustomerAuthority customer, CredentialDelivery delivery,
+    QueueService(io.queuenexus.tenant.Tenants tenants, QueueStore store, QueueAuthority staff, CustomerAuthority customer, CredentialDelivery delivery,
                  CommandTransaction commands, CommandRecords records, Clock clock, QuotaLedger quota,
                  BookingService bookings, RecoveryStore recoveries, VisitChains chains, SessionStore sessions, ReconciliationGate gate) {
+        this.tenants = tenants;
         this.store = store;
         this.staff = staff;
         this.customer = customer;
@@ -344,10 +346,12 @@ public class QueueService {
 
     public TicketReceipt walk(UUID establishment, StaffPrincipal principal, Admission input, UUID key) {
         return commands.execute(establishment, () -> {
+            tenants.requireIntake(establishment);
             Actor actor = staff.reception(establishment, principal);
             requirePresence(input);
             return records.retained(actor, "WALK", key) ? null : delivery.reserve();
         }, (now, allocation) -> {
+            tenants.requireIntake(establishment);
             Actor actor = staff.reception(establishment, principal);
             byte[] fingerprint = records.fingerprint(input);
             var replay = records.find(actor, "WALK", key);
@@ -360,7 +364,7 @@ public class QueueService {
             requireWalkAdmission(terms, now);
             var admitted = store.admit(establishment, terms, now);
             TicketStatus receipt = status(admitted);
-            Credentials credentials = customer.issueTicketView(admitted.id(), now);
+            Credentials credentials = customer.issueTicketView(establishment, admitted.id(), now);
             Outcome outcome = save(actor, "WALK", key, UUID.randomUUID(), "TICKET", admitted.id(), fingerprint,
                     receipt, 201, "PRESENCE_VERIFIED", Map.of("ticketAfter", "WAITING"), now);
             delivery.store(establishment, outcome, allocation, credentials, now);
@@ -417,15 +421,15 @@ public class QueueService {
                 throw BusinessProblem.missing();
             }
             requireWalkAdmission(terms, now);
-            quota.lock(reservation.inventory());
+            quota.lock(establishment, reservation.inventory());
             store.lockReservation(establishment, id);
             var ticket = store.admit(establishment, terms, now);
             UUID operation = UUID.randomUUID();
             store.convert(establishment, reservation, ticket.id(), now);
             chains.releaseReplacement(establishment, reservation.id());
-            quota.release(reservation.inventory(), id, operation, now);
+            quota.release(establishment, reservation.inventory(), id, operation, now);
             TicketStatus result = status(ticket);
-            Credentials credentials = customer.issueTicketView(ticket.id(), now);
+            Credentials credentials = customer.issueTicketView(establishment, ticket.id(), now);
             Outcome outcome = save(actor, "CONVERT", key, operation, "TICKET", ticket.id(), fingerprint, result, 201,
                     "CUSTOMER_REQUEST", Map.of("reservationId", id, "reservationAfter", "CANCELLED",
                             "ticketAfter", "WAITING", "quotaReleased", true, "sessionId", terms.session()), now);
@@ -453,7 +457,7 @@ public class QueueService {
         TicketStatus receipt = read(outcome, fingerprint, TicketStatus.class);
         Credentials credentials = delivery.recover(establishment, outcome, now)
                 .filter(value -> value.grants().stream()
-                        .allMatch(grant -> customer.activeTicketGrant(outcome.target(), grant, now))).orElse(null);
+                        .allMatch(grant -> customer.activeTicketGrant(establishment, outcome.target(), grant, now))).orElse(null);
         return new TicketReceipt(receipt, credentials);
     }
 
@@ -479,7 +483,7 @@ public class QueueService {
                     .orElse(null);
             UUID ticket = null;
             if (reservation != null) {
-                quota.lock(reservation.inventory());
+                quota.lock(establishment, reservation.inventory());
                 store.lockReservation(establishment, reservation.id());
                 ticket = store.claim(establishment, reservation, true, now).id();
             }
@@ -761,7 +765,7 @@ public class QueueService {
             recoveries.afterDispatch(establishment, input, decision);
         }
         if (earlyReservation != null) {
-            quota.release(earlyReservation.inventory(), earlyReservation.id(), operation, now);
+            quota.release(establishment, earlyReservation.inventory(), earlyReservation.id(), operation, now);
             var earlyFacts = new java.util.HashMap<String, Object>(facts);
             earlyFacts.put("reservationId", earlyReservation.id());
             earlyFacts.put("quotaReleased", true);
@@ -1043,7 +1047,7 @@ public class QueueService {
         Instant now = clock.instant();
         UUID context = customer.require(establishment, cookie, now).id();
         var ticket = store.ticket(establishment, ticketId);
-        customer.authorizeTicket(context, ticketId, ticket.reservation(), now);
+        customer.authorizeTicket(establishment, context, ticketId, ticket.reservation(), now);
         return status(ticket);
     }
 

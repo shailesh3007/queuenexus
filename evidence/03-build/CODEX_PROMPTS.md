@@ -21070,3 +21070,180 @@ On 2026-12-13 the owner directed SD-06–SD-10: retain existing MySQL 8.4.13 as 
 ## Official Prompt 33D · Integrated local verification and candidate preparation
 
 The owner authorized integrated local engineering verification of the frozen Prompt 33B/S06 candidate: full Java 21 real-MySQL Maven tests, deterministic replay, exact image/JAR identity, synthetic loopback Compose and 17 browser checks, isolated restore, one current unsuppressed image/library Trivy/OSV assessment, S06-01/02/03 traceability and an owner-side Git candidate manifest. SD-06–SD-10 and the zero-unresolved-Critical public release gate remain in force. Unresolved deployment findings do not prevent unaffected local engineering checks. Dependency/image upgrades, security exceptions, public deployment, Git integration, Prompt 34/35 and final release acceptance are excluded. [Integrated record](../../docs/design/INTEGRATED_VERIFICATION_33D.md)
+
+## Official Prompt 34 · Persistent private local deployment and acceptance preparation
+
+The owner approved a private local deployment for manual synthetic product acceptance before separately evaluating temporary/free public hosting. Public deployment remains unapproved. Preserve SD-06–SD-10 technology freeze and SD-04 security policy. Reuse the verified Prompt 33D images and production Compose architecture; bind HTTPS ingress to loopback, use persistent MySQL data and external protected secrets, use supported bootstrap/admin paths only, prepare an owner-executable checklist, and leave the stack available. No upgrades, public exposure, security exceptions, source/config/migration/business-rule changes, destructive reset, Git integration, Prompt 35 or formal Stage 04 are authorized. [Local runbook](../../docs/design/LOCAL_ACCEPTANCE_RUNBOOK.md) · [Manual checklist](../../docs/design/MANUAL_ACCEPTANCE_CHECKLIST.md)
+
+## Official Prompt 34B · Booking failure and customer experience diagnosis
+
+The owner authorized a read-only diagnosis of the reported anonymous booking rejection and a credential/UI experience inventory. No application source changes, database modifications, credential revocation, or redesign were authorized. Diagnosis was inconclusive because the observed request could not be associated with an inspected anonymous context; stop before implementation absent further authorization.
+
+## Official Prompt 34C · Reservation limit verification and error diagnostics
+
+The owner supplied a captured 409 response labeled `INVALID_STATE_TRANSITION` with active-limit text and authorized confirming reservation-count semantics, correcting confirmed defects and clarifying customer errors/diagnostics. Preserve the active limit of three, persistent owner database, security policy and technology freeze. Do not deploy the new candidate to the owner stack without approval. The response condition alone is not proof that the active count was correct. [Prompt 34C record](../../docs/design/RELEASE_READINESS.md#prompt-34c--booking-limit-diagnostics-and-customer-errors)
+
+## Prompt 34C.1 · App-only local activation
+
+The owner explicitly authorized switching only the persistent local app service to the already verified Prompt 34C image. Verify the 18-path pre-update candidate manifest and exact image/JAR identities, retain MySQL/Nginx/volume/secrets/TLS/reservations, and preserve the public release security gate. No Maven rerun, source change, database recreation, public exposure or Git integration was authorized.
+
+## Prompt 34D · Customer Experience V2
+
+Owner-authorized customer experience checkpoint. Implemented a context/grant-scoped My Visits API, shared active-booking allowance, customer landing/booking/receipt/status/access/replacement UX and visual system. Preserved limits and authorization. Java 21 offline full verify passed 46 unit + 101 real-MySQL integration tests, zero failures/errors/skips; 92.38% overall line/75.30% branch and 96.78% core line/81.37% branch. ReplaySuite reran eight scenarios × three policies in both output orders and matched 25 artifacts. Separate candidate image `sha256:780236532a98bd25c6e912695e2cc2faed1ccf6b383ffc0f23f31c8865636001` contains a Maven-identical JAR (`c935b7a7926068262131514da679ff0c73418b893f52185cd3af80a930c451d3`). Isolated HTTPS/readiness/migration/non-root/security smoke passed. CUA browser host was unavailable; responsive/keyboard/visual checks remain pending. Persistent stack not switched. Previously owner-shared synthetic screenshot credentials are treated as exposed; values are excluded from records and no credential or booking was automatically changed. Staff-assisted credential recovery remains an approved but unimplemented P0 gap. See `docs/design/CUSTOMER_EXPERIENCE_V2.md`; private evidence `/tmp/queuenexus-prompt34d/`.
+
+## Prompt 34D.1 · Private Customer Experience V2 activation
+
+The owner authorized an app-only update to the Prompt 34D candidate in `queuenexus-local-acceptance`. Preflight verified the expected branch/HEAD/tree, empty Git index, the 40-path Prompt 34D candidate manifest checksum, exact Prompt 34C current image and Prompt 34D candidate/JAR identities, persistent container/volume identities and anonymized pre-update database aggregates. The current protected Compose env file was overridden explicitly with `QUEUENEXUS_APP_IMAGE=queuenexus:prompt34d-candidate`; only the app container was recreated. The persistent MySQL and Nginx containers, volume, credentials, accounts and records were preserved. No owner credential was used, cancelled or rotated. Certificate-validated route/health/CSP/cache/access-boundary checks passed. Authenticated access to an existing customer visit and all owner browser checks remain NOT RUN. Prompt 34C is retained for app-only rollback. See the runbook and private `/tmp/queuenexus-prompt34d1/` evidence.
+
+## Prompt 34D.A.1 · Product identity, browser corrections and dual-mode booking
+
+On 2026-12-14, verified the expected `feature/s06-local-acceptance` HEAD/tree and empty index while preserving 40 inherited candidate paths. Fixed booking initialization after tracing a handler binding to absent `#receipt-close` while the template provides `#receipt-clear`; this exception prevented catalog and date initialization. Added catalog and booking loading/retry/empty states, catalog-validated service preselection, scoped high-contrast hero controls, generic QueueNexus product landing and `/demo` synthetic portal. Booking UI now branches on authoritative session mode and mode appears in private visit/status projections. No business rule or migration changed.
+
+Java 21 offline Maven `clean verify` final run passed 46 unit + 102 real-MySQL integration tests (zero failures/errors/skips); coverage 92.38% overall line/75.27% branch and 96.78%/81.37% core policy/queue. An earlier run exposed an outdated tagline expectation and `/demo` access rule; both were corrected before the final passing run. JavaScript syntax passed. V1–V13 unchanged. Forward/reverse locale replay matched 24 outputs at `d30a2455682d970ddfc90afab144446c458b7a55976fa7bb02a6796d03453e85`; reports matched `3570f4fe1244041d483b9886d22496821939f494d265a286bca0712b7cd8783d`.
+
+Built, but did not activate, `queuenexus:prompt34da1-candidate` (linux/amd64, image ID `sha256:ef1cbd3b3ba5ee1a55097546746f74477db22b2eaee078879ec17d7f108f227f`; no registry digest). Its Java 21.0.13.1 JAR matches Maven at SHA-256 `304a84ceeb497222a29c18c5a3e4dc83066701294d400b52a23708cf2a8f76db`; runtime UID/GID 10001. Browser access host unavailable, so CX browser journeys, viewport, keyboard, console and certificate UI remain pending. Config audit identified no supported second-establishment provisioning workflow; sequence booking is covered in isolated MySQL tests but absent from current demo seed. MA-B02/owner acceptance remain NOT RUN; staff-assisted credential recovery is an open P0 gap; unresolved MySQL Criticals still block public release. Private logs/replay/image evidence are under `/tmp/queuenexus-prompt34da1/`. The existing acceptance Compose app/database were not modified.
+
+## Prompt 34D.A.4 · SaaS architecture amendment and delivery baseline
+
+On 2026-12-14, verified the required feature branch, HEAD/tree and empty Git index; verified all eight Prompt 34D.A.3 assessment artifact checksums. Converted owner-approved SA-D01–SA-D10 into an append-only architecture amendment and implementation baseline. SAAS-01–20 remain additive product requirements; canonical SA-D decisions are explicitly distinguished from historical SD/D/P decisions. The amendment specifies the one-establishment-per-client boundary, shared application/MySQL, `/t/{slug}` context routing, layered tenant isolation, V14+ migration proposal (not executable), separate platform authority, client lifecycle/permission/configuration contracts, route proposal, mandatory real-MySQL security tests, P0 staff-assisted credential recovery, traceability and dependency-ordered slices.
+
+No application, template, JavaScript, dependency, infrastructure or migration content was changed by this checkpoint; no migration, test suite, container operation or acceptance-data mutation was executed. The delivery baseline reconciles the detailed 79/131/205-hour full estimate and 36–52-hour reduced-core estimate with a scoped 52/72/105-hour estimate for the full presently stated scope. Confirmed capacity is 38.4 productive hours through Dec 20; 57.6 through proposed Dec 23 is conditional and remains below realistic scope. The full SAAS-01–20 target therefore needs owner scope/date reassessment; tenant isolation, security tests and P0 recovery are not proposed for waiver. Existing MySQL Critical findings continue to block public release under historical SD-04. Documentation and private checksums are recorded in `/tmp/queuenexus-prompt34da4/`.
+
+## Prompt 34D.A.5 · Owner decisions and exact SaaS approval package
+
+On 2026-12-14, verified branch/HEAD/tree, empty index, 49-path Prompt 34D.A.4 manifest (`50ba7eb194b4870fb6a6d0571f60b9c6391d650ea27b605dbef5b489957f67ba`) and eight Prompt 34D.A.3 artifact checksums. Consolidated owner-approved SA-D11–SA-D20 without renumbering prior decisions. Classified SAAS-01–20 and prepared a reduced-scope decision matrix, tenant route/lifecycle contract, credential-recovery proof proposal and dependency plan.
+
+Created review-only SQL drafts outside Git under `/tmp/queuenexus-prompt34da5/proposed-migrations/`: V14 tenant/platform foundation; V15 scope backfill; V16 composite integrity; V17 state/config finalization; legacy mapping template; preflight and postflight SQL. Drafts reference actual V1–V13 tables and parent paths. No SQL was parsed against a database, executed, or placed in executable Flyway resources. Generated FK names, populated-data preflight and explicit initial legacy lifecycle/entitlement mapping require exact V13-copy rehearsal and owner approval. Customer recovery remains an explicit owner decision: current context bound to visit plus supervisor attestation is proposed; all-context-and-credential-lost fails closed.
+
+Owner-confirmed capacity is 52.8 productive hours through Dec 23. The reduced competition scope's realistic estimate remains 72 hours (19.2h gap before contingency; 24h with 4.8h reserve). Local code, V1–V13, dependency/infrastructure pins, containers and acceptance database were untouched. No Maven, SQL execution, Docker mutation or browser verification occurred.
+
+
+## Prompt 35A.1 · Migration correction and V13 schema verification
+
+Reviewed the 34DA5 V14–V17 drafts against V1–V13 and a protected isolated restore. Corrected only the new review-only package under `/tmp/queuenexus-prompt35a1/proposed-migrations/`; the original 34DA5 package was preserved. The exact establishment mapping was verified without changing it. No V14–V17 DDL, backfill or mapping UPDATE was executed, and the persistent acceptance DB was not a migration target. Prompt 35A.2 must wait for owner approval of the corrected package checksums and mapping.
+
+
+## Prompts 35A.2 Phase B and 35A.3 · Isolated migration rehearsal
+
+SA-D27–SA-D33 authorized the immutable V14–V17 package and exact mapping.
+35A.2 successfully migrated a populated V13 restore and a fresh database,
+verified original logical business projections, and restored a migrated
+backup. Its integrity suite stopped at duplicate-key error 1062 in the
+first cross-tenant staff-role fixture, before the intended FK check.
+
+After explicit SA-D34 approval, 35A.3 resumed with the verified migrated
+backup and a separate disposable V13 interval fixture. It corrected only
+fixture data, completed the database integrity matrix, then adopted the
+approved reconciled documentation. No executable application migrations were
+added. No persistent database or application was a rehearsal target.
+
+
+## Prompt 35B.1 · Tenant implementation continuation
+
+SA-D35 approved reconciling the existing worktree after the 35B manifest
+gate identified 18 changed inherited files. Preserved the checkpoint and
+reproduced the failing cross-tenant assignment test. Strengthened the test
+to check missing-resource equivalence, unchanged assignment state and
+absence of a rejected operation outcome. No migration bytes changed.
+
+
+## Prompt 35B.2 · Remaining tenant acceptance
+
+Verified the 85-path continuation candidate and previous evidence.
+Continued under SA-D01–SA-D35. Added focused two-tenant scheduled, quota,
+dispatch/fairness and delegated-permission cases and attempted authenticated
+HTTP and restart verification on the isolated migrated copy. No new platform
+features or migration SQL changes.
+
+## Prompt 35C · Platform administration
+
+The owner authorized platform authentication, onboarding, manual activation,
+delegated permissions and associated tests, while freezing V1–V17 and requiring
+truthful platform-origin grant attribution. The source review identified the
+V16 grantor constraint as an unresolved implementation boundary.
+
+## Prompt 35C continuation
+
+The owner instructed Codex to implement independent platform functionality
+while leaving initial administrator provenance and password-bearing replay
+pending, preserving the approved migrations and infrastructure.
+## Prompt 35C.2
+
+The owner approved SA-D40–SA-D46 and authorized additive V18, truthful grant
+provenance, keyed password-request replay and isolated verification.
+## Prompt 35C.3
+
+The owner authorized focused platform clearance checks without a full project
+regression, image build or deployment.
+## Prompt 35D · Tenant configuration
+
+The owner authorized tenant configuration, dual-mode booking setup and focused
+verification under the existing schema, security and scheduling constraints.
+
+## Prompt 35D.1 · Remaining tenant configuration
+
+The owner authorized continuation from the recoverable 35D worktree, including
+session and inventory administration, dual-mode booking proof, tenant reports,
+branding delivery and administration UI within the V1–V18 schema.
+
+## Prompt 35D.2 · Finish implementation first
+
+The owner authorized completion of eligible session editing, mutable inventory
+capacity, remaining tenant administration UI, two-tenant DRAFT configuration
+and booking proof in both modes, and investigation of fixed-clock failures
+under a non-UTC host timezone. Codex preserved prior work, added the missing
+session/inventory mutations and end-to-end real-MySQL workflow, then ran one
+grouped targeted suite under `TZ=Asia/Kolkata`.
+
+## Prompt 35E · Customer portals and enquiry amendment
+
+The owner authorized completion of reduced-scope customer-facing marketing and
+tenant portal work, then approved SA-D47/SA-D48 and the official public contact
+email. Codex updated the generic homepage, safe featured-profile projection,
+static synthetic demo and public enquiry email flow. No live email was sent.
+
+## Prompt 35F.1 · Approved staff-assisted credential replacement
+
+The owner approved SA-D49–SA-D51 and authorized the existing 35F recovery
+scope. Codex added tenant-scoped supervisor recovery with exact visit-bound
+credential proof, same-scope replacement, encrypted receipt replay, rollback,
+audit and complete-loss denial. No persistent environment or migration changes
+were authorized or made.
+
+## Prompt 35G · Integrated SaaS Build verification
+
+The owner authorized integrated regression, canonical replay, migration and
+row-preservation review, candidate construction, isolated smoke and current
+image scanning. Codex verified the inherited 118-path worktree and completed
+the final full Java/MySQL lifecycle, replay, pinned image build and isolated
+smoke. The exact scan findings and unresolved preservation/security gates are
+recorded in the Build evidence and RELEASE_SECURITY_ASSESSMENT.md.
+
+## Prompt 35G.2.1 · Continue incomplete Build work
+
+The owner directed completion of the retained V13 replacement-baseline
+migration and SA-D54–SA-D56 tenant provisioning replay, with focused and final
+integrated verification and no persistent environment changes.
+
+## Prompt 35G.2.2 · Close remaining provisioning checks
+
+The owner requested targeted rollback, expiry, disclosure, cross-tenant and
+current-authorization verification, reusing the unchanged candidate and
+prior integrated evidence where production inputs remain identical.
+
+## Prompt 36 · Formal Build finalization review
+
+The owner requested an evidence-only reconciliation of Stage 3, tenant outcome
+expiry, candidate preservation, release obligations and an owner-managed Git
+procedure. Stage 4 and Git mutations were not authorized in this checkpoint.
+
+## Prompt 36.1 · Minimum Build browser gate
+
+The owner requested representative rendered customer journeys in both booking
+modes, staff operations and desktop/mobile checks on the inactive candidate,
+using isolated disposable infrastructure. Comprehensive Stage 4 acceptance
+and public-release gates were to remain open.
+
+### Prompt 36.2 · Alternative local browser verification
+
+The owner authorized direct local Chrome/CDP automation after the previous browser host failed, isolated candidate deployment, minimum customer/staff/responsive checks, and a scoped correction if a blocking defect appeared. No persistent activation, Git mutation or Stage 4 work was authorized.

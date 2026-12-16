@@ -117,3 +117,40 @@ The official Trivy `0.77.0` container at manifest `sha256:6c905f47039ccead7e05e9
 The 13 newly reported MySQL OpenSSL IDs are `CVE-2026-107493`, `107494`, `107496`, `121482`, `124709`, `35190`, `84785`, `84786`, `88822`, `88823`, `95690`, `95691` and `95692`, with installed `openssl`/`openssl-libs` `1:3.5.9-1.0.1.el9_9` and reported fix `1:3.5.10-1.0.1.el9_9`. The nine new app OS Medium IDs and their packages/fix hints are in the unsuppressed JSON; no new Critical or High ID appeared in the application image. The original MySQL `certifi` and `gosu` Criticals are still present at the same versions and fixed-version hints. The six Unknown rows remain classified Unknown. Counts are finding rows, not unique CVEs, and no individual High or Unknown exception is granted.
 
 The image scanner identified a Java archive inventory, but nested Spring Boot packaging warrants the separate extracted-library scan. A current OSV `/v1/querybatch` request for the same 99 Maven coordinates returned 99 results and **zero matches**. This supports the application-library checkpoint only; it does not clear image OS, MySQL or Nginx findings. The [33C-A applicability assessment](#prompt-33c-a-technology-freeze-and-focused-disposition--december-13-2026) remains the disposition basis. The zero-unresolved-Critical public release gate remains blocked pending evidence and owner decisions; local engineering verification can be reported independently.
+
+## Prompt 35G · Final inactive candidate scan · 2026-12-16
+
+Official Trivy 0.77.0 image manifest
+`sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36`
+scanned the exact inactive candidate app image
+`sha256:d2c69d5f7f962374613137e9cecff5aa00d7b9c4b7652c42e6538000b07bb7a8`,
+MySQL image
+`sha256:33f341bb4280a492e81e481adfb539cfaf0f47e3874bdf8f28f3fcb8fc13fd9a`,
+and Nginx image
+`sha256:4e1344beeb5325f610d40944e24a9cdfda2854969343779710cd8bfab9b5b09b`.
+The OS DB was updated `2026-12-16T07:07:06Z` and downloaded
+`2026-12-16T12:15:17Z`; the Java DB was updated `2026-12-16T01:00:52Z`
+and downloaded `2026-12-16T12:49:39Z`. No severity filters or finding
+suppressions were used.
+
+Results: app OS 3 High, 165 Medium, 29 Low; MySQL 2 Critical, 66 High,
+61 Medium, 8 Low, 1 Unknown; Nginx 3 High, 1 Medium. The MySQL Criticals are
+CVE-2026-144304 (`certifi`, reported fixed in 2026.10.18) and CVE-2025-68121
+(`stdlib`, reported fixed in Go 1.24.13/1.25.7/1.26.0-rc.3). The same MySQL
+image was previously recorded with 2 Critical, 35 High, 61 Medium, 7 Low and
+6 Unknown; the current database changed the reported High/Low/Unknown counts.
+The zero-unresolved-Critical SD-04 gate remains blocked. Frozen MySQL version
+and image were not changed.
+
+The candidate image scanner did not detect the nested Boot JAR, so a second
+Trivy SBOM scan covered all 103 JARs extracted from the exact image JAR
+(`f3a86f4e10f7c865163fa47f1bfc3c6dd85acacc87d630ad38c5506bdbae64d5`).
+The CycloneDX component inventory was cross-checked against the Java 21 Maven
+runtime dependency tree. It reported zero library vulnerabilities. Trivy
+warned that third-party SBOMs may produce inaccurate results; this is recorded
+as a limitation, not a claim that its warning can be ignored. Full JSON, SBOM,
+database metadata and checksums are in protected `/tmp/queuenexus-prompt35g/35g-final/security/`.
+
+## Prompt 36.2 · Rebuilt browser-gate candidate scan
+
+A reception-only template correction produced inactive image `sha256:a870bb65d763b08a4dc916d3938ae2d46c5c51d3741815ec15b28232b0b5a47c`. Pinned Trivy 0.77.0 scanned that exact image archive using the approved 2026-12-16 OS database, without severity filters or suppressions: 0 Critical, 3 High, 165 Medium, 29 Low and 0 Unknown OS findings, identical to the prior application scan. The image scanner still reported no nested-JAR vulnerabilities; all 104 embedded runtime JARs are byte-identical to the previously extracted and scanned library set, and six base image layers are identical. Full JSON and comparison evidence are protected in `/tmp/queuenexus-prompt362/`. The pinned MySQL image and its two unresolved Critical findings were unchanged, so SD-04 public-release clearance remains blocked. No security exception was granted.

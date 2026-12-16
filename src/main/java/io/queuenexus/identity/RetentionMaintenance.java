@@ -125,10 +125,10 @@ public class RetentionMaintenance {
                 """, Integer.class, id, oldBusiness);
         int ageMatureAudit = jdbc.queryForObject("SELECT COUNT(*) " + AGED_AUDIT, Integer.class, id, oldAudit);
         if (apply) {
-            deliveries.forEach(outcome -> jdbc.update("DELETE FROM credential_delivery WHERE outcome_id=?", outcome));
-            outcomes.forEach(outcome -> jdbc.update("DELETE FROM operation_outcome WHERE id=?", outcome));
-            tickets.forEach(this::retireTicket);
-            audit.forEach(entry -> jdbc.update("DELETE FROM business_audit WHERE id=?", entry));
+            deliveries.forEach(outcome -> jdbc.update("DELETE FROM credential_delivery WHERE est_id=? AND outcome_id=?", id, outcome));
+            outcomes.forEach(outcome -> jdbc.update("DELETE FROM operation_outcome WHERE est_id=? AND id=?", id, outcome));
+            tickets.forEach(ticket -> retireTicket(id, ticket));
+            audit.forEach(entry -> jdbc.update("DELETE FROM business_audit WHERE est_id=? AND id=?", id, entry));
         }
         return new Counts(deliveries.size(), outcomes.size(), tickets.size(), audit.size(), reservations,
                 ageMatureAudit, held, BATCH);
@@ -139,12 +139,12 @@ public class RetentionMaintenance {
                 (rs, row) -> rs.getBytes(1), parameters);
     }
 
-    private void retireTicket(byte[] ticket) {
-        jdbc.update("DELETE g FROM context_grant g JOIN customer_credential c ON c.id=g.credential_id WHERE c.ticket_id=?", ticket);
-        jdbc.update("DELETE FROM customer_credential WHERE ticket_id=?", ticket);
-        jdbc.update("DELETE FROM assignment WHERE ticket_id=?", ticket);
-        jdbc.update("DELETE FROM dispatch_record WHERE ticket_id=?", ticket);
-        jdbc.update("DELETE FROM eligibility_episode WHERE ticket_id=?", ticket);
-        jdbc.update("DELETE FROM ticket WHERE id=?", ticket);
+    private void retireTicket(byte[] establishment, byte[] ticket) {
+        jdbc.update("DELETE g FROM context_grant g JOIN customer_credential c ON c.id=g.credential_id AND c.est_id=g.est_id WHERE g.est_id=? AND c.ticket_id=?", establishment, ticket);
+        jdbc.update("DELETE FROM customer_credential WHERE est_id=? AND ticket_id=?", establishment, ticket);
+        jdbc.update("DELETE FROM assignment WHERE est_id=? AND ticket_id=?", establishment, ticket);
+        jdbc.update("DELETE FROM dispatch_record WHERE est_id=? AND ticket_id=?", establishment, ticket);
+        jdbc.update("DELETE FROM eligibility_episode WHERE est_id=? AND ticket_id=?", establishment, ticket);
+        jdbc.update("DELETE FROM ticket WHERE est_id=? AND id=?", establishment, ticket);
     }
 }

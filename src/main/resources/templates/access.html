@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Access a visit · QueueNexus', ~{::main})}">
-<main class="container py-4" data-page="access">
-  <h1>Access a visit</h1>
+<main id="main-content" class="container py-4" data-page="access">
+  <p class="eyebrow">Private access</p><h1>Open a visit</h1>
   <form id="access-form" method="post" class="qn-panel">
-    <p>Use the private status credential to view a visit. Use the management credential to view and cancel an eligible booking.</p>
+    <p>A status credential lets you view a visit. A management credential lets you view and take currently permitted actions, such as cancelling an eligible booking. These credentials are separate from your booking reference.</p>
     <label class="form-label" for="access-scope">Credential type</label>
     <select id="access-scope" class="form-select mb-3"><option value="VIEW">Status credential</option><option value="MANAGE">Management credential</option></select>
-    <label class="form-label" for="access-secret">Private credential</label>
+    <label class="form-label" for="access-secret">Private access credential</label>
     <input class="form-control mb-3" id="access-secret" type="password" required autocomplete="off" spellcheck="false" minlength="43" maxlength="43">
     <button class="btn btn-primary">Open visit</button>
     <p th:replace="~{journey-parts :: feedback}"></p>
   </form>
+  <section class="qn-panel mt-4"><h2 class="h5">Need a replacement?</h2><p>If you still have a management credential, open that visit and use the credential replacement option in My Visits. If you have lost management access, contact a supervisor for assistance; supervisor-assisted recovery is not available through this page yet.</p></section>
 </main></html>

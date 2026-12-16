@@ -54,7 +54,7 @@ public class CommandTransaction {
         }
     }
 
-    static boolean retryable(Throwable failure) {
+    public static boolean retryable(Throwable failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             if (cause instanceof SQLException sql && (sql.getErrorCode() == 1205 || sql.getErrorCode() == 1213)) {
                 return true;

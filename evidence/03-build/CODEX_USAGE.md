@@ -236,3 +236,251 @@ Codex used local read-only Git, file, image and Docker Desktop inventory inspect
 Codex used local Git/diff and approved-document review, a private tracked/untracked snapshot, Java 21 offline Maven with Testcontainers on the existing Docker Desktop daemon, Surefire/Failsafe XML and JaCoCo inspection, the established separate-JVM replay scripts, SHA-256 and byte comparison of the image-extracted JAR, task-scoped Compose, the existing headless Chrome/CDP browser harness, a protected `mysqldump`/isolated database restore, a temporary Java application probe for encrypted-delivery readability, pinned Nginx `-t`, official digest-pinned Trivy 0.77.0 with newly downloaded OS/Java databases, and a current OSV querybatch for 99 packaged Maven coordinates. Resource-intensive phases ran sequentially with 3 GiB stop monitoring and task-only cleanup traps. No subagent, external app connector, public endpoint, remote CI or Git integration was used. The developer context identifies GPT-6, without a more precise runtime model identifier. Human effort is unmeasured.
 
 Exact arguments and outputs are in `/tmp/queuenexus-prompt33d/`: `maven-monitored.sh` (`TZ=UTC mvn -o -B -ntp clean verify`), `replay-check.sh`, `image-verify.sh`, `local-stack-check.sh` and its deploy/browser/restart/restore scripts, `restart-boundary-check.sh`, `nginx-config-check.sh`, and `scan-current.sh` (`image --input` and extracted-library `rootfs` with no severity filters). OSV used `curl --fail --silent --show-error --max-time 60 -H 'Content-Type: application/json' --data-binary @/tmp/queuenexus-prompt33d/runtime-osv-query.json https://api.osv.dev/v1/querybatch -o /tmp/queuenexus-prompt33d/runtime-osv-response.json`. A separate build-base digest was unavailable for local `image inspect`; exact app and release image IDs were verified. The first Compose run failed because Docker Desktop could not bind-mount `/tmp` secrets and was cleaned; task-only workspace mounts resolved it. Immediate post-restart probes returned 502; a focused wait verified recovery and redirect integrity. Failures and corrections remain in private evidence.
+
+## Official Prompt 34 · Private persistent local acceptance
+
+Codex verified the exact requested branch/HEAD/tree and clean worktree/index, inspected approved deployment/bootstrap sources, host RAM/swap/disk and Docker Desktop inventory/context, port availability, existing image/JAR identities and Compose configuration. Existing Docker Desktop had been stopped; `docker desktop start` started that existing daemon. It did not create another daemon. A protected owner directory was created outside the repository. OpenSSL generated random local-only secrets and a self-signed localhost certificate. Compose ran as the named `queuenexus-local-acceptance` project with existing pinned images. The app's supported local bootstrap ran as a one-off container and was removed; staff account provisioning for the remaining roles used the authenticated admin API with CSRF and idempotency. A read-only curl smoke check used `--cacert`, not disabled certificate validation. The browser access host was unavailable (`cua.getState` inventory error); actual owner browser acceptance remains pending. No Maven suite, full browser suite or source build was run because the candidate was byte-identical to Prompt 33D.
+
+Commands executed included `docker desktop status/start`, `docker --context desktop-linux compose ... config --quiet`, `... up -d --wait`, project-scoped `ps`, `image inspect`, `stats --no-stream`, `inspect`, and `curl --cacert ...` checks for `/`, `/book`, `/staff/login` and `/actuator/env`. Temporary helper scripts `/tmp/create-local-acceptance-config.sh`, `/tmp/seed-local-acceptance.sh` and `/tmp/provision-local-staff.py` used only protected local paths and were not added to Git. Private credentials are not reproduced here. At final resource sample Docker Desktop showed ~5.9 GiB host available, 605 MiB swap used, 261 GiB free disk, and app/MySQL/Nginx usage of about 410/598/19 MiB. The task-only acceptance stack remains running by design. The complete Prompt 34 wall-clock interval was not captured reliably; the stack had been healthy about 6 minutes at its final resource check. Human effort is unmeasured. The developer context identifies GPT-6, without a more precise runtime model identifier.
+
+### Focused smoke check follow-up
+
+A protected-script HTTPS smoke used the local certificate and private receptionist account. Landing, booking, staff login, JavaScript asset, and readiness endpoints returned 200. Reception access returned 200; receptionist access to `/staff/admin` returned 403. An administrative POST without a CSRF token returned 403. A random private booking lookup without credentials returned 401 with `Cache-Control: no-store, private`. The session cookie was Secure, HttpOnly and SameSite; HSTS, Content-Security-Policy, Referrer-Policy and X-Content-Type-Options were present. These checks do not constitute the previous 17-case browser suite or owner manual acceptance.
+
+The first `MAX(version)` SQL query returned `9` because Flyway's version column is textual and lexicographic maximum orders `9` above `13`. I inspected the full successful history ordered by `installed_rank`; it contains each version 1 through 13 exactly once, latest V13. Bootstrap counts were one establishment, two services, two counters and 14 sessions.
+
+Final closeout sample after the last smoke run: 5.7 GiB available host RAM, 815 MiB swap used, and task container use approximately 422 MiB app, 598 MiB MySQL, 19 MiB Nginx; all three remained healthy and Nginx remained on `127.0.0.1:18473`.
+
+## Prompt 34C · Focused verification and candidate build
+
+Baseline verified at branch `feature/s06-local-acceptance`, HEAD `8398e135132ecca6d5946e9828adcb73a3b3a1b5`, tree `b477f0bab5c7eda64f009479fa5ea73ae1cb2e04`; inherited Prompt 34 docs were preserved and the Git index remained empty. Read-only application-database inspection reported one context and two active unclaimed bookings, service/date aggregates were Registration and Collection on 2026-12-15, and the active cap override was not set in the production runtime (default 3). No customer identifiers or credentials were retained. The browser correlation could not be tied to that context.
+
+Commands included `free -h`, `df -h .`, Java 21 version, Docker Desktop context/health/stats/image inspection, and a read-only MySQL aggregate query for total contexts plus active confirmed reservation counts grouped by service/business date/status; no identifiers were selected. A container shell check reported the active-limit environment override as unset without printing values. Other commands: `node --check src/main/resources/static/assets/journey.js`; focused `TZ=UTC ./mvnw -o -B -ntp -Dtest=ApiProblemsTest,StaffSessionFilterTest '-Dit.test=BookingIT#bookingApiReturnsDistinctDuplicateCodeAndLogsMatchingCorrelation+cancelledAndClaimedReservationsReleaseUnclaimedContextCapacity' verify`; final `TZ=UTC ./mvnw -o -B -ntp clean verify`; `docker --context desktop-linux build --memory=1536m --memory-swap=1536m --pull=false --tag queuenexus:prompt34c-candidate .`; candidate `java -version`; image inspect/create/copy/remove for JAR identity. Initial test attempts exposed a `StaffSessionFilterTest` mock signature compile error, a direct ProblemDetail test missing Spring's ProblemDetail Jackson mixin, an existing replacement-flow code expectation, and a test helper overload typo. Each was corrected without weakening behavior/assertions; final verification and the affected cap test passed. Dockerfile build and JRE digests are recorded in source; JDK base digest was verified from build output but its base image ID was not separately inspectable under a local tag. No Docker resources other than the named temporary JAR-inspection container and Testcontainers-owned isolated test containers were removed.
+
+Prompt 34C evidence is held privately in `/tmp/queuenexus-prompt34c/`; Maven output is `maven-full.log`. `SHA256SUMS` covers the Maven log, candidate JAR and JaCoCo CSV; `candidate-files.sha256` fingerprints the 18 intended changed paths. The candidate image is local `linux/amd64`, ID `sha256:9691367a079fe64eeadc014201f9817f484593fc63112dbb4a21037d5e79aaa8`, user `10001:10001`, with no registry digest. The image-contained JAR and `target/queuenexus-0.1.0-SNAPSHOT.jar` both hash to `986a4ccf7d3c3ff4cec3447d9eb8b9a1d52fb9e3a8dbfd77c700cd07442bcbf5`. Current verified memory samples ranged from 4.4 to 6.4 GiB available, above the 3 GiB stop threshold; host disk remained 260 GiB free. Docker Desktop reports 3,761 MB total. The persistent owner stack remained healthy on its original image at `https://localhost:18473`; no DB writes or application switch were made. Measured phases: final Maven 2m15s; image build 1m44s; focused Maven checks included 31.8s, 22.6s and 6.5s. First timestamped Maven activity was 08:56:51 UTC and final verification/cleanup sampling was 09:34:27 UTC, an observed interval of 37m36s; preflight before the first timestamp is not included. Human effort is unmeasured. Actual tools used were shell/Maven, Docker Desktop, Node syntax check, and repository editing; developer context identifies GPT-6, no more precise runtime model ID available.
+
+## Prompt 34C.1 · App-only activation evidence
+
+Entry baseline was branch `feature/s06-local-acceptance`, HEAD `8398e135132ecca6d5946e9828adcb73a3b3a1b5`, tree `b477f0bab5c7eda64f009479fa5ea73ae1cb2e04`; inherited Prompt 34C changes were preserved and the Git index was empty. The 18-path manifest `/tmp/queuenexus-prompt34c/candidate-files.sha256` (SHA-256 `c6a2ffa0a049a486246b359ddea637051b7123ee451cb9f42b986c7eb6c24f94`) was checked before the runbook deployment record was appended; all entries matched at that point. The manifest's runbook entry now differs because the runbook records activation. `/tmp/queuenexus-prompt34c/SHA256SUMS` verified the accepted Maven log, candidate JAR and JaCoCo CSV.
+
+Using the existing `desktop-linux` Docker Desktop context, the documented Compose override replaced only the app container. Candidate image ID/JAR hash matched. App container `2f826e6659d24bf7a17a6f558fc0309634d7bfecce17f32b1432947ae97e8653` is healthy as UID 10001. MySQL and Nginx container IDs/image IDs, `queuenexus-local-acceptance_mysql-data` volume inspect data, secret/TLS source paths, database aggregate output and Flyway V1–V13 history were unchanged. Reservation aggregate: one anonymized context, two confirmed active unclaimed records (Collection and Registration, 2026-12-15). HTTPS verified landing, booking, readiness, liveness and actual template asset paths returned 200; `/actuator/env` returned 404. The initial wrong asset URL probe returned 404 and was corrected after template inspection. Previous app image remains locally available. No Maven suite was rerun, no owner booking was modified, and the stack remains healthy at `https://localhost:18473`.
+
+First Docker status probe was denied access to the Docker Desktop socket in the workspace sandbox; an approved read-only retry succeeded. Final observed host availability was 5.4 GiB RAM, 2.4 GiB swap used, and 260 GiB disk free. Approximate task interval from first private evidence snapshot to final check was seven minutes. Codex used shell, Docker Compose/inspect, HTTPS curl with the local CA, SHA-256 manifests, and repository documentation editing. No browser UI, Maven, scanner, public endpoint, or Git integration was used in this checkpoint. Human effort is unmeasured.
+
+## Prompt 34D · Customer Experience V2
+
+Tools used: repository shell/read/write, Maven Wrapper, Surefire/Failsafe/JaCoCo, ReplaySuite, Node syntax check, Docker Desktop/Compose, HTTPS `curl` with the isolated local certificate, CUA attempt, Git status/diff checks, and SHA-256. The first full run caught one stale tagline assertion; it was updated and clean full verification passed. A first standalone replay invocation used the host default Java 17 and exited before running because the JAR requires classfile version 65; rerunning with `/usr/lib/jvm/java-21-openjdk-amd64/bin/java` completed the matrix/report comparison successfully. CUA reported `Browsers: The browser access host is unavailable`, so there is no visual, responsive, keyboard or accessibility browser result. A narrowly scoped CSP image allowance followed inspection of locally hosted Bootstrap SVG data URIs. Private evidence is under `/tmp/queuenexus-prompt34d/`. Model identity, human effort and total elapsed time are unmeasured.
+
+## Prompt 34D.1 · Private Customer Experience V2 activation
+
+Used repository inspection, SHA-256 manifest verification, existing Docker Desktop context, read-only database aggregate queries, image/JAR/container/volume inspection, one Compose `up -d --no-deps --wait app` with the explicit Prompt 34D tag, certificate-validated `curl`, Docker health/identity checks and post-update read-only aggregates. A first aggregate query failed due to MySQL `ONLY_FULL_GROUP_BY`; the corrected aggregate grouped by the raw revocation timestamp and ran read-only. No full Maven suite, browser automation, authenticated customer request, database mutation, credential action or public endpoint was used. Available RAM was 5.9–6.0 GiB, swap used about 2.1 GiB, disk free about 260 GiB. The app transition took about 21 seconds; full checkpoint elapsed time was not captured reliably; human effort is unmeasured.
+
+## Prompt 34D.A.1 · Product identity and booking modes
+
+Used repository source/document review, Git status/diff/whitespace checks, Java 21 Maven Wrapper, Surefire/Failsafe/JaCoCo reports, MySQL Testcontainers, Node `--check`, separate-JVM replay comparison, Docker Desktop image build/inspect, SHA-256, and CUA browser inventory. CUA returned `Browsers: Error: The browser access host is unavailable`; no visual/browser/manual acceptance was run. Final Maven command: `TZ=UTC JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 PATH=/usr/lib/jvm/java-21-openjdk-amd64/bin:$PATH ./mvnw -o -B -ntp clean verify` (46 unit, 102 integration passed). Replay used Java 21 forward en-US and reversed tr-TR processes; canonical outputs/reports matched. Image built from the unchanged pinned Dockerfile; persistent stack not switched. Docker base digest references were not independently present as local image objects, so no local base image IDs are claimed. Resource samples ranged 5.04–6.61 GiB available RAM, above 3 GiB; no global prune or unrelated resource cleanup. Detailed logs are private under `/tmp/queuenexus-prompt34da1/`. Full wall elapsed time and human effort were not captured reliably.
+
+## Prompt 34D.A.4 · SaaS architecture amendment
+
+Used shell/repository inspection to verify branch, HEAD/tree, empty index, inherited Prompt 34D.A.1 candidate manifest and all eight private Prompt 34D.A.3 assessment checksums. Reviewed source-grounded assessment and existing architecture/planning/evidence; authored six planning amendments plus `SAAS_OWNER_DECISIONS.md`. Ran Git status, whitespace and checksum checks. No agents, browser, Maven, Docker mutation, SQL, migration or external service was used. Resource samples stayed above the 3 GiB threshold; no container/image/volume or persistent acceptance data changed. This was documentation-only; human effort and exact total wall elapsed time were not independently measured.
+
+## Prompt 34D.A.5 · SaaS approval package
+
+Used repository/source inspection, `sha256sum -c` for the inherited candidate and assessment evidence, `git status`, `git diff --check`, read-only container inventory and host memory/disk samples. Reviewed V1–V13 DDL plus D-06, P-05–P-07, ED-09/10 and credential/authorization/maintenance code. Authored planning-only appendices and private SQL design drafts. No database connection, SQL parser, Maven, browser, container mutation, or network call was used; drafts are explicitly untested and non-executable by repository location. No credentials/private data captured. Persistent stack and candidate image remain unchanged; available RAM stayed above 3 GiB. Exact wall elapsed time and human effort were not measured.
+
+
+## Prompt 35A.1 · Tools and verification actually used
+
+Used repository shell tools for Git baseline/checksum checks, source and migration inspection, and protected evidence generation. Used existing Docker Desktop `desktop-linux`; inspected pinned image/container/volume identities; performed a schema-scoped consistent logical dump, restored it to one task-owned MySQL 8.4.13 container on `--network none` with a 1.5 GiB memory cap, and ran only read-only metadata, preflight, logical-count, `CHECK TABLE` and Flyway-history queries on that copy. The app schema credential was not root and the dump command was read-only, but its grant is ALL on the QueueNexus schema; a dedicated dump-only account was not present. No Maven suite, scanner, browser, migration DDL, application update, network call, agent or persistent data mutation was used. Host available RAM stayed above 3 GiB; the disposable container/volume were explicitly cleaned. Actual model identity and exact task elapsed time were not available from the execution timer; human effort is unmeasured.
+
+
+**Sensitive-output note — Prompt 35A.1:** A malformed shell grep pattern involving backticks caused a truncated binary/escaped SQL INSERT excerpt from the private dump to appear in an internal tool result. It may include opaque digests or encrypted delivery bytes; no plaintext credential, password, cookie or encryption key was intentionally retrieved. Treat that transcript excerpt as sensitive; it was not copied to repository or evidence files. No customer record or key was changed. The exact dump remains mode 0600 in the mode-0700 private task directory.
+
+
+## Prompt 35A.3 · Tools and evidence
+
+Used source and checksum verification, Python fixture and result tooling,
+Docker Desktop, MySQL 8.4.13, Java 21, Flyway 11.14.1 and Connector/J 26.10.0.
+Restored protected backups in FK dependency order with checks enabled.
+Tests used schema-scoped credentials and private disposable Docker resources.
+Ran the unchanged MigrationRunner for the separate V13 arrival-window
+fixture. Captured only counts, constraint names and protected logical
+digests. Removed the task-owned resources and ephemeral credentials.
+No Maven, remote CI, browser, deployment or application changes occurred.
+Model: GPT-6.2-sol. Human effort: unmeasured.
+
+
+## Prompt 35B.1 · Exact-source verification evidence
+
+Used protected worktree archive and SHA-256 manifests, source and Git
+inspection, Java 21 Maven wrapper, existing pinned MySQL Testcontainers,
+the JUnit launcher, JaCoCo, Node syntax validation, deterministic replay
+and isolated migrated credential checks. During the first full run,
+Docker Desktop timed out. Preserved the incomplete log and recovered by
+running three sequential isolated batches. The foundation batch reported
+all tests green before its launcher remained alive during shutdown. Its
+JUnit summary and termination coverage were collected, and the subsequent
+booking launcher exits explicitly on success. One compatibility restart
+had overlapped the initial integration run and was interrupted. The final
+compatibility check ran after the sequential integration batches.
+Evidence is protected under `/tmp/queuenexus-prompt35b1/run.xl4KEOHO`.
+Model GPT-6.2-sol. Human effort unmeasured.
+
+## Prompt 35C · Source and baseline review
+
+Codex checked the inherited fingerprints, approved migration bytes, persistent
+container identities and grant/audit source definitions. No tests were run and
+no application implementation was added. Model and reasoning effort were not
+independently observable in this checkpoint.
+
+## Prompt 35C continuation
+
+Codex implemented and reviewed the independent platform components and ran
+focused Java 21, pinned real-MySQL integration and JavaScript syntax checks.
+Full project regression and browser checks were not run. Model and reasoning
+effort were not independently observable.
+
+
+## Prompt 35B.2 · Verification tools
+
+Used Java 21 Maven wrapper, pinned MySQL Testcontainers, sequential JUnit
+lanes, JaCoCo, Node and the deterministic replay tool. The retained
+compatibility containers were verified by full identity, private network and
+database provenance before the HTTP run. HTTP fixture credentials and
+delivery keys remained protected. Evidence directory: `/tmp/queuenexus-prompt35b2/run.DraCpxsA`.
+Model GPT-6.2-sol. Human effort unmeasured.
+## Prompt 35C.2
+
+Codex implemented V18 and platform changes, then used Java 21 and pinned MySQL
+in disposable internal-network containers for focused verification. The first
+negative constraint assertion expected the wrong Spring exception class; the
+fixture assertion was corrected without changing SQL. Full 35G verification
+was not run. Model and reasoning effort were not independently observable.
+## Prompt 35C.3
+
+Codex used pinned MySQL in disposable internal-network containers and exercised
+real HTTP for application-managed upgrade and restart. Two fixture assertions
+were corrected after failures: a MySQL trigger required unavailable SUPER
+privilege, and a numeric JDBC value was a long. The final tests passed; earlier
+private evidence lost during a host restart was not recreated as original.
+## Prompt 35D · Partial tenant configuration
+
+Codex implemented profile, service, counter and delegated permission APIs and ran
+focused Java 21 and isolated real-MySQL tenant tests. The remaining configuration
+modules and end-to-end proof have not been completed.
+
+## Prompt 35D.1 · Session and administration continuation
+
+Codex added future session and inventory creation, staff/capability/report reads,
+same-origin branding stylesheet, and an administration workspace connected to
+the available tenant APIs. The focused real-MySQL dual-mode API test passed for
+time-window and sequence customer bookings. The existing 20-test tenant suite
+passed under UTC in this continuation; one non-UTC run failed its fixed-clock
+walk-in fixtures and was not counted as a code pass. Model and reasoning effort
+were not independently observable.
+
+## Prompt 35D.2 · Configuration completion
+
+Codex added future-session replacement and future inventory capacity/suspension
+updates with current tenant authorization, configuration versions, transactional
+audit/outcomes, obligation checks and a shared staffed-capacity guard. It added
+the two-tenant platform-onboarding-to-booking HTTP test and corrected the
+synthetic platform fingerprint key so it is distinct from the delivery key.
+The final focused Java 21/Testcontainers run passed 52 unit tests and 22 real
+MySQL integration tests (zero failures, errors or skips) under `TZ=Asia/Kolkata`.
+`node --check` passed for both JavaScript assets. The fixed-clock mismatch was
+in the Testcontainers JDBC timezone fixture: explicitly setting
+`connectionTimeZone=UTC` made the tests pass with the host in Asia/Kolkata;
+application datasource sessions already set MySQL `time_zone` to UTC. No full
+regression, browser accessibility pass, candidate build or activation was run.
+Model and reasoning effort were not independently observable.
+
+## Prompt 35E
+
+The focused Java 21 run passed 6 unit tests and 6 pinned-MySQL HTTP integration
+tests with zero failures, errors or skips. JavaScript syntax and `git diff
+--check` passed. Real browser acceptance, live SMTP delivery, full regression,
+coverage, canonical replay and candidate build were not run. Model identifier
+and reasoning effort were not independently observable.
+
+The pinned Nginx image passed `nginx -t` after adding ingress peer-based
+enquiry limiting. A subsequent unit rerun passed 6/6 after the in-process
+backstop was raised so visitors behind the proxy are not treated as one
+low-volume client.
+
+## Prompt 35F.1 · Focused recovery implementation
+
+Java 21 `test-compile` succeeded. The focused real-MySQL tenant integration
+class passed 25 tests with zero failures, errors or skips. It covers supervisor
+authority, reservation and ticket proof, expiration, receptionist and foreign
+tenant denial, VIEW scope preservation and MANAGE denial, context-only and
+complete-loss denial, current authorization before replay, protected same-key
+delivery replay, changed-request conflict, audit-secret exclusion, concurrent
+replacement and rollback when audit persistence throws. An initial direct
+Failsafe attempt used stale test classes; the final run compiled first. The
+audit rollback test uses a scoped JdbcTemplate spy because the pinned MySQL
+container disallows trigger creation under binary logging. Recovery uses a
+separate bounded IP throttle from ordinary credential exchanges. Full suite,
+coverage, replay, browser acceptance and candidate build were not run.
+
+## Prompt 35G · Integrated verification
+
+Ran `TZ=Asia/Kolkata ./mvnw -B -ntp clean verify` on Java 21 after fixing
+three directly relevant issues found by the initial run: a stale V17 test
+expectation, missing TENANT_AUDIT_VIEW in a test administrator fixture, and
+optional SMTP health incorrectly participating in core readiness. Final
+Surefire/Failsafe totals were 57/140, zero failures/errors/skips. JaCoCo: 92.10%
+line/72.08% branch overall; policy+queue 96.99%/81.61%. All 24 replay outputs
+matched in forward en_US and reverse tr_TR runs. Built and smoke-tested the
+inactive pinned candidate. Trivy 0.77.0 scanned the exact app/MySQL/Nginx image
+archives and a CycloneDX inventory of all 103 packaged runtime JARs; no
+findings were suppressed. The SBOM scan emitted Trivy's third-party SBOM
+accuracy warning. MySQL retained two Criticals. Original protected V13 backup
+and row digests were not available, so comprehensive original-row preservation
+was not claimed. Exact reports are under `/tmp/queuenexus-prompt35g/35g-final/`.
+
+## Prompt 35G.2.1 · Actual continuation
+
+Executed a protected acquired-baseline V13→V18 migration, original-column
+row-digest comparison, metadata-derived orphan and table checks, and restart.
+Focused verification: 3 HMAC unit + 1 real-MySQL provisioning integration test
+passed; one first invocation used stale compiled tests and is excluded. Final
+Java 21 clean verify: 58 unit + 140 real-MySQL tests, zero failures/errors/skips.
+Built and scanned one inactive candidate and performed isolated health and tenant
+login startup/restart checks. Prior replay evidence was reused after checking
+that queue/policy code and dependency versions were unchanged.
+
+## Prompt 35G.2.2 · Focused verification
+
+Added one real-MySQL tenant HTTP test and ran its final focused execution:
+1 test, zero failures/errors/skips. The test covers injected audit failure,
+retry, two tenants, revoked grants and ceiling, disabled staff, retention and
+response/audit/log disclosure checks. Test-only fixture configuration and
+documentation changed. The prior 58-unit/140-integration clean verify and
+coverage, 24 replay outputs, exact image scan and isolated smoke were reused
+after production build-input checksum comparison.
+
+## Prompt 36 · Build finalization review
+
+Verified the inherited candidate, evidence and recoverable checkpoint SHA-256
+values and current worktree files. Inspected approved retention, authorization,
+SaaS delivery and security records, Git status/diff summary and candidate image
+identity. Performed a limited candidate-file signature check for private-key
+headers and common AWS/GitHub token patterns; no matches. No app test, browser
+test, migration, build, scan, Git mutation or persistent environment start was
+performed. A missing required candidate-era responsive/staff browser check was
+identified in the delivery baseline; no browser success was inferred.
+
+## Prompt 36.1 · Browser access unavailable
+
+Verified prior candidate, evidence and archive checksums, the branch/index and
+exact image identity. A stopped task-only container was created solely to copy
+and hash the image JAR, then removed; the embedded JAR matched the expected
+checksum. Chrome 151.0.7922.108 is installed. The browser-control inventory
+returned `The browser access host is unavailable`; an attempted blank in-app
+browser tab returned the same error. No interactive rendered browser journey,
+viewport or console verification was run. No application test, migration,
+rebuild, scan or persistent acceptance stack start was performed.
+
+### Prompt 36.2 · Actual execution
+
+Used shell, Docker, installed Chrome 151/CDP via existing Node.js, a dedicated sandboxed browser profile, and task-local TLS trust. Tested real customer and staff browser interactions. Found and fixed the reception receipt template omission; ran one focused Java 21 real-MySQL integration test (1 passed, zero failures/errors/skips), built one replacement inactive image, and checked its browser receipt/check-in/status behavior. Measured six responsive viewports and captured sanitized screenshots. Compared six unchanged base layers and 104 unchanged embedded runtime JARs to the previously scanned image; one exact rebuilt-image OS scan was run with pinned Trivy 0.77.0 (0 Critical, 3 High, 165 Medium, 29 Low); prior extracted-library scan was reused because all 104 libraries are byte-identical. No full regression, replay or migration rehearsal was run. The original browser-host failure remains historical evidence.

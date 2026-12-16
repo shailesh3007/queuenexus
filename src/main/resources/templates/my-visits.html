@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('My visits · QueueNexus', ~{::main})}">
+<main id="main-content" class="container py-4" data-page="my-visits">
+  <p class="eyebrow">Your private space</p><h1>My visits</h1>
+  <p class="lead">Visits appear here after you open their private status or management credential in this browser.</p>
+  <section class="allowance-card mb-4" aria-labelledby="allowance-title"><div><p class="eyebrow">Booking allowance</p><h2 id="allowance-title" class="h5 mb-1">Active bookings</h2><p id="allowance-text" class="mb-0" role="status">Checking your current allowance…</p></div><a class="btn btn-primary" th:href="@{/book}">Book another visit</a></section>
+  <p id="my-visits-feedback" class="qn-message" role="status" aria-live="polite" tabindex="-1"></p>
+  <section id="my-visits-list" class="visit-list" aria-label="Your visits"><p role="status">Loading your visits…</p></section>
+  <section th:replace="~{journey-parts :: receipt}"></section><th:block th:replace="~{journey-parts :: receiptCard}"></th:block>
+  <section class="qn-panel mt-4" aria-labelledby="lost-access-title"><h2 id="lost-access-title" class="h5">Lost your private access details?</h2><p>Use a current management credential above to replace a lost credential. If you have lost management access, contact a supervisor for assistance. Supervisor-assisted credential recovery is not available through this customer page yet; a booking reference alone cannot restore private access.</p><a class="btn btn-outline-primary" th:href="@{/access}">Open a private credential</a></section>
+</main></html>
