@@ -53,7 +53,7 @@ sequenceDiagram
   C->>A: Choose tenant service/date/mode
   A->>DB: Read authoritative inventory
   C->>A: Confirm booking with operation key
-  A->>DB: Lock business/inventory; validate and commit reservation, quota, outcome
+  A->>DB: Lock business/inventory, validate and commit reservation, quota, outcome
   A-->>C: Private receipt and scoped access
   R->>A: Verify physical arrival and check in
   A->>DB: Lock, claim once, issue ticket and audit

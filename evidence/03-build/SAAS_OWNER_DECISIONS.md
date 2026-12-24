@@ -338,3 +338,25 @@ These seven approvals define work and boundaries; they do not approve vulnerabil
 - **SA-D121 — Owner environment protection:** Leave `qn441`, its database, volumes, credentials, TLS and SMTP configuration unchanged. Manual acceptance remains paused. Preserve MAN-052 environment-file safeguards; no public deployment.
 
 These decisions approve work, not test outcomes, a vulnerability exception, infrastructure pin adoption beyond SA-D114, owner-candidate switching, Git publication or public release. SD-04 and SD-06–SD-10 remain binding.
+
+
+## SA-D122 · Staff password API error-contract correction (approved December 24, 2026)
+
+The owner approved adding `AccountPasswordApi.class` to the existing
+`BookingErrors` controller advice allowlist and extending the existing
+`TwoTenantConfigurationWorkflowIT` with focused HTTP regression assertions.
+
+Preserve password business rules, current authorization, tenant isolation,
+CSRF, session revocation and existing password storage. No dependency,
+database migration or permission changes are authorized.
+
+Use targeted RED-GREEN verification and retain mandatory full committed
+CI verification. Preserve historical test evidence and exclude raw
+synthetic credentials, cookies and CSRF tokens from public evidence.
+
+The focused remediation passed on December 24, 2026.
+See [SA-D122 remediation evidence](../05-review/SA-D122_PASSWORD_API_ERROR_CONTRACT.md).
+
+This decision does not authorize an owner environment switch,
+vulnerability acceptance, infrastructure changes or public deployment.
+SD-04 and SD-06–SD-10 remain binding.

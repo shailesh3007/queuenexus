@@ -2,7 +2,7 @@
 
 The [source-derived request/status supplement](API_V20_SOURCE_DETAILS.md) lists each mapped controller's declared body DTO, path/query/header inputs, return type and literal success status. The [response and error matrix](API_V20_CONTRACT_MATRIX.md) reconciles all 91 route rows with record fields, controller-local failures and the shared problem contract. Conditional service-level failures remain explicitly source-dependent.
 
-**Source:** Controller annotations in the uncommitted Prompt 47.1 implementation. Tenant routes below are normally addressed under `/t/{tenantSlug}`; the tenant filter resolves the slug and never falls back to a default tenant. Platform routes use a separate authentication realm. The optional public enquiry route is global. The [approved design contract](design/API_CONTRACT.md) and controller DTOs define request/response details; this inventory is a statically checked route map, **not** a generated OpenAPI specification or a claim of runtime probing in Prompt 48.
+**Source:** Controller annotations in the committed V20 implementation at `cdbd716a97d22f672a86fe9da6995c04a0eb58cb`. Tenant routes below are normally addressed under `/t/{tenantSlug}`; the tenant filter resolves the slug and never falls back to a default tenant. Platform routes use a separate authentication realm. The optional public enquiry route is global. The [approved design contract](design/API_CONTRACT.md) and controller DTOs define request/response details; this inventory is a statically checked route map, **not** a generated OpenAPI specification or a claim of runtime probing in Prompt 48.
 
 ## Cross-cutting contract
 
@@ -33,17 +33,17 @@ The [source-derived request/status supplement](API_V20_SOURCE_DETAILS.md) lists 
 | `GET` | `/api/v1/catalog/services` | Tenant public or browser context | `BookingApi.java:121` |
 | `GET` | `/api/v1/catalog/services/{service}/sessions` | Tenant public or browser context | `BookingApi.java:128` |
 | `POST` | `/api/v1/customer/context` | Tenant public or browser context | `BookingApi.java:134` |
-| `GET` | `/api/v1/catalog/sessions/{id}/availability` | Tenant public or browser context | `BookingApi.java:151` |
-| `POST` | `/api/v1/bookings` | Tenant public or browser context | `BookingApi.java:161` |
+| `GET` | `/api/v1/catalog/sessions/{id}/availability` | Current tenant customer context required | `BookingApi.java:151` |
+| `POST` | `/api/v1/bookings` | Current tenant customer context | `BookingApi.java:161` |
 | `POST` | `/api/v1/staff/bookings` | Tenant staff; current role/grant | `BookingApi.java:172` |
 | `GET` | `/api/v1/bookings/{id}` | Tenant private context/grant | `BookingApi.java:192` |
-| `GET` | `/api/v1/customer/visits` | Tenant public or browser context | `BookingApi.java:203` |
+| `GET` | `/api/v1/customer/visits` | Current tenant customer context; visible visits require bound grants | `BookingApi.java:203` |
 | `GET` | `/api/v1/bookings/{id}/replacement-options` | Tenant private context/grant | `BookingApi.java:211` |
 | `POST` | `/api/v1/bookings/{id}/replace` | Tenant private context/grant | `BookingApi.java:219` |
 | `POST` | `/api/v1/bookings/{id}/decline` | Tenant private context/grant | `BookingApi.java:232` |
 | `POST` | `/api/v1/bookings/{id}/cancel` | Tenant private context/grant | `BookingApi.java:242` |
 | `POST` | `/api/v1/staff/bookings/{id}/cancel` | Tenant staff; current role/grant | `BookingApi.java:252` |
-| `POST` | `/api/v1/customer/credentials/exchange` | Tenant private context/grant | `BookingApi.java:265` |
+| `POST` | `/api/v1/customer/credentials/exchange` | Current customer context and valid private credential for requested scope | `BookingApi.java:265` |
 | `POST` | `/api/v1/customer/credentials/{id}/replace` | Tenant private context/grant | `BookingApi.java:275` |
 | `POST` | `/api/v1/public/enquiries` | Public, consent + throttle | `PublicEnquiryApi.java:64` |
 | `POST` | `/api/v1/staff/bookings/{id}/check-in` | Tenant staff; current role/grant | `QueueApi.java:121` |
@@ -123,3 +123,5 @@ This operation requires a current platform administrator. A successful first cre
 ## Documentation limit
 
 The response/error matrix is a static source inventory, not an OpenAPI specification or exhaustive runtime proof of every conditional service error. Recheck route count, response variants and service-level validation after source changes; do not infer unsupported endpoints from examples.
+
+See [focused service-error review](API_V20_SERVICE_ERRORS.md) for conditional service errors and known mapping limitations.

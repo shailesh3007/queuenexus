@@ -99,6 +99,42 @@ class TwoTenantConfigurationWorkflowIT {
             assertThat(staff).isNotNull();
             mvc.perform(get(root+"/staff/admin").session(staff)).andExpect(redirectedUrl(root+"/staff/password"));
             String permanentPassword="synthetic-permanent-"+UUID.randomUUID()+"-pw";
+            // SA-D122: invalid password requests must use the shared problem contract.
+            mvc.perform(post(api+"/staff/account/password").session(staff).with(csrf())
+                    .contentType("application/json").content(json.writeValueAsString(Map.of(
+                            "currentPassword",adminPassword,"newPassword",permanentPassword,
+                            "confirmPassword","synthetic-mismatch-password"))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                    .andExpect(header().string("Cache-Control","no-store"))
+                    .andExpect(jsonPath("$.status").value(400))
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                    .andExpect(jsonPath("$.type").value("urn:queuenexus:problem:validation-failed"))
+                    .andExpect(jsonPath("$.correlationId").isNotEmpty());
+
+            mvc.perform(post(api+"/staff/account/password").session(staff).with(csrf())
+                    .contentType("application/json").content(json.writeValueAsString(Map.of(
+                            "currentPassword","synthetic-incorrect-password",
+                            "newPassword",permanentPassword,
+                            "confirmPassword",permanentPassword))))
+                    .andExpect(status().isForbidden())
+                    .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                    .andExpect(header().string("Cache-Control","no-store"))
+                    .andExpect(jsonPath("$.status").value(403))
+                    .andExpect(jsonPath("$.code").value("ACCESS_DENIED"))
+                    .andExpect(jsonPath("$.correlationId").isNotEmpty());
+
+            mvc.perform(post(api+"/staff/account/password").session(staff).with(csrf())
+                    .contentType("application/json").content(json.writeValueAsString(Map.of(
+                            "newPassword",permanentPassword,
+                            "confirmPassword",permanentPassword))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                    .andExpect(header().string("Cache-Control","no-store"))
+                    .andExpect(jsonPath("$.status").value(400))
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                    .andExpect(jsonPath("$.correlationId").isNotEmpty());
+
             mvc.perform(post(api+"/staff/account/password").session(staff).with(csrf())
                     .contentType("application/json").content(json.writeValueAsString(Map.of(
                             "currentPassword",adminPassword,"newPassword",permanentPassword,
@@ -108,6 +144,27 @@ class TwoTenantConfigurationWorkflowIT {
                     .param("password",permanentPassword)).andExpect(redirectedUrl(root+"/staff")).andReturn();
             staff=(MockHttpSession)freshLogin.getRequest().getSession(false);
             assertThat(jdbc.queryForObject("SELECT lifecycle_state FROM establishment WHERE id=?",String.class,bytes(tenantId))).isEqualTo("DRAFT");
+
+            // SA-D122: an administrator cannot reset their own password.
+            UUID administratorId=jdbc.queryForObject(
+                    "SELECT id FROM staff_account WHERE est_id=? AND username=?",
+                    (rs,n)->io.queuenexus.shared.BinaryUuid.fromBytes(rs.getBytes(1)),
+                    bytes(tenantId),"client-admin");
+            assertThat(administratorId).isNotNull();
+
+            String rejectedResetPassword="synthetic-reset-"+UUID.randomUUID();
+            mvc.perform(post(api+"/staff/admin/accounts/{id}/password-reset",administratorId)
+                    .session(staff).with(csrf()).header("Idempotency-Key",UUID.randomUUID())
+                    .contentType("application/json").content(json.writeValueAsString(Map.of(
+                            "temporaryPassword",rejectedResetPassword,
+                            "confirmPassword",rejectedResetPassword))))
+                    .andExpect(status().isForbidden())
+                    .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                    .andExpect(header().string("Cache-Control","no-store"))
+                    .andExpect(jsonPath("$.status").value(403))
+                    .andExpect(jsonPath("$.code").value("ACCESS_DENIED"))
+                    .andExpect(jsonPath("$.correlationId").isNotEmpty());
+
 
             long version=0;
             var serviceResult=mvc.perform(post(api+"/staff/admin/services").session(staff).with(csrf()).header("Idempotency-Key",UUID.randomUUID())

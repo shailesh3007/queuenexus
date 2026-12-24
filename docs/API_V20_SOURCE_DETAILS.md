@@ -1,6 +1,6 @@
 # V20 controller-declared API details
 
-This is a **source-derived** supplement to the [route inventory](API_V20_REFERENCE.md). It records declared body DTOs, path/query/header fields, controller return types and literal success statuses from the current uncommitted source. Runtime-specific branches, validation rules inside services, authorization grants and all possible error codes still require controller/service/handler review. A `?` is an explicit documentation gap, not an inferred success. This is not an OpenAPI schema or runtime contract test.
+This is a **source-derived** supplement to the [route inventory](API_V20_REFERENCE.md). It records declared body DTOs, path/query/header fields, controller return types and literal success statuses from the committed source at `cdbd716a97d22f672a86fe9da6995c04a0eb58cb`. Runtime-specific branches, validation rules inside services, authorization grants and all possible error codes still require controller/service/handler review. A `?` is an explicit documentation gap, not an inferred success. This is not an OpenAPI schema or runtime contract test.
 
 | Method | Route | Body DTO | Path/query/header declarations | Declared return type | Literal success status | Source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -29,8 +29,8 @@ This is a **source-derived** supplement to the [route inventory](API_V20_REFEREN
 | `GET` | `/api/v1/customer/visits` | — | `CookieValue:cookie` | `ResponseEntity<WorkspaceQueries.CustomerVisits>` | `200` | `BookingApi.java:203` |
 | `GET` | `/api/v1/bookings/{id}/replacement-options` | — | `PathVariable:id; RequestParam:date; CookieValue:cookie` | `ResponseEntity<BookingService.ReplacementOptions>` | `200` | `BookingApi.java:211` |
 | `POST` | `/api/v1/bookings/{id}/replace` | `Book` | `PathVariable:id; RequestHeader:key; CookieValue:cookie` | `ResponseEntity<DeliveryResponse>` | `receipt.httpStatus()` | `BookingApi.java:219` |
-| `POST` | `/api/v1/bookings/{id}/decline` | — | `PathVariable:id; RequestHeader:key; CookieValue:cookie` | `ResponseEntity<BookingService.Status>` | `200` | `BookingApi.java:232` |
-| `POST` | `/api/v1/bookings/{id}/cancel` | — | `PathVariable:id; RequestHeader:key; CookieValue:cookie` | `ResponseEntity<BookingService.Status>` | `200` | `BookingApi.java:242` |
+| `POST` | `/api/v1/bookings/{id}/decline` | Optional `Decline` | `PathVariable:id; RequestHeader:key; CookieValue:cookie` | `ResponseEntity<BookingService.Status>` | `200` | `BookingApi.java:232` |
+| `POST` | `/api/v1/bookings/{id}/cancel` | Optional `Cancel` | `PathVariable:id; RequestHeader:key; CookieValue:cookie` | `ResponseEntity<BookingService.Status>` | `200` | `BookingApi.java:242` |
 | `POST` | `/api/v1/staff/bookings/{id}/cancel` | `Cancel` | `PathVariable:id; RequestHeader:key` | `ResponseEntity<BookingService.Status>` | `200` | `BookingApi.java:252` |
 | `POST` | `/api/v1/customer/credentials/exchange` | `Exchange` | `CookieValue:cookie` | `ResponseEntity<CustomerAuthority.Access>` | `200` | `BookingApi.java:265` |
 | `POST` | `/api/v1/customer/credentials/{id}/replace` | `Replace` | `PathVariable:id; RequestHeader:key; CookieValue:cookie` | `ResponseEntity<DeliveryResponse>` | `receipt.httpStatus()` | `BookingApi.java:275` |
@@ -52,8 +52,8 @@ This is a **source-derived** supplement to the [route inventory](API_V20_REFEREN
 | `POST` | `/api/v1/staff/walk-ins` | `AdmissionRequest` | `RequestParam:printable; RequestHeader:key` | `ResponseEntity<?>` | `201` | `QueueApi.java:222` |
 | `GET` | `/api/v1/tickets/{id}` | — | `PathVariable:id; CookieValue:cookie` | `ResponseEntity<PrivateTicket>` | `200` | `QueueApi.java:234` |
 | `POST` | `/api/v1/staff/tickets/{id}/priority` | `PriorityRequest` | `PathVariable:id; RequestHeader:key` | `ResponseEntity<TicketStatus>` | `200` | `QueueApi.java:243` |
-| `POST` | `/api/v1/staff/counters/{id}/call-next` | — | `PathVariable:id; RequestHeader:key` | `ResponseEntity<CallResult>` | `200` | `QueueApi.java:251` |
-| `POST` | `/api/v1/staff/counters/{id}/early-call` | — | `PathVariable:id; RequestHeader:key` | `ResponseEntity<CallResult>` | `200` | `QueueApi.java:258` |
+| `POST` | `/api/v1/staff/counters/{id}/call-next` | Optional `EmptyCall` | `PathVariable:id; RequestHeader:key` | `ResponseEntity<CallResult>` | `200` | `QueueApi.java:251` |
+| `POST` | `/api/v1/staff/counters/{id}/early-call` | Optional `EmptyCall` | `PathVariable:id; RequestHeader:key` | `ResponseEntity<CallResult>` | `200` | `QueueApi.java:258` |
 | `POST` | `/api/v1/staff/counters/{id}/state` | `CounterChange` | `PathVariable:id; RequestHeader:key` | `ResponseEntity<CounterStatus>` | `200` | `QueueApi.java:265` |
 | `POST` | `/api/v1/staff/assignments/{id}/interrupt` | `Disruption` | `PathVariable:id; RequestHeader:key` | `ResponseEntity<AssignmentStatus>` | `200` | `QueueApi.java:273` |
 | `POST` | `/api/v1/staff/assignments/{id}/release` | `Disruption` | `PathVariable:id; RequestHeader:key` | `ResponseEntity<AssignmentStatus>` | `200` | `QueueApi.java:280` |
@@ -147,3 +147,5 @@ Record components below preserve validation annotations. Requiredness can also a
 - `StaffOperationsApi.java.CredentialRecovery`: `@NotNull @Pattern(regexp="RESERVATION&#124;TICKET") String targetKind, @NotNull UUID visitId, @NotNull UUID proofCredentialId, @NotBlank @Size(min=43,max=43) @Pattern(regexp="[A-Za-z0-9_-]{43}") String privateCredential, @NotNull Scope replacementScope, @NotNull ReplacementReason reason, @NotNull Boolean customerRequested, @NotNull Boolean confirmed`
 
 **Record declarations:** 43 across mapped controller files. For non-local body DTOs, follow the qualified Java type in the route table. Error handling is described in [API_CONTRACT](design/API_CONTRACT.md) and `ApiProblems.java`; per-route exhaustive status/code mapping remains a release documentation gap.
+
+See [focused service-error review](API_V20_SERVICE_ERRORS.md) for controller-to-service conditions and remaining limitations.

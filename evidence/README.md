@@ -16,3 +16,21 @@ These records distinguish owner decisions, Codex-assisted work, independent tool
 The previously reported 216/216 Java, 69/69 browser/print, 24/24 replay and 33/33 MT case results belong to documented baselines. Prompt 47.1 later ran focused checks on a different inactive candidate; do not add the counts or present them as current committed GitHub CI. Owner-reported manual results remain owner-reported. [Codex contribution account](06-document/PROMPT48_DOCUMENTATION_REPORT.md#codex-contribution-and-provenance) links representative work without invented model/token/time metrics.
 
 Prompt 51 separately ran a new complete **66-unit/150-real-Oracle-MySQL** local suite on the dirty repository source and assessed its exact rebuilt application image. These are local results, not committed CI; historical replay, MT and browser evidence was reused only where change impact allowed. Formal owner manual acceptance is paused. Protected raw scan, backup and logs remain outside public Git.
+
+
+## December 24 final delivery verification
+
+- [Committed CI and independent Mermaid review](06-document/COMMITTED_CI_AND_MERMAID_REVIEW.md)
+- [SA-D122 password API remediation](05-review/SA-D122_PASSWORD_API_ERROR_CONTRACT.md)
+- [Canonical SaaS owner decisions](03-build/SAAS_OWNER_DECISIONS.md)
+- [V20 service-level API error reference](../docs/API_V20_SERVICE_ERRORS.md)
+
+The original committed verification passed 216 automated tests and
+the 96.34% core line coverage gate. Independent Mermaid rendering
+passed all 20 diagrams after one targeted documentation correction.
+
+SA-D122 subsequently passed focused RED-GREEN regression verification.
+Full committed CI verification is still required for the new candidate.
+
+Manual acceptance remains paused. Public deployment remains blocked
+by SD-04. The owner environment remains unchanged.

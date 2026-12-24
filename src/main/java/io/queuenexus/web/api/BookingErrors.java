@@ -17,7 +17,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
 @RestControllerAdvice(assignableTypes = {BookingApi.class, QueueApi.class, WorkspaceApi.class, StaffOperationsApi.class,
-        io.queuenexus.platform.PlatformApi.class, PublicEnquiryApi.class})
+        io.queuenexus.platform.PlatformApi.class, PublicEnquiryApi.class, AccountPasswordApi.class})
 class BookingErrors {
     private final ApiProblems problems;
 
