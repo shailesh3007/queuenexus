@@ -60,7 +60,10 @@ import org.springframework.web.util.HtmlUtils;
 class QueueApi {
     record AdmissionRequest(@NotNull UUID sessionId, @NotNull LocalDate businessDate,
                             @NotNull @Pattern(regexp = "[A-Za-z0-9_-]{1,32}") String serviceCode,
-                            boolean verifiedPresent) implements BookingApi.StrictRequest {
+                            boolean verifiedPresent, Long customerPolicyVersion,
+                            io.queuenexus.identity.customer.CustomerCapturePolicy.Data customer)
+            implements BookingApi.StrictRequest {
+        @Override public String toString() { return "AdmissionRequest[private]"; }
         Admission admission() {
             return new Admission(sessionId, serviceCode, businessDate, verifiedPresent);
         }
@@ -220,7 +223,8 @@ class QueueApi {
     ResponseEntity<?> walk(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
             @AuthenticationPrincipal StaffPrincipal caller, @RequestHeader(OPERATION_KEY) UUID key,
             @RequestBody @Valid AdmissionRequest request, @RequestParam(defaultValue = "false") boolean printable) {
-        var receipt = queue.walk(tenant.id(), caller, request.admission(), operationKey(key));
+        var receipt = queue.walk(tenant.id(), caller, request.admission(),request.customerPolicyVersion(),
+                request.customer(),operationKey(key));
         return printable ? paper(receipt) : privateResponse(201, response(receipt));
     }
 

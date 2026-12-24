@@ -41,9 +41,10 @@ public class WorkspaceQueries {
     public record Counter(UUID id, String code, String operational, String occupancy, String services) { }
     public record Assignment(UUID id, long displayNumber, String service, String status, Instant calledAt,
                              Instant startBefore, Instant startedAt) { }
+    public record LastServed(long displayNumber, String service, Instant completedAt) { }
     public record Dashboard(String policy, List<Counter> counters, Assignment assignment, String lastOutcome,
                             String lastDispatchReason, boolean mayCall, boolean mayServe, boolean mayManageCounter,
-                            boolean mayResolve) { }
+                            boolean mayResolve, LastServed lastServed) { }
     private record DispatchStatus(String outcome, String reason) { }
 
     private final JdbcTemplate jdbc;
@@ -213,7 +214,7 @@ public class WorkspaceQueries {
                 """, (rs,n) -> new Counter(fromBytes(rs.getBytes(1)),rs.getString(2),rs.getString(3),rs.getString(4),
                 rs.getString(5)), bytes(est.id()), supervisor, bytes(staffMember.id()));
         String policy = jdbc.queryForObject("SELECT policy FROM establishment WHERE id=?", String.class, bytes(est.id()));
-        if (counterId == null) return new Dashboard(policy,counters,null,null,null,false,false,false,supervisor);
+        if (counterId == null) return new Dashboard(policy,counters,null,null,null,false,false,false,supervisor,null);
         Counter counter = counters.stream().filter(value -> value.id().equals(counterId))
                 .findFirst().orElseThrow(BusinessProblem::forbidden);
         boolean granted = (operator || reception) && staff.mayOperateCounter(staffMember,counterId);
@@ -232,8 +233,18 @@ public class WorkspaceQueries {
                 ORDER BY (a.active_counter_id IS NOT NULL) DESC,d.decided_at DESC,d.id DESC LIMIT 1
                 """, (rs,n) -> new DispatchStatus(rs.getString(1), rs.getString(2)), bytes(est.id()),bytes(counterId))
                 .stream().findFirst().orElse(new DispatchStatus(null, null));
+        LastServed lastServed = jdbc.query("""
+                SELECT d.number,s.label,a.ended_at FROM assignment a
+                JOIN ticket t ON t.est_id=a.est_id AND t.id=a.ticket_id
+                JOIN display_issue d ON d.est_id=t.est_id AND d.id=t.display_issue_id
+                JOIN session_service ss ON ss.est_id=t.est_id AND ss.id=t.session_service_id
+                JOIN service s ON s.est_id=ss.est_id AND s.id=ss.service_id
+                WHERE a.est_id=? AND a.counter_id=? AND a.status='COMPLETED'
+                ORDER BY a.ended_at DESC,a.id DESC LIMIT 1
+                """, (rs,n) -> new LastServed(rs.getLong(1),rs.getString(2),time(rs,3)),
+                bytes(est.id()),bytes(counterId)).stream().findFirst().orElse(null);
         return new Dashboard(policy,List.of(counter),assignment,latest.outcome(),latest.reason(),granted,granted && operator,
-                supervisor || (granted && operator && !counter.operational().equals("CLOSED")),supervisor);
+                supervisor || (granted && operator && !counter.operational().equals("CLOSED")),supervisor,lastServed);
     }
 
     private WindowInventory.Establishment current(WindowInventory.Establishment tenant, StaffPrincipal principal) {

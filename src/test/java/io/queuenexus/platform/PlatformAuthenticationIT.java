@@ -79,6 +79,24 @@ class PlatformAuthenticationIT {
                 .header("Idempotency-Key",op).contentType(MediaType.APPLICATION_JSON).content(create))
                 .andExpect(status().isCreated()).andReturn().getResponse();
         assertThat(json.readTree(replay.getContentAsString()).path("id").asText()).isEqualTo(id);
+        String salon="{\"code\":\"SALON47\",\"name\":\"UrbanGlow Salon & Studio\",\"slug\":\"salon-p47\",\"zone\":\"Asia/Kolkata\",\"policy\":\"ARRIVAL_AWARE_FAIR\"}";
+        String salonKey=UUID.randomUUID().toString();
+        String padded=salon.replace("Asia/Kolkata","\\tAsia/Kolkata  ");
+        var created=mvc.perform(post("/platform/api/v1/clients").cookie(logged).header("X-CSRF-TOKEN",current)
+                .header("Idempotency-Key",salonKey).contentType(MediaType.APPLICATION_JSON).content(padded))
+                .andExpect(status().isCreated()).andReturn().getResponse();
+        assertThat(json.readTree(created.getContentAsString()).path("zone").asText()).isEqualTo("Asia/Kolkata");
+        var normalizedReplay=mvc.perform(post("/platform/api/v1/clients").cookie(logged).header("X-CSRF-TOKEN",current)
+                .header("Idempotency-Key",salonKey).contentType(MediaType.APPLICATION_JSON).content(salon))
+                .andExpect(status().isCreated()).andReturn().getResponse();
+        assertThat(json.readTree(normalizedReplay.getContentAsString()).path("id").asText())
+                .isEqualTo(json.readTree(created.getContentAsString()).path("id").asText());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM establishment WHERE tenant_slug='salon-p47'",Integer.class)).isOne();
+        String badZone=salon.replace("salon-p47","bad-zone-p47").replace("Asia/Kolkata","Invalid/Timezone");
+        mvc.perform(post("/platform/api/v1/clients").cookie(logged).header("X-CSRF-TOKEN",current)
+                .header("Idempotency-Key",UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content(badZone))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Invalid business timezone."));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM establishment WHERE tenant_slug='bad-zone-p47'",Integer.class)).isZero();
         String concurrent=create.replace("synthetic-c35","concurrent-c35").replace("C35","C36");
         String concurrentKey=UUID.randomUUID().toString();
         var barrier=new java.util.concurrent.CyclicBarrier(2);
@@ -207,13 +225,45 @@ class PlatformAuthenticationIT {
         mvc.perform(post("/platform/api/v1/clients/{id}/lifecycle",id).cookie(logged).header("X-CSRF-TOKEN",current)
                 .header("Idempotency-Key",UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"state\":\"ACTIVE\"}")).andExpect(status().isOk());
+        String publication="{\"publish\":true,\"withdrawConsent\":false,\"industry\":\"Synthetic services\","
+                +"\"description\":\"Synthetic public listing\",\"website\":\"https://example.test\","
+                +"\"consentReference\":\"synthetic-consent-001\",\"consentAt\":\""
+                +java.time.Instant.now().minusSeconds(60)+"\",\"displayOrder\":1}";
+        mvc.perform(post("/platform/api/v1/clients/{id}/featured",id).cookie(logged)
+                .header("X-CSRF-TOKEN",current).header("Idempotency-Key",UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON).content(publication.replace("synthetic-consent-001","")))
+                .andExpect(status().isBadRequest());
+        String featureKey=UUID.randomUUID().toString();
+        mvc.perform(post("/platform/api/v1/clients/{id}/featured",id).cookie(logged)
+                .header("X-CSRF-TOKEN",current).header("Idempotency-Key",featureKey)
+                .contentType(MediaType.APPLICATION_JSON).content(publication)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("PUBLISHED"));
+        mvc.perform(post("/platform/api/v1/clients/{id}/featured",id).cookie(logged)
+                .header("X-CSRF-TOKEN",current).header("Idempotency-Key",featureKey)
+                .contentType(MediaType.APPLICATION_JSON).content(publication)).andExpect(status().isOk());
+        mvc.perform(post("/platform/api/v1/clients/{id}/featured",id).cookie(logged)
+                .header("X-CSRF-TOKEN",current).header("Idempotency-Key",featureKey)
+                .contentType(MediaType.APPLICATION_JSON).content(publication.replace("Synthetic public listing","Changed listing")))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Synthetic public listing")));
         var activated=jdbc.queryForObject("SELECT first_activated_at FROM establishment WHERE id=?",java.sql.Timestamp.class,bytes(tenantId));
         mvc.perform(post("/platform/api/v1/clients/{id}/lifecycle",id).cookie(logged).header("X-CSRF-TOKEN",current)
                 .header("Idempotency-Key",UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"state\":\"SUSPENDED\"}")).andExpect(status().isOk());
+        mvc.perform(get("/")).andExpect(content().string(org.hamcrest.Matchers.not(
+                org.hamcrest.Matchers.containsString("Synthetic public listing"))));
         mvc.perform(post("/platform/api/v1/clients/{id}/lifecycle",id).cookie(logged).header("X-CSRF-TOKEN",current)
                 .header("Idempotency-Key",UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"state\":\"ACTIVE\"}")).andExpect(status().isOk());
+        mvc.perform(get("/")).andExpect(content().string(org.hamcrest.Matchers.containsString("Synthetic public listing")));
+        mvc.perform(post("/platform/api/v1/clients/{id}/featured",id).cookie(logged)
+                .header("X-CSRF-TOKEN",current).header("Idempotency-Key",UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"publish\":false,\"withdrawConsent\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.consentRecorded").value(false));
+        mvc.perform(get("/")).andExpect(content().string(org.hamcrest.Matchers.not(
+                org.hamcrest.Matchers.containsString("Synthetic public listing"))));
         assertThat(jdbc.queryForObject("SELECT first_activated_at FROM establishment WHERE id=?",java.sql.Timestamp.class,bytes(tenantId))).isEqualTo(activated);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM establishment WHERE tenant_slug='synthetic-c35'",Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM platform_audit WHERE JSON_SEARCH(safe_attributes,'one','%synthetic-password%') IS NOT NULL",Integer.class)).isZero();
@@ -221,11 +271,19 @@ class PlatformAuthenticationIT {
         assertThat(audit).doesNotContain("synthetic-password", "fingerprint", "password_hash");
         var tenantSession=(org.springframework.mock.web.MockHttpSession)mvc.perform(post("/t/synthetic-c35/staff/login").with(csrf())
                 .param("username","synthetic-admin").param("password","new-synthetic-password"))
+                .andExpect(redirectedUrl("/t/synthetic-c35/staff/password")).andReturn().getRequest().getSession(false);
+        mvc.perform(get("/t/synthetic-c35/staff").session(tenantSession))
+                .andExpect(redirectedUrl("/t/synthetic-c35/staff/password"));
+        mvc.perform(post("/t/synthetic-c35/api/v1/staff/account/password").session(tenantSession).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"currentPassword\":\"new-synthetic-password\",\"newPassword\":\"final-synthetic-password\",\"confirmPassword\":\"final-synthetic-password\"}"))
+                .andExpect(status().isOk());
+        tenantSession=(org.springframework.mock.web.MockHttpSession)mvc.perform(post("/t/synthetic-c35/staff/login").with(csrf())
+                .param("username","synthetic-admin").param("password","final-synthetic-password"))
                 .andExpect(redirectedUrl("/t/synthetic-c35/staff")).andReturn().getRequest().getSession(false);
         mvc.perform(post("/t/synthetic-c35/staff/logout").session(tenantSession).with(csrf())).andExpect(status().is3xxRedirection());
         mvc.perform(get("/platform").cookie(logged)).andExpect(status().isOk());
         tenantSession=(org.springframework.mock.web.MockHttpSession)mvc.perform(post("/t/synthetic-c35/staff/login").with(csrf())
-                .param("username","synthetic-admin").param("password","new-synthetic-password"))
+                .param("username","synthetic-admin").param("password","final-synthetic-password"))
                 .andExpect(redirectedUrl("/t/synthetic-c35/staff")).andReturn().getRequest().getSession(false);
         mvc.perform(post("/platform/logout").cookie(logged).param("_csrf",initial)).andExpect(status().isForbidden());
         mvc.perform(post("/platform/logout").cookie(logged).param("_csrf",current)).andExpect(status().is3xxRedirection());

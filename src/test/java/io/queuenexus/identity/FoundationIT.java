@@ -94,7 +94,8 @@ class FoundationIT {
                 "credential_delivery", "credential_delivery_grant", "display_issue", "ticket",
                 "eligibility_episode", "claim_attempt", "dispatch_record", "assignment", "bypass_event", "missed_visit_recovery", "recovery_state",
                 "reconciliation_incident", "offline_observation", "platform_admin_account", "platform_audit",
-                "tenant_permission_ceiling", "tenant_permission_grant", "featured_client_profile", "platform_operation_outcome");
+                "tenant_permission_ceiling", "tenant_permission_grant", "featured_client_profile", "platform_operation_outcome",
+                "tenant_customer_policy", "tenant_customer");
         assertThat(jdbc.queryForObject("select count(*) from establishment where code='DEMO'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from service where code='registration'", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from counter where code='c1'", Integer.class)).isZero();

@@ -15,6 +15,8 @@
   <name>QueueNexus</name>
   <properties>
     <java.version>21</java.version>
+    <!-- Keep Boot 4.0.10's three embedded Tomcat modules aligned on a patched 11.0.x release. -->
+    <tomcat.version>11.0.30</tomcat.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.build.outputTimestamp>2026-12-04T00:00:00Z</project.build.outputTimestamp>
     <bootstrap.version>5.3.8</bootstrap.version>
@@ -23,6 +25,7 @@
          migrating replay and persistent JSON separately from Boot 4's Jackson 3 MVC. -->
     <jackson-2-bom.version>2.21.9</jackson-2-bom.version>
     <jacoco.version>0.8.14</jacoco.version>
+    <mockito.agent></mockito.agent>
   </properties>
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId></dependency>
@@ -47,6 +50,10 @@
     <plugins>
       <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId>
+        <configuration><argLine>@{argLine} ${mockito.agent}</argLine></configuration>
+      </plugin>
+      <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-enforcer-plugin</artifactId>
         <executions><execution><id>require-java-21</id><goals><goal>enforce</goal></goals>
           <configuration><rules><requireJavaVersion><version>[21,22)</version></requireJavaVersion></rules></configuration>
@@ -54,7 +61,7 @@
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId>
-        <configuration><failIfNoTests>true</failIfNoTests></configuration>
+        <configuration><failIfNoTests>true</failIfNoTests><argLine>@{argLine} ${mockito.agent}</argLine></configuration>
         <executions><execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution></executions>
       </plugin>
       <plugin>

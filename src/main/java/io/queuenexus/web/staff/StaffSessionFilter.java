@@ -55,12 +55,14 @@ final class StaffSessionFilter extends OncePerRequestFilter {
             HttpSession session = request.getSession(false);
             Object startedAt = session == null ? null : session.getAttribute(AUTHENTICATED_AT);
             boolean current;
+            StaffPrincipal refreshed = null;
             try {
+                refreshed = directory.current(staff.establishmentId(), staff.id()).orElse(null);
                 current = (tenant.handlesObligations() || (tenant.state() == TenantContext.State.DRAFT
                         && staff.getAuthorities().stream().anyMatch(role -> role.getAuthority().equals("ROLE_ADMINISTRATOR"))))
                         && startedAt instanceof Instant start
                         && clock.instant().isBefore(start.plus(Duration.ofHours(12)))
-                        && directory.current(staff.establishmentId(), staff.id()).filter(staff::hasSameAuthority).isPresent();
+                        && refreshed != null && staff.hasSameAuthority(refreshed);
             } catch (DataAccessException | CannotCreateTransactionException unavailable) {
                 if (problems.isApi(request)) {
                     problems.write(request, response, HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE",
@@ -74,6 +76,16 @@ final class StaffSessionFilter extends OncePerRequestFilter {
                 SecurityContextHolder.clearContext();
                 if (session != null) {
                     session.invalidate();
+                }
+            } else if (refreshed.mustChangePassword()) {
+                String path=request.getServletPath();
+                if (!path.equals("/staff/password") && !path.equals("/staff/logout")
+                        && !path.equals("/api/v1/staff/account/password") && !path.startsWith("/assets/")
+                        && !path.startsWith("/webjars/bootstrap/")) {
+                    if(problems.isApi(request)) problems.write(request,response,HttpStatus.FORBIDDEN,
+                            "PASSWORD_CHANGE_REQUIRED","Change your temporary password before continuing.");
+                    else response.sendRedirect(request.getContextPath()+"/staff/password");
+                    return;
                 }
             }
         }

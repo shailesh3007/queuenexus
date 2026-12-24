@@ -17,4 +17,9 @@ class PlatformPages {
         model.addAttribute("platformCsrf",request.getAttribute(PlatformSecurity.PlatformFilter.CSRF));
         return "platform-home";
     }
+    @GetMapping("/platform/password")
+    String password(HttpServletRequest request,Model model) {
+        model.addAttribute("platformCsrf",request.getAttribute(PlatformSecurity.PlatformFilter.CSRF));
+        return "platform-password";
+    }
 }

@@ -24,8 +24,10 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import io.queuenexus.booking.BookingService;
+import io.queuenexus.QueueNexusApplication;
 import io.queuenexus.booking.WindowInventory.Establishment;
 import io.queuenexus.identity.StaffDirectory;
+import io.queuenexus.identity.StaffAdministration;
 import io.queuenexus.booking.BookingService.ReplacementReason;
 import io.queuenexus.identity.customer.CustomerAuthority.Scope;
 import io.queuenexus.identity.customer.CustomerAuthority;
@@ -43,6 +45,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -65,6 +68,7 @@ class TenantCustomerIT {
     @Autowired QueueService queue;
     @Autowired BookingService bookings;
     @Autowired StaffDirectory staffDirectory;
+    @Autowired StaffAdministration administration;
     @Autowired CustomerAuthority customerAuthority;
     @Autowired Clock clock;
     @Autowired PlatformTransactionManager transactions;
@@ -72,7 +76,9 @@ class TenantCustomerIT {
 
     private static final AtomicReference<Instant> TIME = new AtomicReference<>(NOW);
 
-    @BeforeEach void resetFixtureClock() { TIME.set(NOW); }
+    private static final java.util.concurrent.atomic.AtomicInteger LOGIN_CASE = new java.util.concurrent.atomic.AtomicInteger();
+    private String loginAddress;
+    @BeforeEach void resetFixtureClock() { TIME.set(NOW); loginAddress = "192.0.2." + LOGIN_CASE.incrementAndGet(); }
     @AfterEach void restoreFixtureClock() { TIME.set(NOW); }
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -314,7 +320,7 @@ class TenantCustomerIT {
                 bytes(a.id()), bytes(receptionistId));
         jdbc.update("INSERT INTO staff_counter(est_id,staff_id,counter_id) VALUES (?,?,?)",
                 bytes(a.id()), bytes(receptionistId), bytes(a.counter()));
-        var receptionist = (MockHttpSession) mvc.perform(post(pathA + "/staff/login").with(csrf())
+        var receptionist = (MockHttpSession) mvc.perform(post(pathA + "/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; })
                         .param("username", "recovery-receptionist").param("password", receptionistPassword))
                 .andExpect(redirectedUrl(pathA + "/staff")).andReturn().getRequest().getSession(false);
         mvc.perform(post(pathA + "/api/v1/staff/credentials/recovery").session(receptionist).with(csrf())
@@ -527,6 +533,191 @@ class TenantCustomerIT {
         assertThat(units(b)).isOne();
         assertThat(movements(a, idA)).containsExactly("CONSUME", "RELEASE");
         assertThat(movements(b, idB)).containsExactly("CONSUME");
+    }
+
+    @Test
+    void concurrentSequenceBookingsAndCheckInsKeepTenantDateNumbersSeparate() throws Exception {
+        var day=NOW.atZone(ZoneOffset.UTC).toLocalDate().plusDays(1);
+        var a=seed("sequence-alpha", "Sequence A",day);
+        var b=seed("sequence-bravo", "Sequence B",day);
+        for(var fixture:List.of(a,b)) {
+            jdbc.update("UPDATE session_service SET mode='SEQUENCE_BASED',arrival_window_minutes=NULL WHERE est_id=? AND session_id=?",
+                    bytes(fixture.id()),bytes(fixture.session()));
+            jdbc.update("UPDATE booking_inventory SET slot_end=?,claim_deadline=?,unit_cap=6 WHERE est_id=? AND id=?",
+                    day.atTime(12,0),day.atTime(12,0),bytes(fixture.id()),bytes(fixture.inventory()));
+        }
+        String pathA="/t/sequence-alpha",pathB="/t/sequence-bravo";
+        var customerA=context(pathA+"/api/v1");var customerB=context(pathB+"/api/v1");
+        var sameKey=UUID.randomUUID();
+        var confirmations=together(List.<Callable<MvcResult>>of(
+                ()->bookingRequest(pathA+"/api/v1",a,customerA,sameKey),
+                ()->bookingRequest(pathB+"/api/v1",b,customerB,sameKey)));
+        for(var result:confirmations) assertThat(result.getResponse().getStatus()).isEqualTo(201);
+        var bookedA=json.readTree(confirmations.get(0).getResponse().getContentAsString());
+        var bookedB=json.readTree(confirmations.get(1).getResponse().getContentAsString());
+        var idA=UUID.fromString(bookedA.path("bookingId").asText());
+        var idB=UUID.fromString(bookedB.path("bookingId").asText());
+        assertThat(idA).isNotEqualTo(idB);
+        assertThat(bookedA.path("displayNumber").asLong()).isEqualTo(1);
+        assertThat(bookedB.path("displayNumber").asLong()).isEqualTo(1);
+        assertThat(units(a)).isOne();assertThat(units(b)).isOne();
+        TIME.set(day.atTime(9,1).toInstant(ZoneOffset.UTC));
+        var staffA=operator(a,pathA);var staffB=operator(b,pathB);
+        var admissions=together(List.<Callable<MvcResult>>of(
+                ()->mvc.perform(post(pathA+"/api/v1/staff/bookings/{id}/check-in",idA).session(staffA).with(csrf())
+                        .header("Idempotency-Key",UUID.randomUUID()).contentType("application/json")
+                        .content(json.writeValueAsString(Map.of("sessionId",a.session(),"businessDate",day,
+                                "serviceCode","REGISTRATION","verifiedPresent",true)))).andReturn(),
+                ()->mvc.perform(post(pathB+"/api/v1/staff/bookings/{id}/check-in",idB).session(staffB).with(csrf())
+                        .header("Idempotency-Key",UUID.randomUUID()).contentType("application/json")
+                        .content(json.writeValueAsString(Map.of("sessionId",b.session(),"businessDate",day,
+                                "serviceCode","REGISTRATION","verifiedPresent",true)))).andReturn()));
+        for(var result:admissions) assertThat(result.getResponse().getStatus()).isEqualTo(201);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reservation WHERE est_id=? AND id=? AND status='CLAIMED'",Integer.class,bytes(a.id()),bytes(idA))).isOne();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reservation WHERE est_id=? AND id=? AND status='CLAIMED'",Integer.class,bytes(b.id()),bytes(idB))).isOne();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ticket WHERE est_id=?",Integer.class,bytes(a.id()))).isOne();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ticket WHERE est_id=?",Integer.class,bytes(b.id()))).isOne();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM operation_outcome WHERE est_id=? AND client_key=?",Integer.class,bytes(a.id()),bytes(sameKey))).isOne();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM operation_outcome WHERE est_id=? AND client_key=?",Integer.class,bytes(b.id()),bytes(sameKey))).isOne();
+    }
+
+    @Test
+    void nonzeroTenantReportsAndAuditNeverProjectForeignRows() throws Exception {
+        var a=seed("report-alpha","Report A");var b=seed("report-bravo","Report B");
+        book("/t/report-alpha/api/v1",a,context("/t/report-alpha/api/v1"),UUID.randomUUID());
+        book("/t/report-alpha/api/v1",a,context("/t/report-alpha/api/v1"),UUID.randomUUID());
+        book("/t/report-bravo/api/v1",b,context("/t/report-bravo/api/v1"),UUID.randomUUID());
+        UUID platform=UUID.randomUUID();
+        jdbc.update("INSERT INTO platform_admin_account(id,username,password_hash,created_at) VALUES (?,?,'INVALID-FIXTURE',?)",
+                bytes(platform),"report-platform-"+platform,java.sql.Timestamp.from(NOW));
+        var admins=new HashMap<UUID,UUID>();
+        for(var fixture:List.of(a,b)) {
+            UUID id=UUID.randomUUID();admins.put(fixture.id(),id);
+            jdbc.update("INSERT INTO staff_account(id,est_id,username,password_hash) VALUES (?,?,?,'INVALID-FIXTURE')",
+                    bytes(id),bytes(fixture.id()),"report-admin-"+id);
+            jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'ADMINISTRATOR')",
+                    bytes(fixture.id()),bytes(id));
+            grant(fixture,id,platform,"OPERATIONAL_REPORTS_VIEW");
+            grant(fixture,id,platform,"TENANT_AUDIT_VIEW");
+            jdbc.update("""
+                    INSERT INTO business_audit(id,est_id,actor_kind,actor_id,actor_role,action,target_kind,
+                                               target_id,reason,safe_attributes,recorded_at,correlation_id)
+                    VALUES (?,?,'STAFF',?,'ADMINISTRATOR',?,'CONFIGURATION',?,'FIXTURE','{}',?,?)
+                    """,bytes(UUID.randomUUID()),bytes(fixture.id()),bytes(id),
+                    fixture.id().equals(a.id())?"REPORT_A":"REPORT_B",bytes(fixture.id()),
+                    java.sql.Timestamp.from(NOW),bytes(UUID.randomUUID()));
+        }
+        var actorA=staffDirectory.current(a.id(),admins.get(a.id())).orElseThrow();
+        var actorB=staffDirectory.current(b.id(),admins.get(b.id())).orElseThrow();
+        var reportA=administration.report(a.id(),actorA,a.date(),a.date());
+        var reportB=administration.report(b.id(),actorB,b.date(),b.date());
+        assertThat(reportA.sessions().values().stream().mapToLong(Long::longValue).sum()).isOne();
+        assertThat(reportB.sessions().values().stream().mapToLong(Long::longValue).sum()).isOne();
+        assertThat(reportA.reservations().get("CONFIRMED")).isEqualTo(2);
+        assertThat(reportB.reservations().get("CONFIRMED")).isEqualTo(1);
+        assertThat(administration.audit(a.id(),actorA,true)).extracting(StaffAdministration.AuditEntry::action)
+                .contains("REPORT_A").doesNotContain("REPORT_B");
+        assertThat(administration.audit(b.id(),actorB,true)).extracting(StaffAdministration.AuditEntry::action)
+                .contains("REPORT_B").doesNotContain("REPORT_A");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reservation WHERE est_id=?",Integer.class,bytes(a.id()))).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reservation WHERE est_id=?",Integer.class,bytes(b.id()))).isOne();
+    }
+
+    @Test
+    void approvedAggregateIpCapAndSeparateRealmRemainExplicitAcrossTenantRoutes() throws Exception {
+        seed("throttle-alpha","Throttle A");seed("throttle-bravo","Throttle B");
+        var sharedIp="192.0.2.27";
+        for(int i=0;i<30;i++)
+            mvc.perform(post("/t/throttle-alpha/api/v1/customer/context").with(csrf())
+                    .with(request->{request.setRemoteAddr(sharedIp);return request;}))
+                    .andExpect(status().isOk());
+        mvc.perform(post("/t/throttle-bravo/api/v1/customer/context").with(csrf())
+                .with(request->{request.setRemoteAddr(sharedIp);return request;}))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("RATE_LIMIT_EXCEEDED"));
+        mvc.perform(post("/t/throttle-bravo/api/v1/customer/context").with(csrf())
+                .with(request->{request.setRemoteAddr("192.0.2.28");return request;}))
+                .andExpect(status().isOk());
+        mvc.perform(get("/platform/login").with(request->{request.setRemoteAddr(sharedIp);return request;}))
+                .andExpect(status().isOk());
+        mvc.perform(get("/t/throttle-bravo/staff/login").with(request->{request.setRemoteAddr(sharedIp);return request;}))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void restartedApplicationRetainsBothTenantsCommittedQueueAndBookingState() throws Exception {
+        var day=NOW.atZone(ZoneOffset.UTC).toLocalDate();
+        var a=seed("restart-alpha","Restart A",day);
+        var b=seed("restart-bravo","Restart B",day);
+        TIME.set(NOW.minusSeconds(86400));
+        var bookingA=book("/t/restart-alpha/api/v1",a,context("/t/restart-alpha/api/v1"),UUID.randomUUID());
+        var bookingB=book("/t/restart-bravo/api/v1",b,context("/t/restart-bravo/api/v1"),UUID.randomUUID());
+        assertThat(bookingA.path("bookingId").asText()).isNotEqualTo(bookingB.path("bookingId").asText());
+        TIME.set(NOW);
+        var staffA=operator(a,"/t/restart-alpha");var staffB=operator(b,"/t/restart-bravo");
+        UUID ticketA=walkIn(a,"/t/restart-alpha",staffA);
+        UUID ticketB=walkIn(b,"/t/restart-bravo",staffB);
+        assertThat(dispatch(a,"/t/restart-alpha",staffA,UUID.randomUUID()).getResponse().getStatus()).isEqualTo(200);
+        assertThat(dispatch(b,"/t/restart-bravo",staffB,UUID.randomUUID()).getResponse().getStatus()).isEqualTo(200);
+        UUID assignmentA=jdbc.query("SELECT id FROM assignment WHERE est_id=?",
+                rs->{rs.next();return io.queuenexus.shared.BinaryUuid.fromBytes(rs.getBytes(1));},bytes(a.id()));
+        mvc.perform(post("/t/restart-alpha/api/v1/staff/assignments/{id}/start",assignmentA)
+                .session(staffA).with(csrf()).header("Idempotency-Key",UUID.randomUUID())
+                .contentType("application/json").content("{\"expectedState\":\"CALLED\"}"))
+                .andExpect(status().isOk());
+        var beforeA=durableTenantState(jdbc,a.id());var beforeB=durableTenantState(jdbc,b.id());
+        var idsA=durableTenantIds(jdbc,a.id());var idsB=durableTenantIds(jdbc,b.id());
+        for(var before:List.of(beforeA,beforeB)) {
+            assertThat(before.get("reservation")).isEqualTo(1);
+            assertThat(before.get("ticket")).isEqualTo(1);
+            assertThat(before.get("assignment")).isEqualTo(1);
+            assertThat(before.get("dispatch_record")).isGreaterThanOrEqualTo(1);
+            assertThat(before.get("operation_outcome")).isGreaterThanOrEqualTo(3);
+            assertThat(before.get("business_audit")).isGreaterThanOrEqualTo(3);
+            assertThat(before.get("used_units")).isEqualTo(1);
+            assertThat(before.get("eligibility_episode")).isGreaterThanOrEqualTo(1);
+        }
+        assertThat(jdbc.queryForObject("SELECT status FROM assignment WHERE est_id=? AND id=?",String.class,
+                bytes(a.id()),bytes(assignmentA))).isEqualTo("IN_SERVICE");
+        try(var restarted=new SpringApplicationBuilder(QueueNexusApplication.class,Time.class).profiles("local")
+                .run("--server.port=0","--spring.main.banner-mode=off","--queuenexus.bootstrap.enabled=false",
+                        "--queuenexus.booking.seed=false","--queuenexus.booking.maintenance-enabled=false",
+                        "--queuenexus.queue.maintenance-enabled=false",
+                        "--spring.datasource.url="+MYSQL.getJdbcUrl(),
+                        "--spring.datasource.username="+MYSQL.getUsername(),
+                        "--spring.datasource.password="+MYSQL.getPassword(),
+                        "--QUEUENEXUS_DELIVERY_ACTIVE_KEY=fixture",
+                        "--QUEUENEXUS_DELIVERY_KEYS=fixture:"+java.util.Base64.getEncoder().encodeToString(new byte[32]))) {
+            var fresh=restarted.getBean(JdbcTemplate.class);
+            assertThat(durableTenantState(fresh,a.id())).isEqualTo(beforeA);
+            assertThat(durableTenantState(fresh,b.id())).isEqualTo(beforeB);
+            assertThat(durableTenantIds(fresh,a.id())).isEqualTo(idsA);
+            assertThat(durableTenantIds(fresh,b.id())).isEqualTo(idsB);
+            assertThat(fresh.queryForObject("SELECT status FROM assignment WHERE est_id=? AND id=?",String.class,
+                    bytes(a.id()),bytes(assignmentA))).isEqualTo("IN_SERVICE");
+            assertThat(fresh.queryForObject("SELECT status FROM ticket WHERE est_id=? AND id=?",String.class,
+                    bytes(a.id()),bytes(ticketA))).isEqualTo("IN_SERVICE");
+            assertThat(fresh.queryForObject("SELECT status FROM ticket WHERE est_id=? AND id=?",String.class,
+                    bytes(b.id()),bytes(ticketB))).isEqualTo("CALLED");
+            assertThat(restarted.getBean(org.flywaydb.core.Flyway.class).info().pending()).isEmpty();
+        }
+    }
+
+    private static Map<String,Long> durableTenantState(JdbcTemplate source,UUID tenant) {
+        var result=new HashMap<String,Long>();
+        for(String table:List.of("reservation","ticket","assignment","dispatch_record","bypass_event",
+                "operation_outcome","business_audit","eligibility_episode"))
+            result.put(table,source.queryForObject("SELECT COUNT(*) FROM "+table+" WHERE est_id=?",Long.class,bytes(tenant)));
+        result.put("used_units",source.queryForObject("SELECT COALESCE(SUM(used_units),0) FROM booking_inventory WHERE est_id=?",Long.class,bytes(tenant)));
+        return result;
+    }
+
+    private static Map<String,String> durableTenantIds(JdbcTemplate source,UUID tenant) {
+        var result=new HashMap<String,String>();
+        for(String table:List.of("reservation","ticket","assignment","dispatch_record",
+                "operation_outcome","business_audit","eligibility_episode"))
+            result.put(table,source.queryForObject("SELECT COALESCE(GROUP_CONCAT(HEX(id) ORDER BY id SEPARATOR ','),'') FROM "+table+" WHERE est_id=?",String.class,bytes(tenant)));
+        return result;
     }
 
     @Test
@@ -839,7 +1030,7 @@ class TenantCustomerIT {
         jdbc.update("INSERT INTO staff_account(id,est_id,username,password_hash) VALUES (?,?,'retention-admin',?)",
                 bytes(admin), bytes(a.id()), passwords.encode(password));
         jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'ADMINISTRATOR')", bytes(a.id()), bytes(admin));
-        var session = (MockHttpSession) mvc.perform(post(pathA + "/staff/login").with(csrf())
+        var session = (MockHttpSession) mvc.perform(post(pathA + "/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; })
                         .param("username", "retention-admin").param("password", password))
                 .andExpect(redirectedUrl(pathA + "/staff")).andReturn().getRequest().getSession(false);
         UUID key = UUID.randomUUID();
@@ -1000,7 +1191,7 @@ class TenantCustomerIT {
             TIME.set(NOW.plusSeconds(100L * 24 * 3600));
             jdbc.update("UPDATE operation_outcome SET expires_at=? WHERE est_id=? AND client_key=?",
                     java.sql.Timestamp.from(TIME.get().plusSeconds(60)), bytes(a.id()), bytes(replayKey));
-            var adminSession = (MockHttpSession) mvc.perform(post(pathA + "/staff/login").with(csrf())
+            var adminSession = (MockHttpSession) mvc.perform(post(pathA + "/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; })
                     .param("username", "retain-admin").param("password", password))
                     .andExpect(redirectedUrl(pathA + "/staff")).andReturn().getRequest().getSession(false);
             for (int n = 0; n < 2; n++) {
@@ -1109,7 +1300,7 @@ class TenantCustomerIT {
         jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'ADMINISTRATOR')", bytes(a.id()), bytes(adminId));
         jdbc.update("INSERT INTO platform_admin_account(id,username,password_hash,created_at) VALUES (?,'delegation-fixture','INVALID-FIXTURE',?)",
                 bytes(platform), java.sql.Timestamp.from(NOW));
-        var session = (MockHttpSession) mvc.perform(post(pathA + "/staff/login").with(csrf())
+        var session = (MockHttpSession) mvc.perform(post(pathA + "/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; })
                         .param("username","admin").param("password",password))
                 .andExpect(redirectedUrl(pathA + "/staff")).andReturn().getRequest().getSession(false);
         String permission = "COUNTERS_MANAGE";
@@ -1159,7 +1350,7 @@ class TenantCustomerIT {
         grant(a, admin, platform, "STAFF_ACCOUNTS_MANAGE");
         grant(a, admin, platform, "STAFF_ROLE_ASSIGN");
         String path = "/t/provision-replay-a", foreignPath = "/t/provision-replay-b";
-        var session = (MockHttpSession) mvc.perform(post(path + "/staff/login").with(csrf()).param("username", "provision-admin").param("password", loginPassword))
+        var session = (MockHttpSession) mvc.perform(post(path + "/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; }).param("username", "provision-admin").param("password", loginPassword))
                 .andExpect(redirectedUrl(path + "/staff")).andReturn().getRequest().getSession(false);
         UUID key = UUID.randomUUID(); String username = "provision-target";
         String body = json.writeValueAsString(Map.of("username", username, "password", newPassword, "role", "RECEPTIONIST"));
@@ -1186,7 +1377,7 @@ class TenantCustomerIT {
         jdbc.update("INSERT INTO staff_account(id,est_id,username,password_hash) VALUES (?,?,'provision-admin',?)", bytes(adminB), bytes(b.id()), passwords.encode(loginPassword));
         jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'ADMINISTRATOR')", bytes(b.id()), bytes(adminB));
         grant(b, adminB, platform, "STAFF_ACCOUNTS_MANAGE"); grant(b, adminB, platform, "STAFF_ROLE_ASSIGN");
-        var sessionB = (MockHttpSession) mvc.perform(post(foreignPath + "/staff/login").with(csrf()).param("username", "provision-admin").param("password", loginPassword)).andExpect(redirectedUrl(foreignPath + "/staff")).andReturn().getRequest().getSession(false);
+        var sessionB = (MockHttpSession) mvc.perform(post(foreignPath + "/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; }).param("username", "provision-admin").param("password", loginPassword)).andExpect(redirectedUrl(foreignPath + "/staff")).andReturn().getRequest().getSession(false);
         String foreignResponse = mvc.perform(post(foreignPath + "/api/v1/staff/admin/provision").session(sessionB).with(csrf()).header("Idempotency-Key", key).contentType("application/json").content(body)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         assertThat(UUID.fromString(json.readTree(foreignResponse).get("staffId").asText())).isNotEqualTo(staff);
         assertThat(foreignResponse).doesNotContain(staff.toString(), newPassword, "tenant-provision-hmac-v1");
@@ -1202,7 +1393,7 @@ class TenantCustomerIT {
         jdbc.update("UPDATE staff_account SET enabled=FALSE WHERE est_id=? AND id=?", bytes(a.id()), bytes(admin));
         mvc.perform(post(path + "/api/v1/staff/admin/provision").session(session).with(csrf()).header("Idempotency-Key", key).contentType("application/json").content(body)).andExpect(status().isUnauthorized());
         jdbc.update("UPDATE staff_account SET enabled=TRUE WHERE est_id=? AND id=?", bytes(a.id()), bytes(admin));
-        var relogin = (MockHttpSession) mvc.perform(post(path + "/staff/login").with(csrf()).param("username", "provision-admin").param("password", loginPassword)).andExpect(redirectedUrl(path + "/staff")).andReturn().getRequest().getSession(false);
+        var relogin = (MockHttpSession) mvc.perform(post(path + "/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; }).param("username", "provision-admin").param("password", loginPassword)).andExpect(redirectedUrl(path + "/staff")).andReturn().getRequest().getSession(false);
         jdbc.update("UPDATE operation_outcome SET expires_at=? WHERE est_id=? AND actor_id=? AND operation='ADMIN_PROVISION' AND client_key=?", java.sql.Timestamp.from(NOW.minusSeconds(1)), bytes(a.id()), bytes(admin), bytes(key));
         mvc.perform(post(path + "/api/v1/staff/admin/provision").session(relogin).with(csrf()).header("Idempotency-Key", key).contentType("application/json").content(body)).andExpect(status().isCreated());
         mvc.perform(post(path + "/api/v1/staff/admin/retention").session(relogin).with(csrf()).header("Idempotency-Key", UUID.randomUUID()).contentType("application/json").content("{\"verified\":true}")).andExpect(status().isOk());
@@ -1235,7 +1426,7 @@ class TenantCustomerIT {
                 bytes(platform), "read-platform-" + platform, java.sql.Timestamp.from(NOW));
         grant(tenant, admin, platform, "COUNTERS_MANAGE");
         grant(tenant, admin, platform, "TENANT_AUDIT_VIEW");
-        var session = (MockHttpSession) mvc.perform(post(path + "/staff/login").with(csrf())
+        var session = (MockHttpSession) mvc.perform(post(path + "/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; })
                 .param("username", "read-admin").param("password", password))
                 .andExpect(redirectedUrl(path + "/staff")).andReturn().getRequest().getSession(false);
         mvc.perform(get(path + "/api/v1/staff/admin/config").session(session)).andExpect(status().isOk());
@@ -1264,7 +1455,7 @@ class TenantCustomerIT {
         jdbc.update("INSERT INTO platform_admin_account(id,username,password_hash,created_at) VALUES (?,?,'INVALID-FIXTURE',?)",
                 bytes(platform), "draft-platform-" + platform, java.sql.Timestamp.from(NOW));
         grant(tenant, admin, platform, "SCHEDULING_POLICY_MANAGE");
-        var session = (MockHttpSession) mvc.perform(post(path + "/staff/login").with(csrf())
+        var session = (MockHttpSession) mvc.perform(post(path + "/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; })
                 .param("username", "draft-admin").param("password", password))
                 .andExpect(redirectedUrl(path + "/staff")).andReturn().getRequest().getSession(false);
         mvc.perform(get(path + "/api/v1/staff/admin/config").session(session)).andExpect(status().isOk());
@@ -1286,7 +1477,7 @@ class TenantCustomerIT {
         jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'ADMINISTRATOR')",bytes(a.id()),bytes(admin));
         jdbc.update("INSERT INTO platform_admin_account(id,username,password_hash,created_at) VALUES (?,?,'INVALID-FIXTURE',?)",bytes(platform),"profile-platform-"+platform,java.sql.Timestamp.from(NOW));
         grant(a,admin,platform,"BUSINESS_PROFILE_MANAGE");grant(a,admin,platform,"PORTAL_BRANDING_MANAGE");
-        var session=(MockHttpSession)mvc.perform(post(path+"/staff/login").with(csrf()).param("username","profile-admin").param("password",password))
+        var session=(MockHttpSession)mvc.perform(post(path+"/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; }).param("username","profile-admin").param("password",password))
                 .andExpect(redirectedUrl(path+"/staff")).andReturn().getRequest().getSession(false);
         mvc.perform(get(path+"/api/v1/staff/admin/profile").session(session)).andExpect(status().isOk());
         String body="{\"name\":\"Synthetic New Name\",\"primaryColor\":\"#aabbcc\",\"accentColor\":null,\"updateBranding\":true,\"expectedVersion\":0}";
@@ -1311,7 +1502,7 @@ class TenantCustomerIT {
         jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'ADMINISTRATOR')",bytes(a.id()),bytes(admin));
         jdbc.update("INSERT INTO platform_admin_account(id,username,password_hash,created_at) VALUES (?,?,'INVALID-FIXTURE',?)",bytes(platform),"permission-platform-"+platform,java.sql.Timestamp.from(NOW));
         grant(a,admin,platform,"STAFF_ROLE_ASSIGN");grant(a,admin,platform,"COUNTERS_MANAGE");
-        var session=(MockHttpSession)mvc.perform(post(path+"/staff/login").with(csrf()).param("username","p-"+admin).param("password",password)).andExpect(redirectedUrl(path+"/staff")).andReturn().getRequest().getSession(false);
+        var session=(MockHttpSession)mvc.perform(post(path+"/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; }).param("username","p-"+admin).param("password",password)).andExpect(redirectedUrl(path+"/staff")).andReturn().getRequest().getSession(false);
         String body=json.writeValueAsString(Map.of("staffId",target,"permission","COUNTERS_MANAGE","grant",true));UUID key=UUID.randomUUID();
         for(int i=0;i<2;i++)mvc.perform(post(path+"/api/v1/staff/admin/permissions").session(session).with(csrf()).header("Idempotency-Key",key).contentType("application/json").content(body)).andExpect(status().isOk());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM tenant_permission_grant WHERE est_id=? AND staff_id=? AND granted_by_staff_id=? AND granted_by_platform_admin_id IS NULL",Integer.class,bytes(a.id()),bytes(target),bytes(admin))).isOne();
@@ -1329,7 +1520,7 @@ class TenantCustomerIT {
         jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'ADMINISTRATOR')",bytes(a.id()),bytes(admin));
         jdbc.update("INSERT INTO platform_admin_account(id,username,password_hash,created_at) VALUES (?,?,'INVALID-FIXTURE',?)",bytes(platform),"service-platform-"+platform,java.sql.Timestamp.from(NOW));
         grant(a,admin,platform,"SERVICES_MANAGE");grant(a,admin,platform,"SERVICE_DURATION_MANAGE");
-        var session=(MockHttpSession)mvc.perform(post(path+"/staff/login").with(csrf()).param("username","service-admin").param("password",password)).andExpect(redirectedUrl(path+"/staff")).andReturn().getRequest().getSession(false);
+        var session=(MockHttpSession)mvc.perform(post(path+"/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; }).param("username","service-admin").param("password",password)).andExpect(redirectedUrl(path+"/staff")).andReturn().getRequest().getSession(false);
         UUID service=jdbc.queryForObject("SELECT id FROM service WHERE est_id=? AND code='REGISTRATION'",(r,n)->io.queuenexus.shared.BinaryUuid.fromBytes(r.getBytes(1)),bytes(a.id()));
         UUID foreign=jdbc.queryForObject("SELECT id FROM service WHERE est_id=? AND code='REGISTRATION'",(r,n)->io.queuenexus.shared.BinaryUuid.fromBytes(r.getBytes(1)),bytes(b.id()));
         String body=json.writeValueAsString(Map.of("id",service,"durationMinutes",10,"expectedVersion",0));UUID key=UUID.randomUUID();
@@ -1350,7 +1541,7 @@ class TenantCustomerIT {
         jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'ADMINISTRATOR')",bytes(a.id()),bytes(admin));
         jdbc.update("INSERT INTO platform_admin_account(id,username,password_hash,created_at) VALUES (?,?,'INVALID-FIXTURE',?)",bytes(platform),"counter-platform-"+platform,java.sql.Timestamp.from(NOW));
         grant(a,admin,platform,"COUNTERS_MANAGE");grant(a,admin,platform,"COUNTER_SERVICE_COMPATIBILITY_MANAGE");
-        var session=(MockHttpSession)mvc.perform(post(path+"/staff/login").with(csrf()).param("username","counter-admin").param("password",password)).andExpect(redirectedUrl(path+"/staff")).andReturn().getRequest().getSession(false);
+        var session=(MockHttpSession)mvc.perform(post(path+"/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; }).param("username","counter-admin").param("password",password)).andExpect(redirectedUrl(path+"/staff")).andReturn().getRequest().getSession(false);
         UUID service=jdbc.queryForObject("SELECT id FROM service WHERE est_id=? AND code='REGISTRATION'",(r,n)->io.queuenexus.shared.BinaryUuid.fromBytes(r.getBytes(1)),bytes(a.id()));
         String unlink=json.writeValueAsString(Map.of("action","UNLINK","counterId",a.counter(),"serviceId",service,"expectedVersion",0));
         mvc.perform(post(path+"/api/v1/staff/admin/counters").session(session).with(csrf()).header("Idempotency-Key",UUID.randomUUID()).contentType("application/json").content(unlink)).andExpect(status().isConflict());
@@ -1370,7 +1561,7 @@ class TenantCustomerIT {
         jdbc.update("INSERT INTO staff_counter(est_id,staff_id,counter_id) VALUES (?,?,?)",bytes(tenant.id()),bytes(admin),bytes(tenant.counter()));
         jdbc.update("INSERT INTO platform_admin_account(id,username,password_hash,created_at) VALUES (?,?,'INVALID-FIXTURE',?)",bytes(platform),"session-platform-"+platform,java.sql.Timestamp.from(NOW));
         for(String permission:List.of("SESSIONS_MANAGE","COUNTERS_MANAGE","CAPACITY_MANAGE","BOOKING_MODE_MANAGE","ARRIVAL_WINDOW_POLICY_MANAGE")) grant(tenant,admin,platform,permission);
-        var session=(MockHttpSession)mvc.perform(post(path+"/staff/login").with(csrf()).param("username","session-admin").param("password",password)).andExpect(redirectedUrl(path+"/staff")).andReturn().getRequest().getSession(false);
+        var session=(MockHttpSession)mvc.perform(post(path+"/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; }).param("username","session-admin").param("password",password)).andExpect(redirectedUrl(path+"/staff")).andReturn().getRequest().getSession(false);
         var service=jdbc.queryForObject("SELECT id FROM service WHERE est_id=?",(r,n)->io.queuenexus.shared.BinaryUuid.fromBytes(r.getBytes(1)),bytes(tenant.id()));
         var day=NOW.atZone(ZoneOffset.UTC).toLocalDate().plusDays(2);var open=day.atTime(9,0).toInstant(ZoneOffset.UTC);var end=day.atTime(12,0).toInstant(ZoneOffset.UTC);var grace=end.plusSeconds(1800);
         var common=new HashMap<String,Object>();common.put("businessDate",day);common.put("opensAt",open);common.put("scheduledEndAt",end);common.put("graceSupportUntil",grace);common.put("reservationPercent",60);common.put("walkInPercent",30);common.put("bufferPercent",10);common.put("counterIds",List.of(tenant.counter()));common.put("staffedIntervals",List.of(Map.of("counterId",tenant.counter(),"startsAt",open,"endsAt",grace)));common.put("expectedVersion",0);
@@ -1421,6 +1612,49 @@ class TenantCustomerIT {
         mvc.perform(post(path+"/api/v1/bookings").with(csrf()).cookie(customer).header("Idempotency-Key",UUID.randomUUID()).contentType("application/json")
                         .content(json.writeValueAsString(Map.of("sessionId",sequenceSession,"inventoryId",sequenceInventory,"serviceCode","REGISTRATION","businessDate",day.plusDays(1)))))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void arrivalWindowCapacityUsesOnlyWindowMinutesAndRollsBackInvalidSessions() throws Exception {
+        var tenant=seed("capacity-boundary-"+UUID.randomUUID().toString().substring(0,8),"Capacity boundary");
+        String root="/t/"+jdbc.queryForObject("SELECT tenant_slug FROM establishment WHERE id=?",String.class,bytes(tenant.id()));
+        UUID admin=UUID.randomUUID(),platform=UUID.randomUUID();String password=UUID.randomUUID().toString();
+        jdbc.update("UPDATE service SET duration_minutes=2 WHERE est_id=? AND code='REGISTRATION'",bytes(tenant.id()));
+        jdbc.update("INSERT INTO staff_account(id,est_id,username,password_hash) VALUES (?,?,'capacity-admin',?)",bytes(admin),bytes(tenant.id()),passwords.encode(password));
+        jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'ADMINISTRATOR')",bytes(tenant.id()),bytes(admin));
+        jdbc.update("INSERT INTO staff_counter(est_id,staff_id,counter_id) VALUES (?,?,?)",bytes(tenant.id()),bytes(admin),bytes(tenant.counter()));
+        jdbc.update("INSERT INTO platform_admin_account(id,username,password_hash,created_at) VALUES (?,?,'INVALID-FIXTURE',?)",bytes(platform),"capacity-platform-"+platform,java.sql.Timestamp.from(NOW));
+        for(String permission:List.of("SESSIONS_MANAGE","COUNTERS_MANAGE","CAPACITY_MANAGE","BOOKING_MODE_MANAGE","ARRIVAL_WINDOW_POLICY_MANAGE")) grant(tenant,admin,platform,permission);
+        var staff=(MockHttpSession)mvc.perform(post(root+"/staff/login").with(csrf()).with(request -> {request.setRemoteAddr(loginAddress);return request;})
+                .param("username","capacity-admin").param("password",password)).andExpect(redirectedUrl(root+"/staff")).andReturn().getRequest().getSession(false);
+        UUID service=jdbc.queryForObject("SELECT id FROM service WHERE est_id=? AND code='REGISTRATION'",(r,n)->io.queuenexus.shared.BinaryUuid.fromBytes(r.getBytes(1)),bytes(tenant.id()));
+        LocalDate day=NOW.atZone(ZoneOffset.UTC).toLocalDate().plusDays(3);
+        Instant open=day.atTime(9,0).toInstant(ZoneOffset.UTC),end=open.plusSeconds(600),grace=end.plusSeconds(120);
+        var body=new HashMap<String,Object>();body.put("businessDate",day);body.put("opensAt",open);body.put("scheduledEndAt",end);body.put("graceSupportUntil",grace);
+        body.put("reservationPercent",60);body.put("walkInPercent",30);body.put("bufferPercent",10);body.put("counterIds",List.of(tenant.counter()));
+        body.put("staffedIntervals",List.of(Map.of("counterId",tenant.counter(),"startsAt",open,"endsAt",grace)));
+        body.put("services",List.of(Map.of("serviceId",service,"mode","TIME_WINDOW_BASED","arrivalWindowMinutes",2,"bookingCutoffMinutesBeforeSlot",10)));
+        body.put("expectedVersion",0);
+        var invalid=mvc.perform(post(root+"/api/v1/staff/admin/sessions").session(staff).with(csrf()).header("Idempotency-Key",UUID.randomUUID())
+                .contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().isConflict()).andReturn();
+        assertThat(json.readTree(invalid.getResponse().getContentAsString()).path("detail").asText()).contains("arrival window and service duration");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM operating_session WHERE est_id=? AND business_date=?",Integer.class,bytes(tenant.id()),day)).isZero();
+        assertThat(jdbc.queryForObject("SELECT config_version FROM establishment WHERE id=?",Long.class,bytes(tenant.id()))).isZero();
+        body.put("reservationPercent",100);body.put("walkInPercent",0);body.put("bufferPercent",0);
+        body.put("staffedIntervals",List.of(Map.of("counterId",tenant.counter(),"startsAt",open,"endsAt",open.plusSeconds(180))));
+        mvc.perform(post(root+"/api/v1/staff/admin/sessions").session(staff).with(csrf()).header("Idempotency-Key",UUID.randomUUID())
+                .contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().isConflict());
+        body.put("staffedIntervals",List.of(Map.of("counterId",tenant.counter(),"startsAt",open,"endsAt",grace)));
+        var valid=mvc.perform(post(root+"/api/v1/staff/admin/sessions").session(staff).with(csrf()).header("Idempotency-Key",UUID.randomUUID())
+                .contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().isCreated()).andReturn();
+        UUID session=UUID.fromString(json.readTree(valid.getResponse().getContentAsString()).path("sessionId").asText());
+        assertThat(json.readTree(valid.getResponse().getContentAsString()).path("inventoryRows").asInt()).isEqualTo(5);
+        assertThat(jdbc.queryForList("SELECT unit_cap FROM booking_inventory WHERE est_id=? AND session_service_id=(SELECT id FROM session_service WHERE est_id=? AND session_id=?)",Integer.class,bytes(tenant.id()),bytes(tenant.id()),bytes(session)))
+                .containsOnly(1);
+        var customer=context(root+"/api/v1");
+        var availability=mvc.perform(get(root+"/api/v1/catalog/sessions/{id}/availability",session).cookie(customer)
+                .param("serviceCode","REGISTRATION").param("date",day.toString())).andExpect(status().isOk()).andReturn();
+        assertThat(json.readTree(availability.getResponse().getContentAsString()).size()).isPositive();
     }
 
     private void grantExistingCeiling(TenantFixture tenant, UUID admin, String permission) {
@@ -1525,7 +1759,7 @@ class TenantCustomerIT {
         }
         jdbc.update("INSERT INTO staff_counter(est_id,staff_id,counter_id) VALUES (?,?,?)",
                 bytes(tenant.id()),bytes(id),bytes(tenant.counter()));
-        return (MockHttpSession) mvc.perform(post(path + "/staff/login").with(csrf())
+        return (MockHttpSession) mvc.perform(post(path + "/staff/login").with(csrf()).with(request -> { request.setRemoteAddr(loginAddress); return request; })
                         .param("username","operator").param("password",password))
                 .andExpect(redirectedUrl(path + "/staff")).andReturn().getRequest().getSession(false);
     }

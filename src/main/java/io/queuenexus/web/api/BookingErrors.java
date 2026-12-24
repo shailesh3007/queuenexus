@@ -25,7 +25,8 @@ class BookingErrors {
 
     @ExceptionHandler(BusinessProblem.class)
     void business(BusinessProblem failure, HttpServletRequest request, HttpServletResponse response) throws IOException {
-        problems.write(request, response, HttpStatus.valueOf(failure.status()), failure.code(), failure.getMessage());
+        problems.write(request, response, HttpStatus.valueOf(failure.status()), failure.code(), failure.getMessage(),
+                failure.retryAfterSeconds());
     }
 
     @ExceptionHandler({ MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,

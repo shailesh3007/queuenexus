@@ -54,6 +54,16 @@ public class PlatformFingerprints {
     public byte[] tenantProvisioning(String id, UUID actor, UUID clientKey, UUID tenant, String username, String role, String password) {
         return canonicalHmac("queuenexus.tenant.staff-provisioning", id, actor, "ADMIN_PROVISION", clientKey, tenant, username, List.of(role), password);
     }
+    public byte[] staffPasswordReset(String id, UUID actor, UUID clientKey, UUID tenant, UUID target,
+            String password,String confirmation) {
+        return canonicalHmac("queuenexus.tenant.staff-password-reset", id, actor,
+                "STAFF_PASSWORD_RESET", clientKey, tenant, target.toString(), List.of(confirmation), password);
+    }
+    public byte[] customerIntake(String id, UUID actor, UUID clientKey, UUID tenant,
+            String operation, String canonicalRequest) {
+        return canonicalHmac("queuenexus.tenant.customer-intake", id, actor, operation,
+                clientKey, tenant, "customer-intake-v1", List.of(), canonicalRequest);
+    }
     private byte[] canonicalHmac(String domain, String id, UUID actor, String operation, UUID clientKey, UUID target, String username, List<String> permissions, String password) {
         byte[] secret=keys.get(id); if(secret==null)throw io.queuenexus.shared.BusinessProblem.unavailable();
         byte[] passwordBytes=password.getBytes(StandardCharsets.UTF_8); byte[] encoded=null;

@@ -57,9 +57,10 @@ public class PlatformSecurity {
     static final class PlatformFilter extends OncePerRequestFilter {
         static final String CSRF = PlatformFilter.class.getName() + ".csrf";
         static final String ACTOR = PlatformFilter.class.getName() + ".actor";
+        static final String INVALIDATE = PlatformFilter.class.getName() + ".invalidate";
         private record Session(String csrf, Instant expires, UUID actor, long version) { }
         private record Attempt(Instant expires, int count) { }
-        private record Account(UUID id, String hash, boolean enabled, long version) { }
+        private record Account(UUID id, String hash, boolean enabled, long version, boolean mustChange) { }
         private final JdbcTemplate jdbc;
         private final PasswordEncoder passwords;
         private final Clock clock;
@@ -132,21 +133,34 @@ public class PlatformSecurity {
                 name=name.strip().toLowerCase(java.util.Locale.ROOT);
                 if (!allow(request.getRemoteAddr(),name)) { response.sendError(429); return; }
                 Account account;
-                try { account=jdbc.query("SELECT id,password_hash,enabled,auth_version FROM platform_admin_account WHERE username=?",
-                        (rs,n)->new Account(fromBytes(rs.getBytes(1)),rs.getString(2),rs.getBoolean(3),rs.getLong(4)),name).stream().findFirst().orElse(null); }
+                try { account=jdbc.query("SELECT id,password_hash,enabled,auth_version,must_change_password FROM platform_admin_account WHERE username=?",
+                        (rs,n)->new Account(fromBytes(rs.getBytes(1)),rs.getString(2),rs.getBoolean(3),rs.getLong(4),rs.getBoolean(5)),name).stream().findFirst().orElse(null); }
                 catch (DataAccessException failure) { response.sendError(503); return; }
                 boolean matches=passwords.matches(pass,account==null?unavailableHash:account.hash());
                 if (!matches || account==null || !account.enabled()) { response.sendRedirect(request.getContextPath()+"/platform/login?error"); return; }
                 remove(id); if (issue(account.id(),account.version(),response)==null) { response.sendError(503); return; }
-                response.sendRedirect(request.getContextPath()+"/platform"); return;
+                response.sendRedirect(request.getContextPath()+(account.mustChange()?"/platform/password":"/platform")); return;
             }
             if (session.actor()!=null) {
                 try {
-                    Boolean current=jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM platform_admin_account WHERE id=? AND enabled AND auth_version=?)",
-                            Boolean.class,io.queuenexus.shared.BinaryUuid.bytes(session.actor()),session.version());
-                    if (!Boolean.TRUE.equals(current)) { remove(id); reject(request,response,401); return; }
+                    var state=jdbc.query("SELECT must_change_password FROM platform_admin_account WHERE id=? AND enabled AND auth_version=?",
+                            (rs,n)->rs.getBoolean(1),io.queuenexus.shared.BinaryUuid.bytes(session.actor()),session.version());
+                    if (state.isEmpty()) { remove(id); reject(request,response,401); return; }
+                    if (state.getFirst() && !path.equals("/platform/password")
+                            && !path.equals("/platform/api/v1/account/password") && !path.equals("/platform/logout")) {
+                        if(path.startsWith("/platform/api/")) problems.write(request,response,HttpStatus.FORBIDDEN,
+                                "PASSWORD_CHANGE_REQUIRED","Change your temporary password before continuing.");
+                        else response.sendRedirect(request.getContextPath()+"/platform/password");
+                        return;
+                    }
                 } catch (DataAccessException failure) { reject(request,response,503); return; }
                 request.setAttribute(ACTOR, new Principal(session.actor(), session.version()));
+                String currentId=id;
+                request.setAttribute(INVALIDATE,(Runnable)()->{
+                    remove(currentId);
+                    response.addHeader("Set-Cookie",ResponseCookie.from("QN_PLATFORM","").path("/platform")
+                            .httpOnly(true).secure(secure).sameSite("Strict").maxAge(Duration.ZERO).build().toString());
+                });
             } else if (!"/platform/login".equals(path)) { if (path.startsWith("/platform/api/")) reject(request,response,401); else response.sendRedirect(request.getContextPath()+"/platform/login"); return; }
             if ("/platform/logout".equals(path) && "POST".equals(request.getMethod())) {
                 remove(id); response.addHeader("Set-Cookie",ResponseCookie.from("QN_PLATFORM","").path("/platform").httpOnly(true).secure(secure).sameSite("Strict").maxAge(Duration.ZERO).build().toString());

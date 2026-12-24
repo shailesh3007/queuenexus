@@ -1,1 +1,84 @@
-<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="platform-csrf" th:content="${platformCsrf}"><title>Platform | QueueNexus</title><link rel="stylesheet" th:href="@{/assets/journey.css}"><script defer th:src="@{/assets/platform.js}"></script></head><body><main class="container"><h1>Platform administration</h1><p>Manage client access and approved configuration permissions.</p><p id="platform-message" role="status" aria-live="polite">Loading clients…</p><section><h2>Clients</h2><ul id="clients"></ul><button type="button" id="refresh">Refresh</button></section><section><h2>Create client</h2><form id="create-client"><p><label>Code <input name="code" required maxlength="48"></label></p><p><label>Business name <input name="name" required maxlength="100"></label></p><p><label>Tenant slug <input name="slug" required minlength="3" maxlength="63"></label></p><p><label>Timezone <input name="zone" required placeholder="UTC"></label></p><p><label>Scheduling policy <select name="policy"><option>FIFO</option><option>ARRIVAL_AWARE_FAIR</option></select></label></p><button type="submit">Create draft client</button></form></section><section><h2>Client access</h2><p><label for="client-id">Client ID</label> <input id="client-id" required></p><p><label for="state">Requested state</label> <select id="state"><option>ACTIVE</option><option>INACTIVE</option><option>SUSPENDED</option></select></p><button type="button" id="entitlement">Change entitlement</button> <button type="button" id="lifecycle">Change lifecycle</button><p><label for="ceiling">Permission codes, comma separated</label> <input id="ceiling"></p><button type="button" id="load-ceiling">Load permission ceiling</button> <button type="button" id="change-ceiling">Set permission ceiling</button><p>Available codes: BUSINESS_PROFILE_MANAGE, PORTAL_BRANDING_MANAGE, SERVICES_MANAGE, SERVICE_DURATION_MANAGE, SESSIONS_MANAGE, ARRIVAL_WINDOW_POLICY_MANAGE, BOOKING_MODE_MANAGE, CAPACITY_MANAGE, COUNTERS_MANAGE, COUNTER_SERVICE_COMPATIBILITY_MANAGE, STAFF_ACCOUNTS_MANAGE, STAFF_ROLE_ASSIGN, SCHEDULING_POLICY_MANAGE, OPERATIONAL_REPORTS_VIEW, TENANT_AUDIT_VIEW.</p><h3>Create initial client administrator</h3><form id="create-admin"><p><label>Username <input name="username" autocomplete="off" required></label></p><p><label>Password <input type="password" name="password" autocomplete="new-password" minlength="12" required></label></p><fieldset><legend>Initial permissions (select only permissions within the client ceiling)</legend><label><input type="checkbox" name="permissions" value="BUSINESS_PROFILE_MANAGE"> BUSINESS_PROFILE_MANAGE</label><br><label><input type="checkbox" name="permissions" value="PORTAL_BRANDING_MANAGE"> PORTAL_BRANDING_MANAGE</label><br><label><input type="checkbox" name="permissions" value="SERVICES_MANAGE"> SERVICES_MANAGE</label><br><label><input type="checkbox" name="permissions" value="SERVICE_DURATION_MANAGE"> SERVICE_DURATION_MANAGE</label><br><label><input type="checkbox" name="permissions" value="SESSIONS_MANAGE"> SESSIONS_MANAGE</label><br><label><input type="checkbox" name="permissions" value="ARRIVAL_WINDOW_POLICY_MANAGE"> ARRIVAL_WINDOW_POLICY_MANAGE</label><br><label><input type="checkbox" name="permissions" value="BOOKING_MODE_MANAGE"> BOOKING_MODE_MANAGE</label><br><label><input type="checkbox" name="permissions" value="CAPACITY_MANAGE"> CAPACITY_MANAGE</label><br><label><input type="checkbox" name="permissions" value="COUNTERS_MANAGE"> COUNTERS_MANAGE</label><br><label><input type="checkbox" name="permissions" value="COUNTER_SERVICE_COMPATIBILITY_MANAGE"> COUNTER_SERVICE_COMPATIBILITY_MANAGE</label><br><label><input type="checkbox" name="permissions" value="STAFF_ACCOUNTS_MANAGE"> STAFF_ACCOUNTS_MANAGE</label><br><label><input type="checkbox" name="permissions" value="STAFF_ROLE_ASSIGN"> STAFF_ROLE_ASSIGN</label><br><label><input type="checkbox" name="permissions" value="SCHEDULING_POLICY_MANAGE"> SCHEDULING_POLICY_MANAGE</label><br><label><input type="checkbox" name="permissions" value="OPERATIONAL_REPORTS_VIEW"> OPERATIONAL_REPORTS_VIEW</label><br><label><input type="checkbox" name="permissions" value="TENANT_AUDIT_VIEW"> TENANT_AUDIT_VIEW</label><br></fieldset><button type="submit">Create initial administrator</button></form></section><section><h2>Recent platform audit</h2><ul id="audit"></ul></section><form method="post" th:action="@{/platform/logout}"><input type="hidden" name="_csrf" th:value="${platformCsrf}"><button type="submit">Sign out</button></form></main></body></html>
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="platform-csrf" th:content="${platformCsrf}">
+  <title>Platform administration · QueueNexus</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='sans-serif' font-size='21' fill='white'%3EQ%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+  <link rel="stylesheet" th:href="@{/assets/journey.css}">
+  <script defer th:src="@{/assets/platform.js}"></script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><nav class="container nav-shell" aria-label="Platform navigation">
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">Q</span><span>QueueNexus</span></a>
+  <span class="workspace-label">Platform administration</span>
+  <a class="staff-link" href="/">Public home</a>
+</nav></header>
+<main id="main-content" class="container platform-admin py-4" tabindex="-1">
+  <div class="workspace-heading"><div><p class="eyebrow">Platform workspace</p><h1>Client administration</h1><p class="lead mb-0">Manage client setup, access and consented publication.</p></div><a class="btn btn-outline-secondary" href="/platform/password">Account security</a></div>
+  <nav class="workspace-nav" aria-label="Administration sections">
+    <a href="#clients-section">Clients</a><a href="#create-section">Create</a><a href="#access-section">Lifecycle</a><a href="#ceiling-section">Permissions</a><a href="#admin-section">Administrator</a><a href="#featured-section">Featured</a><a href="#audit-section">Audit</a>
+  </nav>
+  <p id="platform-message" class="qn-message" role="status" aria-live="polite">Loading clients…</p>
+  <section id="clients-section" class="qn-panel workspace-section" aria-labelledby="clients-title">
+    <div class="section-heading"><div><p class="eyebrow">Overview</p><h2 id="clients-title">Clients</h2></div><button type="button" class="btn btn-outline-secondary" id="refresh">Refresh</button></div>
+    <ul id="clients" class="client-list" aria-live="polite"><li>Loading clients…</li></ul>
+    <p class="mb-0 text-secondary">Select a client below before changing its access or public profile.</p>
+  </section>
+  <section id="create-section" class="qn-panel workspace-section" aria-labelledby="create-title">
+    <p class="eyebrow">Onboarding</p><h2 id="create-title">Create a draft client</h2>
+    <p>Creating a client does not activate bookings. Complete the entitlement, ceiling and administrator steps first.</p>
+    <form id="create-client" class="workspace-form row g-3">
+      <label class="col-md-6">Client code<input class="form-control" name="code" required maxlength="48" autocomplete="off"></label>
+      <label class="col-md-6">Business name<input class="form-control" name="name" required maxlength="100"></label>
+      <label class="col-md-6">Workspace slug<input class="form-control" name="slug" required minlength="3" maxlength="63" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off"><span class="form-text">Lowercase letters, numbers and single hyphens. Give this to staff; it is separate from their username.</span></label>
+      <label class="col-md-6">Business timezone<input class="form-control" name="zone" required placeholder="Asia/Kolkata"></label>
+      <label class="col-md-6">Scheduling policy<select class="form-select" name="policy"><option value="FIFO">First in, first out</option><option value="ARRIVAL_AWARE_FAIR">Arrival-aware fair</option></select></label>
+      <div class="col-12"><button class="btn btn-primary" type="submit">Create draft client</button><p id="create-client-feedback" class="qn-message" role="status" aria-live="polite"></p></div>
+    </form>
+  </section>
+  <section id="access-section" class="qn-panel workspace-section" aria-labelledby="access-title">
+    <p class="eyebrow">Selected client</p><h2 id="access-title">Lifecycle and entitlement</h2>
+    <label class="form-label" for="client-id">Client to manage</label><select id="client-id" class="form-select" required><option value="">Select an authorized client</option></select>
+    <p id="selected-client" class="selected-context" role="status" aria-live="polite">No client selected.</p>
+    <div class="workspace-grid">
+      <div class="action-card"><h3 class="h5">Entitlement</h3><p>Grant or pause the manual subscription entitlement. This does not grant staff permissions.</p><label class="form-label" for="entitlement-state">New entitlement</label><select id="entitlement-state" class="form-select"><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select><button type="button" class="btn btn-outline-primary mt-3" id="entitlement">Save entitlement</button><p id="entitlement-feedback" class="qn-message" role="status" aria-live="polite"></p></div>
+      <div class="action-card"><h3 class="h5">Lifecycle</h3><p>Activation requires active entitlement and an enabled client administrator. Suspend before making an active entitlement inactive.</p><label class="form-label" for="lifecycle-state">New lifecycle state</label><select id="lifecycle-state" class="form-select"><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option></select><button type="button" class="btn btn-outline-primary mt-3" id="lifecycle">Save lifecycle</button><p id="lifecycle-feedback" class="qn-message" role="status" aria-live="polite"></p></div>
+    </div>
+  </section>
+  <section id="ceiling-section" class="qn-panel workspace-section" aria-labelledby="ceiling-title">
+    <p class="eyebrow">Delegation boundary</p><h2 id="ceiling-title">Permission ceiling</h2>
+    <p>The ceiling limits permissions this client can grant. Revoking a permission takes effect immediately. Load the selected client's current ceiling before editing.</p>
+    <div class="d-flex flex-wrap gap-2 mb-3"><button type="button" class="btn btn-outline-secondary" id="load-ceiling">Load current ceiling</button><button type="button" class="btn btn-outline-secondary" id="ceiling-select-all">Select all</button><button type="button" class="btn btn-outline-secondary" id="ceiling-clear-all">Clear all</button></div>
+    <div id="ceiling-options" class="permission-groups" role="group" aria-label="Available permission ceiling codes"></div>
+    <button type="button" class="btn btn-primary mt-3" id="change-ceiling">Save permission ceiling</button><p id="ceiling-feedback" class="qn-message" role="status" aria-live="polite"></p>
+  </section>
+  <section id="admin-section" class="qn-panel workspace-section" aria-labelledby="admin-title">
+    <p class="eyebrow">First sign-in</p><h2 id="admin-title">Initial client administrator</h2>
+    <p>Create only for a draft client. Choose permissions within the saved ceiling; the new administrator changes their temporary password at first sign-in.</p>
+    <form id="create-admin" method="post" th:action="@{/platform}" class="workspace-form">
+      <div class="row g-3"><label class="col-md-6">Username<input class="form-control" name="username" autocomplete="off" maxlength="100" required></label><label class="col-md-6">Temporary password<input class="form-control" type="password" name="password" autocomplete="new-password" minlength="12" maxlength="72" required></label></div>
+      <fieldset class="permission-fieldset mt-3"><legend class="h5">Initial administrator permissions</legend><div id="initial-permission-options" class="permission-groups"></div></fieldset>
+      <button class="btn btn-primary mt-3" type="submit">Create initial administrator</button><p id="create-admin-feedback" class="qn-message" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <section id="featured-section" class="qn-panel workspace-section" aria-labelledby="featured-title">
+    <p class="eyebrow">Public promotion</p><h2 id="featured-title">Featured business publication</h2>
+    <p>Record the client's explicit consent before publishing. Only the approved profile fields become public.</p>
+    <form id="featured-form" class="workspace-form row g-3">
+      <label class="col-md-6">Industry<input class="form-control" name="industry" maxlength="48" required></label>
+      <label class="col-12">Public description<textarea class="form-control" name="description" maxlength="280" rows="3" required></textarea></label>
+      <label class="col-md-6">Public HTTPS website<input class="form-control" name="website" type="url" placeholder="https://example.test"></label>
+      <label class="col-md-6">Consent reference<input class="form-control" name="consentReference" maxlength="160" required></label>
+      <label class="col-md-6">Consent recorded at<input class="form-control" name="consentAt" type="datetime-local" required></label>
+      <label class="col-md-6">Display order<input class="form-control" name="displayOrder" type="number" min="0" max="10000" value="0" required></label>
+      <div class="col-12 d-flex flex-wrap gap-2"><button class="btn btn-primary" type="submit">Publish selected client</button><button class="btn btn-outline-secondary" type="button" id="featured-load">Load publication state</button><button class="btn btn-outline-secondary" type="button" id="featured-unpublish">Unpublish</button><button class="btn btn-outline-danger" type="button" id="featured-withdraw">Withdraw consent and unpublish</button></div>
+    </form><p id="featured-state" class="qn-message" role="status" aria-live="polite"></p>
+  </section>
+  <section id="audit-section" class="qn-panel workspace-section" aria-labelledby="audit-title"><p class="eyebrow">Accountability</p><h2 id="audit-title">Recent platform audit</h2><ul id="audit" class="audit-list" aria-live="polite"><li>Loading audit…</li></ul></section>
+  <form method="post" th:action="@{/platform/logout}" class="mt-4"><input type="hidden" name="_csrf" th:value="${platformCsrf}"><button class="btn btn-outline-secondary" type="submit">Sign out</button></form>
+</main>
+<footer class="site-footer"><div class="container">QueueNexus · Synthetic demonstration environment</div></footer>
+</body></html>

@@ -37,6 +37,13 @@ class PlatformClients {
         @Override public String toString() { return "InitialAdmin[private]"; }
     }
     record AdminCreated(UUID staffId, String username) { }
+    record FeaturedChange(boolean publish, boolean withdrawConsent, String industry,
+                          String description, String website, String consentReference,
+                          java.time.Instant consentAt, Integer displayOrder) implements StrictRequest {
+        @Override public String toString() { return "FeaturedChange[private]"; }
+    }
+    record Featured(UUID clientId, String state, String industry, String description,
+                    String website, boolean consentRecorded, Integer displayOrder) { }
     record Audit(UUID id, UUID actorId, String action, String targetKind, UUID targetId, String reason, java.time.Instant recordedAt) { }
     static final Set<String> PERMISSIONS=Set.of("BUSINESS_PROFILE_MANAGE","PORTAL_BRANDING_MANAGE","SERVICES_MANAGE",
         "SERVICE_DURATION_MANAGE","SESSIONS_MANAGE","ARRIVAL_WINDOW_POLICY_MANAGE","BOOKING_MODE_MANAGE",
@@ -103,10 +110,16 @@ class PlatformClients {
             (r,n)->new Client(fromBytes(r.getBytes(1)),r.getString(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6),r.getString(7),r.getString(8)),bytes(id)).stream().findFirst().orElseThrow(BusinessProblem::missing);
     }
     Client create(PlatformSecurity.Principal actor, UUID key, Create input) {
-        if(input==null || input.code()==null || !input.code().matches("[A-Za-z0-9][A-Za-z0-9_-]{2,47}") || input.name()==null || input.name().isBlank() || input.name().length()>100 || !TenantSlug.valid(input.slug()) || input.policy()==null || !Set.of("FIFO","ARRIVAL_AWARE_FAIR").contains(input.policy())) throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid client configuration.");
-        try {ZoneId.of(input.zone());} catch(Exception invalid) {throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid client configuration.");}
-        return mutation(actor,"CLIENT_CREATE",key,input,Client.class,()->{
-            UUID id=UUID.randomUUID();jdbc.update("INSERT INTO establishment(id,code,name,tenant_slug,zone,policy,lifecycle_state,manual_entitlement_state) VALUES (?,?,?,?,?,?,'DRAFT','INACTIVE')",bytes(id),input.code(),input.name(),input.slug(),input.zone(),input.policy());
+        if(input==null) throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid business details.");
+        if(input.code()==null || !input.code().matches("[A-Za-z0-9][A-Za-z0-9_-]{2,47}")) throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid client code.");
+        if(input.name()==null || input.name().isBlank() || input.name().length()>100) throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid business name.");
+        if(!TenantSlug.valid(input.slug())) throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid workspace slug.");
+        if(input.policy()==null || !Set.of("FIFO","ARRIVAL_AWARE_FAIR").contains(input.policy())) throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid scheduling policy.");
+        String zone=input.zone()==null ? null : input.zone().strip();
+        try {ZoneId.of(zone);} catch(Exception invalid) {throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid business timezone.");}
+        Create normalized=new Create(input.code(),input.name(),input.slug(),zone,input.policy());
+        return mutation(actor,"CLIENT_CREATE",key,normalized,Client.class,()->{
+            UUID id=UUID.randomUUID();jdbc.update("INSERT INTO establishment(id,code,name,tenant_slug,zone,policy,lifecycle_state,manual_entitlement_state) VALUES (?,?,?,?,?,?,'DRAFT','INACTIVE')",bytes(id),normalized.code(),normalized.name(),normalized.slug(),normalized.zone(),normalized.policy());
             jdbc.update("INSERT INTO est_coordination(est_id) VALUES (?)",bytes(id));return get(id);
         },Client::id);
     }
@@ -130,6 +143,73 @@ class PlatformClients {
     Ceiling ceiling(PlatformSecurity.Principal actor,UUID id) {
         return tx.execute(status->{current(actor);coordination(id);return new Ceiling(Set.copyOf(jdbc.queryForList("SELECT permission_code FROM tenant_permission_ceiling WHERE est_id=?",String.class,bytes(id))));});
     }
+
+    Featured featured(PlatformSecurity.Principal actor, UUID id) {
+        return tx.execute(status -> { current(actor); coordination(id); get(id); return featuredState(id); });
+    }
+
+    private Featured featuredState(UUID id) {
+        return jdbc.query("""
+                SELECT industry,public_description,public_website,publication_state,
+                       publication_consent_at,consent_reference,display_order
+                FROM featured_client_profile WHERE est_id=?
+                """, (r,n) -> new Featured(id,r.getString(4),r.getString(1),r.getString(2),
+                r.getString(3),r.getTimestamp(5)!=null && r.getString(6)!=null
+                        && !r.getString(6).isBlank(),r.getInt(7)),bytes(id))
+                .stream().findFirst().orElse(new Featured(id,"UNPUBLISHED",null,null,null,false,null));
+    }
+
+    Featured featured(PlatformSecurity.Principal actor, UUID key, UUID id, FeaturedChange change) {
+        if (change == null || (change.publish() && change.withdrawConsent()))
+            throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid publication request.");
+        if (change.publish()) {
+            if (change.industry()==null || !change.industry().matches("[A-Za-z0-9][A-Za-z0-9 _-]{0,47}")
+                    || change.description()==null || change.description().isBlank()
+                    || change.description().length()>280 || change.description().chars().anyMatch(Character::isISOControl)
+                    || change.consentReference()==null || change.consentReference().isBlank()
+                    || change.consentReference().length()>160 || change.consentReference().chars().anyMatch(Character::isISOControl)
+                    || change.consentAt()==null || change.consentAt().isAfter(clock.instant())
+                    || change.displayOrder()==null || change.displayOrder()<0 || change.displayOrder()>10000
+                    || !safeWebsite(change.website()))
+                throw new BusinessProblem(400,"VALIDATION_FAILED","Valid public fields and recorded publication consent are required.");
+        }
+        return mutation(actor,"CLIENT_FEATURE",key,java.util.List.of(id,change),Featured.class,()->{
+            coordination(id);
+            var client=get(id);
+            if (change.publish() && (!"ACTIVE".equals(client.lifecycle()) || !"ACTIVE".equals(client.entitlement())))
+                throw BusinessProblem.forbidden();
+            if (change.publish()) {
+                jdbc.update("""
+                    INSERT INTO featured_client_profile
+                    (est_id,industry,public_description,public_website,publication_consent_at,consent_reference,
+                     publication_state,display_order,published_by,published_at)
+                    VALUES (?,?,?,?,?,?,'PUBLISHED',?,?,?)
+                    ON DUPLICATE KEY UPDATE industry=VALUES(industry),public_description=VALUES(public_description),
+                     public_website=VALUES(public_website),publication_consent_at=VALUES(publication_consent_at),
+                     consent_reference=VALUES(consent_reference),publication_state='PUBLISHED',
+                     display_order=VALUES(display_order),published_by=VALUES(published_by),published_at=VALUES(published_at)
+                    """,bytes(id),change.industry(),change.description().strip(),change.website(),
+                    java.sql.Timestamp.from(change.consentAt()),change.consentReference().strip(),
+                    change.displayOrder(),bytes(actor.id()),java.sql.Timestamp.from(clock.instant()));
+            } else if (change.withdrawConsent()) {
+                jdbc.update("""
+                    UPDATE featured_client_profile SET publication_state='UNPUBLISHED',
+                    publication_consent_at=NULL,consent_reference=NULL WHERE est_id=?
+                    """,bytes(id));
+            } else {
+                jdbc.update("UPDATE featured_client_profile SET publication_state='UNPUBLISHED' WHERE est_id=?",bytes(id));
+            }
+            return featuredState(id);
+        },Featured::clientId);
+    }
+
+    private static boolean safeWebsite(String value) {
+        if (value==null) return true;
+        if (value.length()>2048 || value.chars().anyMatch(Character::isISOControl)) return false;
+        try { var uri=java.net.URI.create(value); return "https".equalsIgnoreCase(uri.getScheme())
+                && uri.getHost()!=null && uri.getUserInfo()==null; }
+        catch (IllegalArgumentException invalid) { return false; }
+    }
     Ceiling ceiling(PlatformSecurity.Principal actor,UUID key,UUID id,Ceiling change) {
         if(change==null||change.permissions()==null||change.permissions().stream().anyMatch(java.util.Objects::isNull)||!PERMISSIONS.containsAll(change.permissions()))throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid permissions.");
         var sorted=change.permissions().stream().sorted().toList();
@@ -146,11 +226,11 @@ class PlatformClients {
             throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid administrator configuration.");
         String username=input.username().strip().toLowerCase(java.util.Locale.ROOT);
         var permissions=input.permissions();
-        if (!username.matches("[a-z0-9][a-z0-9._-]{2,99}") || !StandardCharsets.UTF_8.newEncoder().canEncode(input.password()) || input.password().strip().length()<12
-                || input.password().getBytes(StandardCharsets.UTF_8).length>72
+        if (!username.matches("[a-z0-9][a-z0-9._-]{2,99}")
                 || permissions.stream().anyMatch(java.util.Objects::isNull)
                 || !PERMISSIONS.containsAll(permissions) || Set.copyOf(permissions).size()!=permissions.size())
             throw new BusinessProblem(400,"VALIDATION_FAILED","Invalid administrator configuration.");
+        io.queuenexus.identity.PasswordPolicy.requireNew(null,input.password(),input.password(),passwords);
         var sorted=permissions.stream().sorted().toList();
         return mutation(actor,"CLIENT_ADMIN_CREATE",key,
                 keyId -> fingerprints.hmac(keyId,actor.id(),"CLIENT_ADMIN_CREATE",key,id,username,sorted,input.password()),
@@ -162,7 +242,7 @@ class PlatformClients {
                     var ceiling=Set.copyOf(jdbc.queryForList("SELECT permission_code FROM tenant_permission_ceiling WHERE est_id=?",String.class,bytes(id)));
                     if(!ceiling.containsAll(sorted)) throw BusinessProblem.forbidden();
                     UUID staff=UUID.randomUUID(); var now=Timestamp.from(clock.instant());
-                    jdbc.update("INSERT INTO staff_account(id,est_id,username,password_hash) VALUES (?,?,?,?)",bytes(staff),bytes(id),username,passwords.encode(input.password()));
+                    jdbc.update("INSERT INTO staff_account(id,est_id,username,password_hash,must_change_password) VALUES (?,?,?,?,TRUE)",bytes(staff),bytes(id),username,passwords.encode(input.password()));
                     jdbc.update("INSERT INTO staff_role(est_id,staff_id,role) VALUES (?,?,'ADMINISTRATOR')",bytes(id),bytes(staff));
                     for(String permission:sorted) jdbc.update("INSERT INTO tenant_permission_grant(est_id,staff_id,permission_code,granted_by_staff_id,granted_by_platform_admin_id,granted_at) VALUES (?,?,?,NULL,?,?)",bytes(id),bytes(staff),permission,bytes(actor.id()),now);
                     jdbc.update("""

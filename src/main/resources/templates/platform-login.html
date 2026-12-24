@@ -1,1 +1,15 @@
-<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Platform sign in | QueueNexus</title><link rel="stylesheet" th:href="@{/assets/journey.css}"></head><body><main class="container"><h1>Platform administration</h1><p>Sign in with your platform administrator account.</p><p th:if="${param.error}" role="alert">Unable to sign in. Check your details and try again.</p><form method="post" th:action="@{/platform/login}"><input type="hidden" name="_csrf" th:value="${platformCsrf}"><p><label for="username">Username</label><input id="username" name="username" autocomplete="username" required></p><p><label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required></p><button type="submit">Sign in</button></form></main></body></html>
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platform sign in · QueueNexus</title>
+<link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}"><link rel="stylesheet" th:href="@{/assets/journey.css}">
+</head><body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><nav class="container nav-shell" aria-label="Platform sign-in navigation"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">Q</span><span>QueueNexus</span></a><span class="workspace-label">Platform administration</span></nav></header>
+<main id="main-content" class="container auth-shell" tabindex="-1">
+<div class="qn-panel"><p class="eyebrow">Platform account</p><h1>Sign in</h1><p>Use your platform administrator username and password. Client staff sign in from their own business workspace.</p>
+<p class="alert alert-danger" th:if="${param.error}" role="alert">Unable to sign in. Check your details and try again.</p><p class="alert alert-info" th:if="${param.logout}" role="status">Signed out.</p>
+<form method="post" th:action="@{/platform/login}"><input type="hidden" name="_csrf" th:value="${platformCsrf}"><label for="username">Platform username<input id="username" name="username" autocomplete="username" required maxlength="100"></label><label for="password">Password<input id="password" type="password" name="password" autocomplete="current-password" required></label><button class="btn btn-primary" type="submit">Sign in</button></form>
+<p class="mt-4 mb-0"><a href="/">Back to QueueNexus home</a></p></div></main>
+<footer class="site-footer"><div class="container">QueueNexus · Synthetic demonstration environment</div></footer>
+</body></html>

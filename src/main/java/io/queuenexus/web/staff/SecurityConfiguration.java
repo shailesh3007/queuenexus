@@ -43,7 +43,7 @@ public class SecurityConfiguration {
         http.authenticationProvider(authenticationProvider)
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers("/", "/demo", "/api/v1/public/enquiries", "/book", "/access", "/my-visits", "/booking/*", "/ticket/*", "/assets/**", "/staff/login", "/webjars/bootstrap/**",
+                .requestMatchers("/", "/demo", "/favicon.ico", "/api/v1/public/enquiries", "/book", "/access", "/my-visits", "/booking/*", "/ticket/*", "/assets/**", "/staff/login", "/webjars/bootstrap/**",
                         "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                 .requestMatchers("/api/v1/customer/context", "/api/v1/customer/visits", "/api/v1/customer/credentials/exchange",
                         "/api/v1/customer/credentials/*/replace", "/api/v1/catalog/**",
@@ -55,7 +55,7 @@ public class SecurityConfiguration {
                 .requestMatchers("/staff/operations").hasRole("SUPERVISOR")
                 .requestMatchers("/staff/counters", "/staff/counters/*")
                     .hasAnyRole("RECEPTIONIST", "COUNTER_OPERATOR", "SUPERVISOR")
-                .requestMatchers("/staff", "/staff/logout", "/api/**").authenticated()
+                .requestMatchers("/staff", "/staff/logout", "/staff/password", "/api/**").authenticated()
                 .anyRequest().denyAll())
             .requestCache(cache -> cache.disable())
             .headers(headers -> headers
@@ -75,7 +75,8 @@ public class SecurityConfiguration {
                         request.changeSessionId();
                     }
                     session.setAttribute(StaffSessionFilter.AUTHENTICATED_AT, clock.instant());
-                    response.sendRedirect(request.getContextPath() + "/staff");
+                    var principal=(io.queuenexus.identity.StaffPrincipal)authentication.getPrincipal();
+                    response.sendRedirect(request.getContextPath() + (principal.mustChangePassword()?"/staff/password":"/staff"));
                 })
                 .failureHandler((request, response, failure) -> {
                     if (failure instanceof InternalAuthenticationServiceException) {

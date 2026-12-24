@@ -8,6 +8,8 @@ import io.queuenexus.identity.StaffPrincipal;
 import io.queuenexus.identity.customer.CredentialDelivery;
 import io.queuenexus.identity.customer.CredentialDelivery.Credentials;
 import io.queuenexus.identity.customer.CustomerAuthority;
+import io.queuenexus.identity.customer.CustomerCapturePolicy;
+import io.queuenexus.platform.PlatformFingerprints;
 import io.queuenexus.policy.DispatchPolicy;
 import io.queuenexus.policy.DispatchPolicy.Bypass;
 import io.queuenexus.policy.DispatchPolicy.Decision;
@@ -36,6 +38,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class QueueService {
+    private record WalkSafe(TicketStatus ticket,String fingerprintKeyId) { }
     public record Admission(UUID sessionId, String serviceCode, LocalDate businessDate, boolean verifiedPresent) { }
     public record EarlyVerification(UUID reservationId, Instant verifiedAt) { }
     public record TicketStatus(UUID ticketId, long displayNumber, String status) { }
@@ -81,11 +84,14 @@ public class QueueService {
     private final RecoveryStore recoveries;
     private final VisitChains chains;
     private final SessionStore sessions;
+    private final CustomerCapturePolicy capture;
+    private final PlatformFingerprints protectedFingerprints;
     private final DispatchPolicy policy = new DispatchPolicy();
 
     QueueService(io.queuenexus.tenant.Tenants tenants, QueueStore store, QueueAuthority staff, CustomerAuthority customer, CredentialDelivery delivery,
                  CommandTransaction commands, CommandRecords records, Clock clock, QuotaLedger quota,
-                 BookingService bookings, RecoveryStore recoveries, VisitChains chains, SessionStore sessions, ReconciliationGate gate) {
+                 BookingService bookings, RecoveryStore recoveries, VisitChains chains, SessionStore sessions, ReconciliationGate gate,
+                 CustomerCapturePolicy capture,PlatformFingerprints protectedFingerprints) {
         this.tenants = tenants;
         this.store = store;
         this.staff = staff;
@@ -100,6 +106,8 @@ public class QueueService {
         this.recoveries = recoveries;
         this.chains = chains;
         this.sessions = sessions;
+        this.capture=capture;
+        this.protectedFingerprints=protectedFingerprints;
     }
 
     public List<SessionStatus> sessions(UUID establishment, StaffPrincipal principal, LocalDate date) {
@@ -345,6 +353,11 @@ public class QueueService {
     }
 
     public TicketReceipt walk(UUID establishment, StaffPrincipal principal, Admission input, UUID key) {
+        return walk(establishment,principal,input,null,null,key);
+    }
+
+    public TicketReceipt walk(UUID establishment, StaffPrincipal principal, Admission input,Long policyVersion,
+            CustomerCapturePolicy.Data customerData,UUID key) {
         return commands.execute(establishment, () -> {
             tenants.requireIntake(establishment);
             Actor actor = staff.reception(establishment, principal);
@@ -353,20 +366,39 @@ public class QueueService {
         }, (now, allocation) -> {
             tenants.requireIntake(establishment);
             Actor actor = staff.reception(establishment, principal);
-            byte[] fingerprint = records.fingerprint(input);
             var replay = records.find(actor, "WALK", key);
+            boolean protectedRequest=(policyVersion!=null && policyVersion!=0)||customerData!=null;
+            String canonical=records.serialize(java.util.Arrays.asList(input,policyVersion,customerData));
+            String keyId=null;
+            if(replay.isPresent()) {
+                var tree=records.deserialize(replay.get().safeResult(),com.fasterxml.jackson.databind.JsonNode.class);
+                if(tree.has("fingerprintKeyId")) keyId=tree.path("fingerprintKeyId").asText(null);
+                if(keyId==null && protectedRequest)
+                    throw BusinessProblem.conflict("IDEMPOTENCY_KEY_CONFLICT","The operation key was used for a different request.");
+            } else if(protectedRequest) keyId=protectedFingerprints.activeKey();
+            byte[] fingerprint=keyId==null?records.fingerprint(input)
+                    :protectedFingerprints.customerIntake(keyId,actor.id(),key,establishment,"WALK",canonical);
             if (replay.isPresent()) {
-                return replayTicket(establishment, replay.get(), fingerprint, now);
+                if(keyId==null) return replayTicket(establishment,replay.get(),fingerprint,now);
+                CommandRecords.requireSame(replay.get(),fingerprint);
+                var safe=records.deserialize(replay.get().safeResult(),WalkSafe.class);
+                Credentials prior=delivery.recover(establishment,replay.get(),now)
+                        .filter(value->value.grants().stream().allMatch(grant->
+                                customer.activeTicketGrant(establishment,replay.get().target(),grant,now))).orElse(null);
+                return new TicketReceipt(safe.ticket(),prior);
             }
             gate.requireAvailable(establishment);
             var terms = store.session(establishment, input.sessionId(), input.serviceCode());
             requireMatch(terms, input);
             requireWalkAdmission(terms, now);
+            var captured=capture.captureWalk(establishment,policyVersion,customerData,now);
             var admitted = store.admit(establishment, terms, now);
+            store.attachCustomer(establishment,admitted.id(),captured);
             TicketStatus receipt = status(admitted);
             Credentials credentials = customer.issueTicketView(establishment, admitted.id(), now);
             Outcome outcome = save(actor, "WALK", key, UUID.randomUUID(), "TICKET", admitted.id(), fingerprint,
-                    receipt, 201, "PRESENCE_VERIFIED", Map.of("ticketAfter", "WAITING"), now);
+                    keyId==null?receipt:new WalkSafe(receipt,keyId), 201, "PRESENCE_VERIFIED",
+                    Map.of("ticketAfter", "WAITING"), now);
             delivery.store(establishment, outcome, allocation, credentials, now);
             return new TicketReceipt(receipt, credentials);
         });
@@ -424,6 +456,7 @@ public class QueueService {
             quota.lock(establishment, reservation.inventory());
             store.lockReservation(establishment, id);
             var ticket = store.admit(establishment, terms, now);
+            store.associateCustomer(establishment,reservation.id(),ticket.id());
             UUID operation = UUID.randomUUID();
             store.convert(establishment, reservation, ticket.id(), now);
             chains.releaseReplacement(establishment, reservation.id());

@@ -94,9 +94,19 @@ class TwoTenantConfigurationWorkflowIT {
                     .andExpect(status().isCreated());
             String root="/t/"+slug, api=root+"/api/v1";
             var tenantLogin=mvc.perform(post(root+"/staff/login").with(csrf()).param("username","client-admin").param("password",adminPassword))
-                    .andExpect(redirectedUrl(root+"/staff")).andReturn();
+                    .andExpect(redirectedUrl(root+"/staff/password")).andReturn();
             MockHttpSession staff=(MockHttpSession)tenantLogin.getRequest().getSession(false);
             assertThat(staff).isNotNull();
+            mvc.perform(get(root+"/staff/admin").session(staff)).andExpect(redirectedUrl(root+"/staff/password"));
+            String permanentPassword="synthetic-permanent-"+UUID.randomUUID()+"-pw";
+            mvc.perform(post(api+"/staff/account/password").session(staff).with(csrf())
+                    .contentType("application/json").content(json.writeValueAsString(Map.of(
+                            "currentPassword",adminPassword,"newPassword",permanentPassword,
+                            "confirmPassword",permanentPassword))))
+                    .andExpect(status().isOk());
+            var freshLogin=mvc.perform(post(root+"/staff/login").with(csrf()).param("username","client-admin")
+                    .param("password",permanentPassword)).andExpect(redirectedUrl(root+"/staff")).andReturn();
+            staff=(MockHttpSession)freshLogin.getRequest().getSession(false);
             assertThat(jdbc.queryForObject("SELECT lifecycle_state FROM establishment WHERE id=?",String.class,bytes(tenantId))).isEqualTo("DRAFT");
 
             long version=0;
