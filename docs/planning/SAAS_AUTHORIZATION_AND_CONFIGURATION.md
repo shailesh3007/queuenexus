@@ -64,7 +64,7 @@ Do not implement automatic expiry. No PAST_DUE/GRACE/closed state is required fo
 
 ## 4. Configuration contract
 
-The [configuration matrix](CONFIGURATION_CAPABILITY_MATRIX.md) is the source-grounded inventory. Configuration writes must include resolved establishment, current actor permission, expected config version, lifecycle validity, safe value validation, idempotency and required audit in the transaction. Mutations affecting active sessions/commitments remain blocked per current `StaffAdministration.configure` design. New settings should be effective-dated/snapshotted for future session inventory.
+The [configuration audit](../design/PRODUCT_CONFIGURATION_AUDIT_34DA1.md) is the source-grounded implementation inventory. Configuration writes must include resolved establishment, current actor permission, expected config version, lifecycle validity, safe value validation, idempotency and required audit in the transaction. Mutations affecting active sessions/commitments remain blocked per current `StaffAdministration.configure` design. New settings should be effective-dated/snapshotted for future session inventory.
 
 Never conflate:
 

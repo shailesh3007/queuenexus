@@ -199,3 +199,142 @@ fail-closed and is not an accepted recovery success case.
 - **SA-D54:** Extend versioned keyed password-bearing durable replay to new tenant staff provisioning outcomes, bound to tenant, actor and full request.
 - **SA-D55:** Permit a strictly versioned HMAC encoding in compatible existing outcome fields only after security and compatibility verification; no V19.
 - **SA-D56:** Preserve controlled legacy replay behavior for historical outcomes; never reconstruct historic password fingerprints.
+
+## SA-D57 · Approved in Prompt 38 (2026-12-17)
+
+**SA-D57 — Change-impact-based verification and evidence reuse.** Previously passing verification evidence may be reused when its relevant implementation, dependencies, configuration, schema, fixtures, runtime environment and acceptance contract remain unchanged.
+
+Required behavior:
+
+- Assess direct and indirect change impact.
+- Reuse applicable passing evidence instead of repeating unchanged verification.
+- Execute focused regression for localized changes.
+- Verify affected dependent functionality when shared components change.
+- Reexecute verification where evidence is missing, invalidated or uncertain.
+- Preserve mandatory integrated, CI and release gates.
+- Distinguish reused, newly executed, invalidated and outstanding evidence.
+- Do not reduce or waive approved acceptance criteria.
+- Resolve failed verification or formally disposition it under existing approved rules.
+- Avoid unnecessary application regression for documentation-only changes.
+- Preserve evidence traceability to the relevant source and runtime baseline.
+
+This decision applies to all remaining competition stages: Test, Review, Document, Ship and Automate. Do not retroactively describe earlier reused results as newly executed.
+
+Prompt 38 also approves retaining December 20, 2026 as the Stage 4 target and replanning against 25.6 productive hours; recovering original MT-01–MT-30 definitions first, with any necessary source-grounded proposal requiring **separate** approval; and investigating both MySQL Criticals during Stage 4 while preserving SD-04 and separate remediation authorization. These are owner directions, not approval of a proposed MT matrix, infrastructure change or release exception.
+
+## SA-D58–SA-D60 · Approved in Prompt 39 (2026-12-17)
+
+- **SA-D58 — Multi-tenant test specification:** Approve the proposed MT-01–MT-30 definitions in `evidence/04-test/MT_DEFINITION_RECOVERY.md` as the canonical Stage 4 specification, subject to five approved clarifications: MT-02 separates lifecycle, manual entitlement and current staff authority; MT-14 retains all mandatory composite relationships and distinguishes orphan checks from constraint-enforcement negatives; MT-23 follows SA-D59; MT-27 verifies tenant-aware/realm throttling and only approved global protections; MT-30 is a parent with independent retention, restart and migration subcases. Approval defines tests, not passing results. Historical topic anchors and original requirement IDs remain unchanged; newly approved wording is not represented as historically recovered.
+- **SA-D59 — MT-23 conflict resolution:** Preserve MT-23 as parent. MT-23A covers tenant portal, branding and catalog isolation at T01/T03; MT-23B covers tenant fairness, dispatch and recovery isolation at T04. Both must pass for MT-23 to pass. Retain both historical anchors and independent MT-24. Shared valid assertions may be reused under SA-D57. Do not renumber parents. Specification has 30 parent cases and 33 executable entries before individual assertions.
+- **SA-D60 — Stage 4 execution baseline:** Approve the revised checkpoint sequence T00 → T06a → T01 → T02 → T03 → T04 → T05 → T06b → T07, the 25-hour likely forecast as an estimate, early T06a, safe reuse of isolated synthetic fixtures in later authorized work, and the December 20 target. Mandatory acceptance remains unchanged. Persistent activation, live SMTP, infrastructure replacement and public deployment require separate authority. Prompt 39 authorizes T00 closure and bounded read-only T06a only; it does not authorize T01 or later execution.
+
+Prompt 39 also corrects MT-26 to the approved SAAS-20 requirement (there is no separately defined SAAS-AC-20), retains Prompt 37 estimates as historical and Prompt 38/39 revision as active, and requires Stage 4 Test acceptance and public-release readiness to be reported separately without moving or waiving a gate.
+
+## SA-D61–SA-D64 · Approved in Prompt 40 (2026-12-17)
+
+- **SA-D61 — Accelerated security resolution:** Bring forward applicable Stage 5 security investigation, remediation and disposition activities into Stage 4. Preserve formal stage boundaries and SA-D57 evidence reuse. Stage 4 security evidence may contribute to Stage 5 where validity and applicability are demonstrated; Stage 5 is not thereby complete.
+- **SA-D62 — Strict minimum-change security remediation:** Prefer compatible official patched infrastructure and technically substantiated individual non-applicability dispositions. Preserve SD-04. Unresolved Critical findings, scanner suppression, blanket exceptions and compensating controls are not automatic vulnerability resolution. Minimize changes without weakening security requirements.
+- **SA-D63 — Bounded official candidate evaluation:** Authorize resolving immutable digests and pulling/scanning selected official MySQL, Temurin and Nginx candidates, within two productive hours or at most three if justified. Candidate pulls and scanner database refreshes are authorized local Docker/cache mutations. This does not authorize repository pin changes, replacement application builds, container startup, persistent activation, infrastructure deployment or security exceptions.
+- **SA-D64 — Security-first verification baseline:** Select the minimum safe remediation scope after reviewing exact candidate results. Integrate affected compatibility and regression checks into existing Stage 4 checkpoints under SA-D57. Preserve individual finding traceability, mandatory gates, approved acceptance and separate owner authorization for remediation.
+
+No specific replacement image or pin change is approved. The December 20 Stage 4 target and existing acceptance scope remain unchanged.
+
+## SA-D68–SA-D71 · Approved in revised Prompt 40.1 (2026-12-17)
+
+- **SA-D68 — Fresh release baseline reconstruction:** Prefer fresh application images, containers, networks and database volumes over historical Docker recovery. Do not recover obsolete application/infrastructure images or reproduce historical JAR checksums solely for comparison; acquire historical artifacts only when a remaining mandatory verification needs them. Preserve source, approved decisions and historical evidence, and establish a newly verified release baseline.
+- **SA-D69 — Controlled official infrastructure refresh:** Evaluate compatible official MySQL 8.4 LTS, Temurin Java 21 and Nginx images; prefer the smallest compatible security refresh and select exact immutable digests from security and compatibility evidence. Pin changes need separate explicit owner approval. Preserve SD-04, freeze the final verified infrastructure, and avoid uncontrolled dependency, major-version or architecture changes.
+- **SA-D70 — Complete testing and iterative defect remediation:** In the subsequent authorized implementation checkpoint, run the complete current automated suite against the reconstructed environment, including unit, real-MySQL integration, coverage, deterministic replay and applicable acceptance. Focused application/test/configuration fixes for verified defects are permitted within approved contracts in that later checkpoint, followed by focused regression and final integrated verification. Do not weaken tests, coverage, security or acceptance. Resume SA-D57 focused reuse after the new baseline is verified.
+- **SA-D71 — Final schema verification and historical evidence preservation:** V18 is the current complete schema. Run unchanged Flyway V1–V18 on a fresh database and comprehensively verify the final product with new synthetic fixtures. Preserve the surviving V13 archive and historical migration evidence, but **remove mandatory re-execution of historical V13 archive restoration and V13→V18 synthetic-data preservation** from competition release scope. Do not recover old synthetic data or claim historical verification was rerun. Final-schema backup, restore and restart remain mandatory; new migration verification is required if later schema changes introduce upgrade risk.
+
+These decisions supersede conflicting historical recovery requirements in SA-D53, SA-D63–SA-D67 and Stage 4 records **only to the extent expressly stated above**. The current canonical register contains SA-D63 but does not contain separate SA-D65–SA-D67 entries; no wording or approval provenance for those numbers is invented here. All unrelated requirements, the December 20 target, separate persistent activation and public deployment authority remain unchanged. Revised Prompt 40.1 supersedes the earlier Prompt 40.1 recovery instruction; that earlier instruction was not executed in this workspace.
+
+## SA-D72–SA-D74 · Approved in Prompt 40.2 (2026-12-17)
+
+- **SA-D72 — Separate isolated testing from release security clearance:** Permit fresh application construction and complete testing on explicitly authorized provisional official infrastructure in a restricted local environment using synthetic data and disposable credentials. No public exposure or control weakening. SD-04 remains mandatory for final Stage 4 acceptance and public release; provisional test success is not security clearance.
+- **SA-D73 — Targeted infrastructure remediation:** Authorize bounded investigation of Oracle MySQL's 88 High rows and secure file-secret compatibility, Temurin Medium/Low rows, Nginx BusyBox/zlib rows and compatible official patched alternatives where needed. Do not authorize derived infrastructure images, unsafe plaintext secret storage, suppression, unsupported dispositions, security exceptions or uncontrolled dependency changes.
+- **SA-D74 — Integrated testing and remediation workflow:** Allow complete product testing before every final release finding is dispositioned. Permit focused application, test and configuration fixes for verified defects within approved contracts, with SA-D57 impact analysis and regression. Require final integrated verification on the exact owner-approved release infrastructure. Tests and acceptance criteria may not be weakened.
+
+These decisions amend earlier sequencing only to the extent expressly stated. They do not approve permanent release pins, unresolved Critical fallback, persistent activation or public deployment; all final security and acceptance gates remain binding.
+
+## SA-D75–SA-D79 · Approved in Prompt 41.1 (2026-12-18)
+
+- **SA-D75 — T01 focused optimization:** Adopt OPT-01–OPT-14 from Prompt 41.1, preserving actual evidence attribution, efficient checkpoint execution and all mandatory acceptance, CI and release gates.
+- **SA-D76 — Approved defect remediation:** Remediate verified AG04-DEF-01–03 and applicable accessibility defects within the approved contracts. Preserve tenant isolation, lifecycle semantics, privacy, security headers and fail-closed behavior. Do not invent business rules or weaken acceptance.
+- **SA-D77 — External browser evidence reuse:** Validate and reuse applicable protected AG-04 browser evidence under SA-D57, distinguishing Antigravity execution, Codex execution, simulated or hybrid observations, reused evidence and owner-observed acceptance. Do not attribute external execution to Codex.
+- **SA-D78 — One consolidated application rebuild:** Permit one planned corrected application rebuild, exact-image scan and reuse of the retained provisional Oracle MySQL/Nginx environment. This does not approve permanent infrastructure pins, security exceptions, persistent activation or public deployment.
+- **SA-D79 — Owner acceptance fixture preparation:** Prepare eligible synthetic sessions through approved platform/tenant administration workflows for owner AC-10/AC-11 and subsequent lifecycle verification. Do not use direct SQL writes, host-clock changes, live SMTP or weakened business rules; owner-only acceptance remains pending owner execution.
+
+December 20 remains the Stage 4 target. SA-D75–SA-D79 do not authorize T02, waive open T01 requirements, or clear SD-04.
+
+## SA-D80 · Approved in Prompt 42 (2026-12-18)
+
+**SA-D80 — Integrated T01/T02 execution.** Execute overlapping customer lifecycle and staff operations acceptance together using shared synthetic workflows, while maintaining separate T01 and T02 acceptance records. Reuse applicable evidence under SA-D57. This does not constitute owner acceptance or waive remaining security, release or stage gates.
+
+## SA-D81 · Approved in Prompt 43 (2026-12-18)
+
+**SA-D81 — Consolidated T01–T03 execution.** Execute remaining customer, staff and SaaS acceptance using shared synthetic workflows while recording T01, T02, T03 and MT outcomes separately. Reuse applicable passing evidence under SA-D57. Owner manual acceptance, security and release gates remain unchanged.
+
+## SA-D82–SA-D104 · Approved in final Prompt 44 (2026-12-18)
+
+- **SA-D82 — Unified acceptance:** Consolidate T01–T05 using one campaign, retaining separate requirement/MT outcomes, SA-D57 applicability review and every mandatory integrated, CI, security and owner gate.
+- **SA-D83 — Customer capture:** Tenant-specific REQUIRED/OPTIONAL/HIDDEN policy for full name, mobile, date of birth, gender, email, address and visit comments; no customer login or verified identity claim.
+- **SA-D84 — Tenant persistence:** V19 `tenant_customer`, nullable tenant-composite reservation/ticket associations, visit-specific comments, approved field bounds, privacy notice and erasure metadata; no empty fabricated customer records.
+- **SA-D85 — No matching:** Contacts are unverified; shared/third-party numbers allowed; no unique-contact rule, merge or cross-tenant lookup; retain association through authorized visit lifecycle.
+- **SA-D86 — Anonymous admission:** Preserve phone-free walk-in and approved anonymous assisted booking, without bypassing ordinary configured online capture.
+- **SA-D87 — Deferred customer features:** No CRM, deduplication, accounts, campaigns, analytics, OTP or automatic identity matching.
+- **SA-D88 — Impact regression:** Apply SA-D57 to schema, policy, authorization, replay, retention and affected UI; keep mandatory gates.
+- **SA-D89 — Configuration authority:** Reuse `BUSINESS_PROFILE_MANAGE`, tenant staff administration, current authority and establishment coordination; preserve the 15-permission ceiling.
+- **SA-D90 — Defaults:** All fields HIDDEN by default. Only an explicitly configured synthetic demo may use REQUIRED name/mobile/DOB/gender and OPTIONAL email/address/comments; do not alter retained VisionCare.
+- **SA-D91 — Policy version:** Dedicated version; expected-version update/intake, safe `409 CUSTOMER_POLICY_CHANGED`, authoritative refresh and hidden-field clearing; unrelated config changes do not invalidate it.
+- **SA-D92 — Protected replay:** Versioned domain-separated HMAC-SHA-256 for personal-data operations with protected file-backed keys, constant-time comparison, exact pre-V19 compatibility, current authorization before replay, safe committed replay and fail-closed unavailable keys.
+- **SA-D93 — Privacy:** Enforce policy and notice; reject hidden/missing required values, keep personal data out of public/status/audit/log/outcome/replay/platform projections, and use synthetic data only.
+- **SA-D94 — Retention:** Configurable provisional 90-day post-terminal erasure, preserving active/recovery/delivery/replay dependencies and audit integrity; backup copies are separate.
+- **SA-D95 — Combined password implementation:** V20 follows V19 without editing V1–V19.
+- **SA-D96 — Temporary credentials:** Newly provisioned tenant owners/staff must change operator-supplied temporary passwords; no plaintext persistence or API response.
+- **SA-D97 — Self change:** Platform and every existing tenant staff role may change its own password after current-password verification.
+- **SA-D98 — Conservative reset:** Tenant admin with current `STAFF_ACCOUNTS_MANAGE` may reset enabled same-tenant non-admin staff only; self, peer admin, foreign, disabled and unauthorized targets denied.
+- **SA-D99 — Owner recovery deferred:** No platform-assisted tenant-owner reset, impersonation or unverified support-reference recovery.
+- **SA-D100 — Revocation:** Successful change/reset atomically advances `auth_version`; self-change invalidates current session and requires fresh login; do not overclaim in-flight transaction cancellation.
+- **SA-D101 — Compatibility:** Existing accounts keep credentials and are not forced to change; synthetic bootstrap remains valid; new ordinary provisioning uses temporary-password lifecycle.
+- **SA-D102 — Account features deferred:** No email/OTP forgot-password, peer platform reset, periodic expiry or additional account features.
+- **SA-D103 — Feature freeze:** Customer capture, essential passwords and completion of existing SA-D19 are the final features before competition submission.
+- **SA-D104 — Credit-efficient execution:** One compact checklist, targeted reads, batched edits/tests, SA-D57 reuse and durable interruption checkpoints without weakening verification.
+
+Prompt 44 explicitly authorizes completing existing **SA-D19 platform publish/unpublish**. It does not approve permanent infrastructure pins, security exceptions, live SMTP, persistent owner-environment upgrade, public deployment or Git delivery. The retained `qn41t01` owner environment must not be used for V19/V20 migration experiments.
+
+## Prompt 46.2 · Owner-approved private enquiry delivery and abuse limits
+
+On December 21, 2026, the owner authorized protected Gmail App Password configuration for the dedicated QueueNexus inbox and exactly one controlled synthetic live enquiry in the private `qn441` owner environment. After inspection of the prior ineffective application limit and ingress guard, the owner separately approved the proposed limits of **3 accepted enquiries/source IP/hour, 20 accepted enquiries/application/hour and 100 accepted enquiries/application/day**, plus bounded attempts and restart-safe counters. The implementation uses rolling 60-minute/24-hour windows and stricter attempt caps as documented in [Prompt 46.2 evidence](../../evidence/04-test/PROMPT46_2_SMTP_ACCEPTANCE.md). No new SA-D identifier was assigned. This later authorization does not approve extra live messages, public deployment, security exceptions, infrastructure pin changes or Stage 4 acceptance; SD-04 remains open.
+
+## SA-D105 · Customer credential exchange throttle (approved in Prompt 46.3)
+
+The owner approves a separate customer-context credential exchange bucket of **10 attempts per 60 seconds**, counting successful and unsuccessful exchanges. Preserve the aggregate and tenant-scoped exchange IP limits, the **3 attempts per 15 minutes** customer credential replacement bucket, and all supervisor recovery protections. Return an accurate Retry-After on a known throttle window with actionable frontend guidance. Rejected attempts must not extend the window. Preserve tenant isolation, bounded limiter memory, revoked/invalid credential denial and fail-closed behavior. Verify deterministic exhaustion/reset boundaries and independent buckets. This corrects legitimate repeated exchanges sharing the recovery allowance; it does not authorize weakening other security controls.
+
+## SA-D106 · Final targeted presentation decisions (approved December 23, 2026)
+
+The owner approved the six Prompt 47.1 dispositions: **D1** defer MAN-023 queue-demand monitoring until after competition submission, with no new dashboard, API, table or job; **D2** correct MAN-046 customer-facing expired-entitlement wording without changing eligibility; **D3** correct MAN-050 missed-turn journey presentation without changing queue or recovery semantics; **D4** provide field-specific MAN-051 business-creation feedback and safe timezone whitespace normalization before canonical idempotency fingerprinting, preserving server validation and all creation invariants; **D5** investigate MAN-045/047–049 precisely and remediate only confirmed material usability, correctness or accessibility defects, deferring cosmetic polish; **D6** leave the owner `qn441` environment unchanged, use isolated verification, and require separate authorization for any candidate switch. This is approval to remediate within the stated bounds, not approval of a test outcome or release gate.
+
+## SA-D107–SA-D113 · Prompt 50.1 security remediation (approved December 23, 2026)
+
+- **SA-D107 — Tomcat Critical correction:** Authorize the minimum supported dependency correction for `CVE-2026-118028`, preserving Spring Boot compatibility and unrelated dependency versions. This is a narrow exception to the dependency freeze, not general modernization.
+- **SA-D108 — Oracle MySQL assessment:** Retain official Oracle MySQL as the provisional private candidate and assess its unresolved High findings individually. No risk acceptance is approved.
+- **SA-D109 — Nginx assessment:** Assess all nine High finding rows and their BusyBox contexts individually. No risk acceptance is approved.
+- **SA-D110 — Docker Library MySQL disposition:** Do not adopt either assessed Docker Library MySQL candidate while its two Critical findings remain unresolved. Retain historical evidence and avoid redundant investigation without material change.
+- **SA-D111 — Efficient security verification:** Authorize the necessary dependency correction, affected compile/regression checks, one new application candidate build, exact identity verification and one unsuppressed exact-image scan. Avoid unrelated or duplicate runs.
+- **SA-D112 — Independent delivery preparation:** Documentation, CI enforcement and repository preparation may continue with a precise Prompt 51 handoff, without waiving SD-04.
+- **SA-D113 — Owner environment protection:** Keep `qn441` unchanged, manual acceptance paused and public deployment prohibited until all mandatory release gates pass. Preserve MAN-052 file and secret safeguards.
+
+These seven approvals define work and boundaries; they do not approve vulnerability dispositions, an infrastructure pin, an owner-candidate switch, acceptance outcomes or public release. SD-04 and SD-06–SD-10 remain effective.
+
+## SA-D114–SA-D121 · Prompt 51 repository readiness (approved December 24, 2026)
+
+- **SA-D114 — Permanent Temurin runtime pin:** Replace the outdated repository Dockerfile JRE digest with the exact previously verified Temurin Java 21 artifact. This is a narrow security/reproducibility correction; preserve the build stage and unrelated images/dependencies.
+- **SA-D115 — Oracle MySQL initialization:** Formalize the previously verified secure file-backed dedicated application-user initialization contract and verify it in an isolated synthetic environment. Do not modify the official image, expose credentials or weaken database authorization.
+- **SA-D116 — Infrastructure disposition:** Retain Oracle MySQL and Nginx as provisional private candidates. No individual or blanket vulnerability acceptance is approved; SD-04 remains blocked.
+- **SA-D117 — Final CI enforcement:** Implement the approved numeric core coverage gate and exact-artifact security enforcement while preserving complete unit and real-MySQL verification, evidence and correct test selection.
+- **SA-D118 — Documentation closure:** Complete the controller-derived API response/error reference, Mermaid validation and consistency/portability checks without new runtime dependencies or invented contracts.
+- **SA-D119 — Repository preparation:** Review public safety and generated artifacts, assess repository-based reproducibility, prepare an identity manifest and owner-managed Git/draft-PR handoff. No Git publication is authorized.
+- **SA-D120 — Private delivery contingency:** Prepare a reproducible synthetic private demonstration and evidence package while public release is blocked; do not claim competition acceptance without authoritative verification.
+- **SA-D121 — Owner environment protection:** Leave `qn441`, its database, volumes, credentials, TLS and SMTP configuration unchanged. Manual acceptance remains paused. Preserve MAN-052 environment-file safeguards; no public deployment.
+
+These decisions approve work, not test outcomes, a vulnerability exception, infrastructure pin adoption beyond SA-D114, owner-candidate switching, Git publication or public release. SD-04 and SD-06–SD-10 remain binding.

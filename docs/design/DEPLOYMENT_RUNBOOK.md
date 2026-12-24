@@ -1,5 +1,7 @@
 # Production deployment runbook
 
+For a new checkout, begin with the [portable private deployment package](../../deploy/README.md). Some commands below preserve historical task-specific `/tmp` evidence paths and should not be copied into a new installation. Public release remains blocked by SD-04 and the later [release readiness record](RELEASE_READINESS.md).
+
 This runbook prepares the approved single-instance QueueNexus modular monolith for a privately operated deployment. It does not authorize public deployment. Use synthetic data for the local release check. S06-01 maps to NFR-004/005/007/008, BR-007, AC-21/26/27 and T-19/20/22. See the [release readiness record](RELEASE_READINESS.md), [approved architecture](../planning/APPROVED_ARCHITECTURE_DECISIONS.md), [remaining decisions](../planning/APPROVED_REMAINING_DECISIONS.md) and [operations and recovery guide](OPERATIONS_AND_RECOVERY.md).
 
 ## Infrastructure estimate

@@ -1,0 +1,9 @@
+# T01.2.3 focused execution
+
+The malformed-slug test and valid-but-unknown tenant test now have separate repository-interaction expectations. The earlier `ab` assertion matched the word “unavailable” in generic HTML. Java 21 `TenantRoutingFilterTest` passed 3/3 with no failures, errors or skips. `node --check` and `git diff --check` passed.
+
+The owner-authorized `queuenexus:prompt41-fix3` build succeeded. Image ID is `sha256:9618ebd4c7d84b304f534f0120ae32fe5e7d67256e98b194b419a452400e410d` and the embedded JAR SHA-256 is `a9152bca421d8bab61fd8dd079bbd7c562742003669feca135ba040c996669d6`. Its protected offline Trivy scan reports 0 Critical, 0 High, 45 Medium and 24 Low rows. Protected image and JSON scan reside under `$HOME/.local/share/queuenexus/protected-evidence/stage-04-test/prompt41_2_3/`.
+
+The retained `qn41t01` MySQL, fix3 app and HTTPS ingress started healthy. Certificate-validated requests returned 200 for the tenant booking page and 404 for an unknown tenant. The in-app browser rejected the private test CA with `NET::ERR_CERT_AUTHORITY_INVALID`. No trusted isolated Chrome profile or `certutil` executable was available in this execution context. The required independent rendered browser keyboard, expiry, My Visits and both-mode assertions were therefore not completed. AG05 remains externally executed evidence on fix2 and is not relabeled as a fix3 browser result.
+
+Owner AC-10/AC-11 and full T01 technical acceptance remain open. The dated `t01-bravo` session fixture was for December 18, 09:00–13:00 IST and requires current eligibility verification or a new session through authorized tenant admin workflows before owner timing. Do not infer session eligibility from the historical fixture file. All 30 MT parents and 33 executable entries retain their previous acceptance statuses. SD-04 and final integrated release gates remain open.
