@@ -1,0 +1,15 @@
+# Separate platform fingerprint keys for a new private deployment. The retained
+# base Compose file stays compatible with existing owner-managed configurations.
+services:
+  app:
+    secrets:
+      - source: platform_fingerprint_active_key
+        target: queuenexus.platform.fingerprint.active-key
+      - source: platform_fingerprint_keys
+        target: queuenexus.platform.fingerprint.keys
+
+secrets:
+  platform_fingerprint_active_key:
+    file: ${QUEUENEXUS_PLATFORM_FINGERPRINT_ACTIVE_KEY_FILE:?Set platform fingerprint active key file}
+  platform_fingerprint_keys:
+    file: ${QUEUENEXUS_PLATFORM_FINGERPRINT_KEYS_FILE:?Set platform fingerprint keyring file}

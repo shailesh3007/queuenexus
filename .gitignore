@@ -1,5 +1,7 @@
 # Compiled class file
 *.class
+__pycache__/
+*.pyc
 
 # Log file
 *.log
@@ -31,6 +33,16 @@ target/
 .env
 .env.*
 !.env.example
+!.env.production.example
+.local-secrets/
 *.pem
 *.key
 *.tmp
+*.p12
+*.pfx
+*.jks
+*.har
+*.sql.gz
+.trivy-cache/
+# Historical local-only acceptance runners reference protected fixtures/ports.
+evidence/04-test/*.py

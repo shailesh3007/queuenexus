@@ -12,7 +12,7 @@ COPY mvnw pom.xml ./
 COPY src/main/ src/main/
 RUN ./mvnw -C -B -ntp -Dmaven.test.skip=true package
 
-FROM eclipse-temurin:21-jre-jammy@sha256:a1f290685211bdddc1bae17d9de360807e6e2c21db84111d9420416786905e9c
+FROM eclipse-temurin:21-jre-jammy@sha256:48841ca9a17ccf207f8dcdb68fb35032e1994620c3a2458868ffbcd5afe9c3ba
 WORKDIR /app
 COPY --from=build --chown=10001:10001 /src/target/queuenexus-0.1.0-SNAPSHOT.jar /app/queuenexus.jar
 

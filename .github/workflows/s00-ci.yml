@@ -22,7 +22,15 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Verify with MySQL Testcontainers
-        run: ./mvnw -B -ntp clean verify
+        run: |
+          set -eu
+          ./mvnw -B -ntp -DskipTests test-compile
+          mockito_version="$(./mvnw -q -DforceStdout help:evaluate -Dexpression=mockito.version)"
+          mockito_jar="${HOME}/.m2/repository/org/mockito/mockito-core/${mockito_version}/mockito-core-${mockito_version}.jar"
+          test -f "${mockito_jar}"
+          ./mvnw -B -ntp "-Dmockito.agent=-javaagent:${mockito_jar}" clean verify
+      - name: Enforce approved 80% core scheduling line coverage
+        run: python3 -S deploy/check_coverage.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
@@ -31,4 +39,78 @@ jobs:
             target/surefire-reports/
             target/failsafe-reports/
             target/site/jacoco/
+          if-no-files-found: warn
+
+  release-security:
+    name: Exact-artifact release security (SD-04; blocks while unresolved)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      APP_REF: queuenexus:ci-release-assessment
+      RUNTIME_REF: eclipse-temurin:21-jre-jammy@sha256:48841ca9a17ccf207f8dcdb68fb35032e1994620c3a2458868ffbcd5afe9c3ba
+      MYSQL_REF: container-registry.oracle.com/mysql/community-server@sha256:c01dbe11c31f1a0c417eac202afbfba98b2a6fdbfd023eabe4f50c326f1ff55c
+      NGINX_REF: nginx:stable-alpine@sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90
+      TRIVY_REF: ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build exact checked-out assessment candidate and fetch provisional official artifacts
+        run: |
+          set -eu
+          mkdir -p target/release-security target/trivy-cache
+          grep -Fq "FROM ${RUNTIME_REF}" Dockerfile
+          docker build --platform linux/amd64 --pull --tag "${APP_REF}" .
+          for name in runtime mysql nginx; do
+            case "${name}" in
+              runtime) ref="${RUNTIME_REF}" ;;
+              mysql) ref="${MYSQL_REF}" ;;
+              nginx) ref="${NGINX_REF}" ;;
+            esac
+            docker pull --platform linux/amd64 "${ref}"
+          done
+          docker save "${APP_REF}" -o target/release-security/app.tar
+          docker save "${RUNTIME_REF}" -o target/release-security/runtime.tar
+          docker save "${MYSQL_REF}" -o target/release-security/mysql.tar
+          docker save "${NGINX_REF}" -o target/release-security/nginx.tar
+          for name in app runtime mysql nginx; do
+            case "${name}" in
+              app) ref="${APP_REF}" ;;
+              runtime) ref="${RUNTIME_REF}" ;;
+              mysql) ref="${MYSQL_REF}" ;;
+              nginx) ref="${NGINX_REF}" ;;
+            esac
+            printf '%s %s\n' "${name}" "$(docker image inspect "${ref}" --format '{{.Id}}')" >> target/release-security/docker-image-ids.txt
+          done
+      - name: Scan exact archives with current OS and Java intelligence
+        run: |
+          set -eu
+          for name in app runtime mysql nginx; do
+            docker run --rm \
+              -v "${PWD}/target/release-security:/scan" \
+              -v "${PWD}/target/trivy-cache:/cache" \
+              "${TRIVY_REF}" image --cache-dir /cache --offline-scan \
+              --scanners vuln --format json --input "/scan/${name}.tar" \
+              --output "/scan/${name}.json"
+          done
+          cp target/trivy-cache/db/metadata.json target/release-security/db-metadata.json
+          cp target/trivy-cache/java-db/metadata.json target/release-security/java-db-metadata.json
+      - name: Enforce exact-artifact SD-04 gate
+        run: python3 -S deploy/security_gate.py --scan-dir target/release-security --summary target/release-security/summary.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: release-security-summary
+          path: |
+            target/release-security/summary.json
+            target/release-security/docker-image-ids.txt
+          if-no-files-found: warn
+      # Raw package ledgers are retained only as an authenticated artifact when
+      # the repository is private. Public repositories expose the sanitized summary.
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always() && github.event.repository.private
+        with:
+          name: release-security-raw-private
+          path: target/release-security/*.json
           if-no-files-found: warn
