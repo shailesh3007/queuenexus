@@ -2,6 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Counter workspace · QueueNexus', ~{::main})}">
 <main id="main-content" class="container py-4" data-page="counter" th:data-resource="${counter.id}">
   <h1 th:text="|Counter ${counter.code}|">Counter</h1>
+  <p><a th:href="@{/staff/counters}">Back to counters</a></p>
   <section class="qn-panel" aria-label="Current counter status">
     <dl id="counter-details" class="qn-details"></dl>
     <p id="freshness" role="status">Loading counter status…</p>

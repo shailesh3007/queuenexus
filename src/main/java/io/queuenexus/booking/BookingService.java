@@ -12,6 +12,8 @@ import io.queuenexus.identity.customer.CredentialDelivery.Allocation;
 import io.queuenexus.identity.customer.CredentialDelivery.Credentials;
 import io.queuenexus.identity.customer.CustomerAuthority;
 import io.queuenexus.identity.customer.CustomerAuthority.Scope;
+import io.queuenexus.identity.customer.CustomerCapturePolicy;
+import io.queuenexus.platform.PlatformFingerprints;
 import io.queuenexus.reliability.CommandRecords;
 import io.queuenexus.reliability.ReconciliationGate;
 import io.queuenexus.reliability.CommandRecords.Actor;
@@ -50,7 +52,9 @@ public class BookingService {
         @Override public String toString() { return "AssistedCredentialReceipt[private]"; }
     }
     public record BookingAllowance(int active, int maximum) { }
-    private record SafeReceipt(Status booking, UUID credentialId) { }
+    private record SafeReceipt(Status booking, UUID credentialId, String fingerprintKeyId) {
+        SafeReceipt(Status booking, UUID credentialId) { this(booking,credentialId,null); }
+    }
     private record SafeAssistedCredentialReceipt(UUID visitId, String targetKind, UUID credentialId, Scope scope,
                                                   ReplacementReason reason) { }
     private record Reservation(UUID id, UUID inventory, UUID reference, String status, Instant deadline,
@@ -85,11 +89,15 @@ public class BookingService {
     private final DisplayIssues displays;
     private final QuotaLedger quota;
     private final VisitChains chains;
+    private final CustomerCapturePolicy capture;
+    private final PlatformFingerprints protectedFingerprints;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public BookingService(JdbcTemplate jdbc, WindowInventory inventory, CustomerAuthority authority,
             CredentialDelivery delivery, StaffDirectory staff, CommandRecords records, CommandTransaction commands, Clock clock,
             SequenceAllocator sequences, DisplayIssues displays, QuotaLedger quota, VisitChains chains, ReconciliationGate gate,
-            @Value("${queuenexus.booking.active-context-limit:3}") int activeLimit) {
+            @Value("${queuenexus.booking.active-context-limit:3}") int activeLimit,
+            CustomerCapturePolicy capture, PlatformFingerprints protectedFingerprints) {
         if (activeLimit < 1) {
             throw new IllegalArgumentException("Active booking limit must be positive");
         }
@@ -107,9 +115,16 @@ public class BookingService {
         this.displays = displays;
         this.quota = quota;
         this.chains = chains;
+        this.capture=capture;
+        this.protectedFingerprints=protectedFingerprints;
     }
 
     public Receipt book(Establishment est, String cookie, Selection selection, UUID key) {
+        return book(est,cookie,selection,null,null,key);
+    }
+
+    public Receipt book(Establishment est,String cookie,Selection selection,Long policyVersion,
+            CustomerCapturePolicy.Data customerData,UUID key) {
         return commands.execute(est.id(),
                 () -> {
                     io.queuenexus.tenant.Tenants.requireIntake(jdbc, est.id());
@@ -117,11 +132,17 @@ public class BookingService {
                 }, (now, nonce) -> {
             io.queuenexus.tenant.Tenants.requireIntake(jdbc, est.id());
             Actor actor = customer(est, cookie, now);
-            return book(est, actor, actor.id(), selection, selection, key, now, nonce);
+            return book(est, actor, actor.id(), selection, selection, key, now, nonce,
+                    policyVersion,customerData,false);
         });
     }
 
     public Receipt assist(Establishment est, StaffPrincipal principal, AssistedSelection request, UUID key) {
+        return assist(est,principal,request,null,null,false,key);
+    }
+
+    public Receipt assist(Establishment est,StaffPrincipal principal,AssistedSelection request,Long policyVersion,
+            CustomerCapturePolicy.Data customerData,boolean anonymous,UUID key) {
         return commands.execute(est.id(),
                 () -> {
                     io.queuenexus.tenant.Tenants.requireIntake(jdbc, est.id());
@@ -132,14 +153,24 @@ public class BookingService {
             if (!request.verifiedPresent() || request.recipientReference() == null) {
                 throw new BusinessProblem(400, "VALIDATION_FAILED", "Verified physical presence is required.");
             }
-            return book(est, actor, null, request.selection(), request, key, now, nonce);
+            return book(est, actor, null, request.selection(), request, key, now, nonce,
+                    policyVersion,customerData,anonymous);
         });
     }
 
     private Receipt book(Establishment est, Actor actor, UUID context, Selection selection,
-            Object request, UUID key, Instant now, Allocation nonce) {
-        byte[] fingerprint = records.fingerprint(request);
+            Object request, UUID key, Instant now, Allocation nonce,Long policyVersion,
+            CustomerCapturePolicy.Data customerData,boolean anonymous) {
+        boolean protectedRequest=(policyVersion!=null && policyVersion!=0) || customerData!=null || anonymous;
+        String canonical=records.serialize(java.util.Arrays.asList(request,policyVersion,customerData,anonymous));
         var existing = records.find(actor, "BOOK", key);
+        String fingerprintKeyId=existing.isPresent()
+                ? records.deserialize(existing.get().safeResult(),SafeReceipt.class).fingerprintKeyId()
+                : protectedRequest ? protectedFingerprints.activeKey() : null;
+        if(existing.isPresent() && fingerprintKeyId==null && protectedRequest)
+            throw BusinessProblem.conflict("IDEMPOTENCY_KEY_CONFLICT","The operation key was used for a different request.");
+        byte[] fingerprint=fingerprintKeyId==null ? records.fingerprint(request)
+                : protectedFingerprints.customerIntake(fingerprintKeyId,actor.id(),key,est.id(),"BOOK",canonical);
         if (existing.isPresent()) {
             Outcome outcome = existing.get();
             if (context != null) {
@@ -156,13 +187,21 @@ public class BookingService {
         if (context != null) {
             requireCustomerLimit(est.id(), context, window, now, false);
         }
+        CustomerCapturePolicy.Captured captured=capture.capture(est.id(),policyVersion,customerData,anonymous,now);
         UUID chain = UUID.randomUUID();
         jdbc.update("INSERT INTO replacement_chain (id,est_id) VALUES (?,?)", bytes(chain), bytes(est.id()));
-        return confirm(actor, context, window, chain, 0, null, key, fingerprint, now, nonce);
+        return confirm(actor, context, window, chain, 0, null, key, fingerprint, now, nonce,
+                captured,fingerprintKeyId);
     }
 
     private Receipt confirm(Actor actor, UUID context, Window window, UUID chain, int ordinal,
                             VisitChains.Member predecessor, UUID key, byte[] fingerprint, Instant now, Allocation nonce) {
+        return confirm(actor,context,window,chain,ordinal,predecessor,key,fingerprint,now,nonce,null,null);
+    }
+
+    private Receipt confirm(Actor actor, UUID context, Window window, UUID chain, int ordinal,
+                            VisitChains.Member predecessor, UUID key, byte[] fingerprint, Instant now, Allocation nonce,
+                            CustomerCapturePolicy.Captured captured,String fingerprintKeyId) {
         UUID establishment = actor.establishment();
         UUID id = UUID.randomUUID();
         UUID operation = UUID.randomUUID();
@@ -178,6 +217,18 @@ public class BookingService {
                 predecessor == null ? null : bytes(predecessor.id()), context == null ? null : bytes(context),
                 sequence, bytes(reference), Timestamp.from(now), Timestamp.from(early),
                 Timestamp.from(window.start()), Timestamp.from(window.deadline()), display == null ? null : bytes(display.id()));
+        if(captured!=null && (captured.customerId()!=null || captured.comments()!=null)) {
+            jdbc.update("UPDATE reservation SET tenant_customer_id=?,visit_comments=?,privacy_notice_version=? WHERE est_id=? AND id=?",
+                    captured.customerId()==null?null:bytes(captured.customerId()),captured.comments(),captured.noticeVersion(),
+                    bytes(establishment),bytes(id));
+        } else if(predecessor!=null) {
+            jdbc.update("""
+                    UPDATE reservation target JOIN reservation source ON source.est_id=target.est_id AND source.id=target.predecessor_id
+                    SET target.tenant_customer_id=source.tenant_customer_id,target.visit_comments=source.visit_comments,
+                        target.privacy_notice_version=source.privacy_notice_version
+                    WHERE target.est_id=? AND target.id=?
+                    """,bytes(establishment),bytes(id));
+        }
         if (predecessor != null) {
             chains.linkReplacement(establishment, predecessor, id);
         }
@@ -187,7 +238,7 @@ public class BookingService {
                 display == null ? null : display.number()).projection(now);
         String reason = predecessor == null && context == null ? "VERIFIED_PRIVATE_HANDOFF" : "SELF_SERVICE";
         if (predecessor == null) {
-            return complete(actor, "BOOK", key, operation, id, fingerprint, new SafeReceipt(status, null), 201,
+            return complete(actor, "BOOK", key, operation, id, fingerprint, new SafeReceipt(status, null,fingerprintKeyId), 201,
                     reason, credentials, nonce, now);
         }
         return complete(actor, "REPLACE", key, operation, id, fingerprint, new SafeReceipt(status, null), 201,

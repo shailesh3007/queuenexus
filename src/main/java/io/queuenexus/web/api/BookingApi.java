@@ -50,6 +50,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.HtmlUtils;
+import io.queuenexus.identity.customer.CustomerCapturePolicy;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -66,13 +67,17 @@ class BookingApi {
 
     record Book(@NotNull UUID sessionId, @NotNull UUID inventoryId,
                 @NotNull @Pattern(regexp = "[A-Za-z0-9_-]{1,32}") String serviceCode,
-                @NotNull LocalDate businessDate) implements StrictRequest {
+                @NotNull LocalDate businessDate, Long customerPolicyVersion,
+                CustomerCapturePolicy.Data customer) implements StrictRequest {
+        @Override public String toString() { return "Book[private]"; }
         Selection selection() {
             return new Selection(sessionId, inventoryId, serviceCode, businessDate);
         }
     }
     record Assisted(@NotNull @Valid Book booking, @NotNull UUID recipientReference,
-                    boolean verifiedPresent) implements StrictRequest { }
+                    boolean verifiedPresent, boolean anonymousCustomer) implements StrictRequest {
+        @Override public String toString() { return "Assisted[private]"; }
+    }
     record Cancel(CancellationReason reason) implements StrictRequest { }
     record Exchange(@NotNull @Pattern(regexp = "[A-Za-z0-9_-]{43}") String secret,
                     @NotNull Scope scope) implements StrictRequest {
@@ -92,9 +97,10 @@ class BookingApi {
     private final Clock clock;
     private final boolean secureCookie;
     private final WorkspaceQueries views;
+    private final CustomerCapturePolicy customerPolicy;
 
     BookingApi(WindowInventory inventory, BookingService booking, CustomerAuthority authority,
-            BookingThrottle throttle, Clock clock, WorkspaceQueries views,
+            BookingThrottle throttle, Clock clock, WorkspaceQueries views, CustomerCapturePolicy customerPolicy,
             @Value("${server.servlet.session.cookie.secure:true}") boolean secureCookie) {
         this.inventory = inventory;
         this.booking = booking;
@@ -103,6 +109,13 @@ class BookingApi {
         this.clock = clock;
         this.secureCookie = secureCookie;
         this.views = views;
+        this.customerPolicy = customerPolicy;
+    }
+
+    @GetMapping("/catalog/customer-policy")
+    ResponseEntity<CustomerCapturePolicy.Policy> customerPolicy(
+            @RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant) {
+        return privateResponse(200, customerPolicy.get(tenant.id()));
     }
 
     @GetMapping("/catalog/services")
@@ -152,7 +165,8 @@ class BookingApi {
         Establishment est = tenant.establishment();
         throttle.checkIp(BOOKING_IP, tenant.id(), http.getRemoteAddr());
         customerLimit(est, cookie, MUTATION);
-        return delivered(booking.book(est, cookie, request.selection(), operationKey(key)));
+        return delivered(booking.book(est, cookie, request.selection(), request.customerPolicyVersion(),
+                request.customer(),operationKey(key)));
     }
 
     @PostMapping("/staff/bookings")
@@ -164,6 +178,7 @@ class BookingApi {
         throttle.check(MUTATION, requireStaff(principal));
         Receipt receipt = booking.assist(tenant.establishment(), principal,
                 new AssistedSelection(request.booking().selection(), request.recipientReference(), request.verifiedPresent()),
+                request.booking().customerPolicyVersion(),request.booking().customer(),request.anonymousCustomer(),
                 operationKey(key));
         return printable ? privatePaper(receipt) : delivered(receipt);
     }
@@ -253,7 +268,7 @@ class BookingApi {
             @RequestBody @Valid Exchange request, HttpServletRequest http) {
         Establishment est = tenant.establishment();
         throttle.checkIp(EXCHANGE_IP, tenant.id(), http.getRemoteAddr());
-        customerLimit(est, cookie, RECOVERY);
+        customerLimit(est, cookie, BookingThrottle.Limit.EXCHANGE_CONTEXT);
         return privateResponse(200, booking.exchange(est, cookie, request.secret(), request.scope()));
     }
 

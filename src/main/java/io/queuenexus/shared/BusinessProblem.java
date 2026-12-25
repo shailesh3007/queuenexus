@@ -3,15 +3,22 @@ package io.queuenexus.shared;
 public final class BusinessProblem extends RuntimeException {
     private final int status;
     private final String code;
+    private final Integer retryAfterSeconds;
 
     public BusinessProblem(int status, String code, String detail) {
+        this(status, code, detail, null);
+    }
+
+    public BusinessProblem(int status, String code, String detail, Integer retryAfterSeconds) {
         super(detail);
         this.status = status;
         this.code = code;
+        this.retryAfterSeconds = retryAfterSeconds;
     }
 
     public int status() { return status; }
     public String code() { return code; }
+    public Integer retryAfterSeconds() { return retryAfterSeconds; }
 
     public static BusinessProblem missing() {
         return new BusinessProblem(404, "RESOURCE_NOT_FOUND", "The requested resource is unavailable.");

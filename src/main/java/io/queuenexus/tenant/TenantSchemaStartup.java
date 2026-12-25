@@ -21,24 +21,25 @@ class TenantSchemaStartup {
 
     private static void migrate(Flyway configured, Environment environment) {
         var target = configured.getConfiguration().getTarget();
-        if (target.compareTo(MigrationVersion.fromVersion("18")) < 0) {
-            throw invalid("The tenant-aware application requires schema V18");
+        if (target.compareTo(MigrationVersion.fromVersion("20")) < 0) {
+            throw invalid("The tenant-aware application requires schema V20");
         }
         var defaults = inputs("FRESH", "00000000-0000-0000-0000-000000000000",
                 "fresh", "fresh", "DRAFT", "INACTIVE");
         var inspection = withInputs(configured, defaults);
         MigrationInfo[] applied = inspection.info().applied();
         requireContiguous(applied);
-        if (applied.length == 18) {
+        if (applied.length == 20) {
             inspection.validate();
             return; // Startup against a migrated schema does not depend on original mapping inputs.
         }
-        if (applied.length > 13 && applied.length != 17) {
+        if (applied.length > 13 && applied.length != 17 && applied.length != 18 && applied.length != 19) {
             throw invalid("An incomplete SaaS migration needs reviewed recovery");
         }
-        if (applied.length == 17) {
-            if (inspection.migrate().migrationsExecuted != 1 || inspection.info().applied().length != 18) {
-                throw invalid("Schema V18 was not reached");
+        if (applied.length >= 17) {
+            if (inspection.migrate().migrationsExecuted != 20 - applied.length
+                    || inspection.info().applied().length != 20) {
+                throw invalid("Schema V20 was not reached");
             }
             requireContiguous(inspection.info().applied());
             return;
@@ -60,21 +61,21 @@ class TenantSchemaStartup {
                     validated.get("saas_legacy_establishment_code"));
         }
         var migrating = withInputs(configured, validated);
-        if (migrating.migrate().migrationsExecuted != 18 - applied.length) {
+        if (migrating.migrate().migrationsExecuted != 20 - applied.length) {
             throw invalid("Unexpected migration count");
         }
         requireContiguous(migrating.info().applied());
-        if (migrating.info().applied().length != 18) throw invalid("Schema V18 was not reached");
+        if (migrating.info().applied().length != 20) throw invalid("Schema V20 was not reached");
         verifyMapping(jdbc, validated);
     }
 
     private static Flyway withInputs(Flyway configured, Map<String, String> values) {
         return Flyway.configure().configuration(configured.getConfiguration())
-                .placeholders(values).cleanDisabled(true).target("18").load();
+                .placeholders(values).cleanDisabled(true).target("20").load();
     }
 
     private static void requireContiguous(MigrationInfo[] applied) {
-        if (applied.length > 18) throw invalid("Unexpected schema version");
+        if (applied.length > 20) throw invalid("Unexpected schema version");
         for (int i = 0; i < applied.length; i++) {
             if (applied[i].getState() != MigrationState.SUCCESS
                     || !MigrationVersion.fromVersion(Integer.toString(i + 1)).equals(applied[i].getVersion())) {

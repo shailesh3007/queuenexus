@@ -6,6 +6,7 @@ import io.queuenexus.reliability.CommandRecords;
 import io.queuenexus.reliability.CommandRecords.Outcome;
 import io.queuenexus.reliability.CommandTransaction;
 import io.queuenexus.reliability.ReconciliationGate;
+import io.queuenexus.identity.customer.CustomerRetention;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -50,19 +51,21 @@ public class RetentionMaintenance {
             """;
 
     public record Counts(int deliveries, int outcomes, int standaloneTickets, int retiredVisitAudit,
-                         int terminalReservationsForReview, int auditForReview, boolean protectedByHold, int limit) { }
+                         int terminalReservationsForReview, int auditForReview, boolean protectedByHold, int limit,
+                         int customerProfilesForErasure,int commentsOnlyVisitsForErasure) { }
 
     private final JdbcTemplate jdbc;
     private final StaffAdministration staff;
     private final CommandTransaction commands;
     private final CommandRecords records;
     private final ReconciliationGate gate;
+    private final CustomerRetention customerRetention;
     private final Duration businessAge;
     private final Duration auditAge;
     private final Duration trackingAge;
 
     RetentionMaintenance(JdbcTemplate jdbc, StaffAdministration staff, CommandTransaction commands,
-                         CommandRecords records, ReconciliationGate gate,
+                         CommandRecords records, ReconciliationGate gate,CustomerRetention customerRetention,
                          @Value("${queuenexus.retention.business:90d}") Duration businessAge,
                          @Value("${queuenexus.retention.audit:180d}") Duration auditAge,
                          @Value("${queuenexus.retention.tracking:7d}") Duration trackingAge) {
@@ -74,6 +77,7 @@ public class RetentionMaintenance {
         this.commands = commands;
         this.records = records;
         this.gate = gate;
+        this.customerRetention=customerRetention;
         this.businessAge = businessAge;
         this.auditAge = auditAge;
         this.trackingAge = trackingAge;
@@ -114,6 +118,7 @@ public class RetentionMaintenance {
         Timestamp oldAudit = Timestamp.from(now.minus(auditAge));
         Timestamp expiredTracking = Timestamp.from(now.minus(trackingAge));
         boolean held = gate.blocked(establishment);
+        var customerEligible=customerRetention.process(establishment,now,apply);
 
         var deliveries = batch("d.outcome_id", DELIVERIES, "d.expires_at,d.outcome_id", id, current, current);
         var outcomes = batch("id", OUTCOMES + " AND NOT EXISTS(SELECT 1 FROM credential_delivery d WHERE d.outcome_id=operation_outcome.id)",
@@ -131,7 +136,7 @@ public class RetentionMaintenance {
             audit.forEach(entry -> jdbc.update("DELETE FROM business_audit WHERE est_id=? AND id=?", id, entry));
         }
         return new Counts(deliveries.size(), outcomes.size(), tickets.size(), audit.size(), reservations,
-                ageMatureAudit, held, BATCH);
+                ageMatureAudit, held, BATCH,customerEligible.customerProfiles(),customerEligible.commentsOnlyVisits());
     }
 
     private List<byte[]> batch(String identity, String selection, String order, Object... parameters) {

@@ -66,12 +66,16 @@ final class PublicEnquiryApi {
         if (enquiry.honeypot != null && !enquiry.honeypot.isBlank()) {
             throw new BusinessProblem(400, "VALIDATION_FAILED", "The enquiry could not be accepted.");
         }
-        throttle.check(request.getRemoteAddr());
-        if (!enabled || !validAddress(senderAddress) || !smtpPasswordConfigured || !secureTransportConfigured) {
+        if (!enabled || !validAddress(senderAddress) || !smtpPasswordConfigured || !secureTransportConfigured
+                || !throttle.ready()) {
             throw unavailable();
         }
+        PublicEnquiryThrottle.Permit permit = throttle.reserve(request);
         JavaMailSender sender = senders.getIfAvailable();
-        if (sender == null || !DELIVERY_SLOTS.tryAcquire()) throw unavailable();
+        if (sender == null || !DELIVERY_SLOTS.tryAcquire()) {
+            throttle.failed(permit);
+            throw unavailable();
+        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(senderAddress);
@@ -83,7 +87,8 @@ final class PublicEnquiryApi {
             return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                     .body(Map.of("outcome", "SUBMITTED"));
         } catch (MailException failure) {
-            // Do not log visitor content, the SMTP exception, or configuration secrets.
+            // The server may have accepted the message before the error. Keep the reservation consumed;
+            // do not log visitor content, transport details, or configuration secrets.
             throw unavailable();
         } finally {
             DELIVERY_SLOTS.release();

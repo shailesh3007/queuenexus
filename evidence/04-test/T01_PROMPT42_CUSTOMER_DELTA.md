@@ -1,0 +1,7 @@
+# T01 customer acceptance delta — Prompt 42
+
+The shared Bravo OPEN session and receptionist workflow provided a real phone-free walk-in issuance path, Call Next and service completion. Customer-visible booking, credential, late recovery and My Visits scenarios on the current session were not independently run in Prompt 42. Earlier T01 API/browser assertions and externally executed AG04–AG06 evidence retain their original attribution and artifact applicability under SA-D57.
+
+AC-10 is technically supported by the observed walk-in → Call Next → start → complete chain, but the owner must still perform the required phone-free manual observation. AC-11 has no owner stopwatch measurement. The prepared Bravo session was valid on December 18 from 13:09 to 14:09 IST only. Check current eligibility before owner use and create a new eligible synthetic session through tenant administration if it has passed. Never report this session as presently OPEN based only on this record.
+
+The pending T01 scenarios remain customer-visible early/on-time/missed and late recovery, reservation check-in, negative booking inventory/cap feedback, receipt print/privacy and owner AC-10/11. The first called ticket's MISSED outcome supplies an operational state observation, not customer-visible recovery proof. MT-06/07 remain verified from earlier attributable assertions. All other MT statuses retain their prior state pending assertion-level reconciliation.

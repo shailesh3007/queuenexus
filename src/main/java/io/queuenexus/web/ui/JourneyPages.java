@@ -19,20 +19,27 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import io.queuenexus.shared.BinaryUuid;
 
 @Controller
 class JourneyPages {
     private final WorkspaceQueries views;
     private final BookingThrottle throttle;
+    private final JdbcTemplate jdbc;
 
-    JourneyPages(WorkspaceQueries views, BookingThrottle throttle) {
+    JourneyPages(WorkspaceQueries views, BookingThrottle throttle, JdbcTemplate jdbc) {
         this.views = views;
         this.throttle = throttle;
+        this.jdbc = jdbc;
     }
 
     @ModelAttribute("tenant")
-    TenantContext tenantModel(HttpServletRequest request) {
-        return (TenantContext) request.getAttribute(TenantContext.ATTRIBUTE);
+    TenantContext tenantModel(HttpServletRequest request, Model model) {
+        TenantContext tenant = (TenantContext) request.getAttribute(TenantContext.ATTRIBUTE);
+        if (tenant != null) model.addAttribute("tenantDisplayName", jdbc.queryForObject(
+                "SELECT name FROM establishment WHERE id=?", String.class, BinaryUuid.bytes(tenant.id())));
+        return tenant;
     }
 
     @GetMapping("/book")

@@ -104,6 +104,10 @@ class BookingIT {
     @Autowired QueueService queue;
     @Autowired OfflineReconciliation offline;
     @Autowired RetentionMaintenance retention;
+    @Autowired io.queuenexus.identity.customer.CustomerCapturePolicy customerCapture;
+    @Autowired io.queuenexus.identity.customer.CustomerRetention customerRetention;
+    @Autowired io.queuenexus.identity.PasswordManagement passwordManagement;
+    @Autowired io.queuenexus.platform.PlatformFingerprints protectedFingerprints;
     @Autowired WorkspaceQueries workspace;
     @Autowired CustomerAuthority authority;
     @Autowired StaffDirectory staff;
@@ -483,6 +487,8 @@ class BookingIT {
         jdbc.update("DELETE FROM reservation WHERE chain_ordinal=1");
         jdbc.update("DELETE FROM reservation");
         jdbc.update("DELETE FROM ticket");
+        jdbc.update("DELETE FROM tenant_customer");
+        jdbc.update("DELETE FROM tenant_customer_policy");
         jdbc.update("DELETE FROM display_issue");
         jdbc.update("UPDATE establishment SET policy='ARRIVAL_AWARE_FAIR'");
         jdbc.update("DELETE FROM replacement_chain");
@@ -503,7 +509,7 @@ class BookingIT {
         assertThat(jdbc.queryForObject("SELECT VERSION()", String.class)).startsWith("8.4.13");
         assertThat(jdbc.queryForObject("SELECT @@transaction_isolation", String.class)).isEqualTo("READ-COMMITTED");
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank", String.class))
-                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20");
         assertThat(jdbc.queryForObject("SELECT HEX(id) FROM staff_account WHERE username='upgrade-probe'", String.class))
                 .isEqualTo("6714ACA1FA014D7F9CE9CC5000000010");
         assertThat(jdbc.queryForObject("SELECT enabled FROM staff_account WHERE username='upgrade-probe'", Boolean.class)).isFalse();
@@ -516,6 +522,85 @@ class BookingIT {
         assertThat(options).hasSize(7);
         assertThat(options.getLast().deadline().atZone(DEMO_ZONE).toLocalTime().toString()).isEqualTo("12:40");
         assertThat(jdbc.queryForObject("SELECT SUM(used_units) FROM booking_inventory", Integer.class)).isZero();
+    }
+
+    @Test
+    void customerCaptureIsPolicyBoundTenantScopedAndProtectedOnReplay() {
+        assertThat(customerCapture.get(est.id()).version()).isZero();
+        assertThat(customerCapture.get(est.id()).fullName())
+                .isEqualTo(io.queuenexus.identity.customer.CustomerCapturePolicy.Mode.HIDDEN);
+        jdbc.update("""
+            INSERT INTO tenant_customer_policy(est_id,policy_version,full_name_mode,mobile_mode)
+            VALUES (?,1,'REQUIRED','OPTIONAL')
+            """,bytes(est.id()));
+        var data=new io.queuenexus.identity.customer.CustomerCapturePolicy.Data(
+                "Synthetic Visitor","555-0101",null,null,null,null,null,true);
+        var selected=option("COLLECTION",0);
+        String owner=customer();UUID key=UUID.randomUUID();
+        assertProblem(409,()->booking.book(est,owner,selected,0L,data,UUID.randomUUID()));
+        assertProblem(400,()->booking.book(est,owner,selected,1L,
+                new io.queuenexus.identity.customer.CustomerCapturePolicy.Data(null,null,null,null,null,null,null,true),UUID.randomUUID()));
+        assertProblem(400,()->booking.book(est,owner,selected,1L,
+                new io.queuenexus.identity.customer.CustomerCapturePolicy.Data("Synthetic Visitor",null,null,null,"hidden@example.test",null,null,true),UUID.randomUUID()));
+        var first=booking.book(est,owner,selected,1L,data,key);
+        assertThat(booking.book(est,owner,selected,1L,data,key)).isEqualTo(first);
+        assertProblem(409,()->booking.book(est,owner,selected,1L,
+                new io.queuenexus.identity.customer.CustomerCapturePolicy.Data("Different Synthetic", "555-0101",null,null,null,null,null,true),key));
+        assertThat(jdbc.queryForObject("""
+            SELECT c.full_name FROM reservation r JOIN tenant_customer c ON c.id=r.tenant_customer_id AND c.est_id=r.est_id
+            WHERE r.est_id=? AND r.id=?
+            """,String.class,bytes(est.id()),bytes(first.booking().id()))).isEqualTo("Synthetic Visitor");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM tenant_customer WHERE est_id=?",Integer.class,bytes(est.id()))).isOne();
+        assertThat(jdbc.queryForObject("SELECT JSON_EXTRACT(safe_result,'$.fingerprintKeyId') FROM operation_outcome WHERE est_id=? AND target_id=?",
+                String.class,bytes(est.id()),bytes(first.booking().id()))).isNotNull();
+    }
+
+    @Test
+    void passwordChangeAndAuthorizedResetRevokePriorAuthenticationVersion() {
+        var administrator=staff.login(est.id(),seedStaff("ADMINISTRATOR"));
+        var member=staff.login(est.id(),seedStaff("RECEPTIONIST"));
+        String old="synthetic-old-pass-123",chosen="synthetic-new-pass-456",temporary="synthetic-temp-pass-789";
+        jdbc.update("UPDATE staff_account SET password_hash=? WHERE est_id=? AND id=?",
+                passwords.encode(old),bytes(est.id()),bytes(member.id()));
+        assertProblem(403,()->passwordManagement.staffChange(member,"incorrect",chosen,chosen));
+        assertProblem(400,()->passwordManagement.staffChange(member,old,chosen,"mismatch"));
+        assertThat(passwordManagement.staffChange(member,old,chosen,chosen).outcome()).isEqualTo("PASSWORD_CHANGED");
+        assertThat(jdbc.queryForObject("SELECT auth_version FROM staff_account WHERE id=?",Long.class,bytes(member.id())))
+                .isEqualTo(member.revision()+1);
+        assertProblem(403,()->passwordManagement.staffChange(member,old,"another-pass-123","another-pass-123"));
+        UUID key=UUID.randomUUID();
+        assertThat(passwordManagement.reset(administrator,member.id(),temporary,temporary,key).mustChangePassword()).isTrue();
+        assertThat(passwordManagement.reset(administrator,member.id(),temporary,temporary,key).staffId()).isEqualTo(member.id());
+        assertProblem(409,()->passwordManagement.reset(administrator,member.id(),"changed-temp-pass-123",
+                "changed-temp-pass-123",key));
+        assertProblem(403,()->passwordManagement.reset(administrator,administrator.id(),temporary,temporary,UUID.randomUUID()));
+        assertThat(jdbc.queryForObject("SELECT must_change_password FROM staff_account WHERE id=?",Boolean.class,
+                bytes(member.id()))).isTrue();
+    }
+
+    @Test
+    void terminalCustomerDetailsWaitForReplayExpiryThenEraseWithoutRemovingVisit() {
+        jdbc.update("""
+            INSERT INTO tenant_customer_policy(est_id,policy_version,full_name_mode,visit_comments_mode)
+            VALUES (?,1,'OPTIONAL','OPTIONAL')
+            """,bytes(est.id()));
+        var data=new io.queuenexus.identity.customer.CustomerCapturePolicy.Data(
+                "Synthetic Retention Visitor",null,null,null,null,null,"Synthetic visit note",true);
+        String owner=customer();
+        var receipt=booking.book(est,owner,option("COLLECTION",0),1L,data,UUID.randomUUID());
+        booking.cancel(est,owner,null,receipt.booking().id(),BookingService.CancellationReason.CUSTOMER_REQUEST,UUID.randomUUID());
+        var later=BASE.plus(91,java.time.temporal.ChronoUnit.DAYS);
+        assertThat(customerRetention.process(est.id(),later,false).customerProfiles()).isZero();
+        jdbc.update("DELETE FROM credential_delivery");
+        jdbc.update("DELETE FROM operation_outcome");
+        assertThat(customerRetention.process(est.id(),later,false).customerProfiles()).isOne();
+        assertThat(customerRetention.process(est.id(),later,true).customerProfiles()).isOne();
+        assertThat(jdbc.queryForObject("SELECT full_name FROM tenant_customer WHERE est_id=?",String.class,bytes(est.id())))
+                .isNull();
+        assertThat(jdbc.queryForObject("SELECT visit_comments FROM reservation WHERE id=?",String.class,
+                bytes(receipt.booking().id()))).isNull();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reservation WHERE id=?",Integer.class,
+                bytes(receipt.booking().id()))).isOne();
     }
 
     @Test
@@ -895,7 +980,7 @@ class BookingIT {
         UUID key = UUID.randomUUID();
         var environment = new org.springframework.mock.env.MockEnvironment();
         var absentDelivery = new CredentialDelivery(jdbc, records, transactionManager, "", "", Duration.ofMinutes(15), environment);
-        var unavailable = new BookingService(jdbc, inventory, authority, absentDelivery, staff, records, commands, clock, sequences, new DisplayIssues(jdbc, sequences), new QuotaLedger(jdbc), new VisitChains(jdbc), reconciliationGate, 3);
+        var unavailable = new BookingService(jdbc, inventory, authority, absentDelivery, staff, records, commands, clock, sequences, new DisplayIssues(jdbc, sequences), new QuotaLedger(jdbc), new VisitChains(jdbc), reconciliationGate, 3,customerCapture,protectedFingerprints);
         assertProblem(503, () -> unavailable.book(est, context, option, key));
         assertThat(used(option)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM customer_credential", Integer.class)).isZero();
@@ -906,7 +991,7 @@ class BookingIT {
         other[0] = 1;
         var wrongDelivery = new CredentialDelivery(jdbc, records, transactionManager, "test",
                 "test:" + Base64.getEncoder().encodeToString(other), Duration.ofMinutes(15), environment);
-        var wrongKey = new BookingService(jdbc, inventory, authority, wrongDelivery, staff, records, commands, clock, sequences, new DisplayIssues(jdbc, sequences), new QuotaLedger(jdbc), new VisitChains(jdbc), reconciliationGate, 3);
+        var wrongKey = new BookingService(jdbc, inventory, authority, wrongDelivery, staff, records, commands, clock, sequences, new DisplayIssues(jdbc, sequences), new QuotaLedger(jdbc), new VisitChains(jdbc), reconciliationGate, 3,customerCapture,protectedFingerprints);
         assertThat(wrongKey.book(est, context, option, key).delivery()).isNull();
         assertThat(used(option)).isOne();
         String audit = jdbc.queryForObject("SELECT safe_attributes FROM business_audit WHERE target_id=?",
@@ -2841,6 +2926,32 @@ class BookingIT {
     }
 
     @Test
+    void repeatedCredentialExchangeHasIndependentBudgetAndExactRetryAfter() throws Exception {
+        var selected = option("REGISTRATION", 0);
+        Cookie customer = new Cookie("QN_CUSTOMER", customer());
+        var receipt = booking.book(est, customer.getValue(), selected, UUID.randomUUID());
+        String secret = receipt.delivery().grants().getFirst().secret();
+        String body = json.writeValueAsString(java.util.Map.of("secret", secret, "scope", "VIEW"));
+        String route = "/t/citycare-diagnostics/api/v1/customer/credentials/exchange";
+        for (int attempt = 0; attempt < 10; attempt++) {
+            mvc.perform(post(route).cookie(customer).with(csrf()).with(req -> { req.setRemoteAddr("192.0.2.43"); return req; })
+                    .contentType("application/json").content(body)).andExpect(status().isOk());
+        }
+        mvc.perform(post(route).cookie(customer).with(csrf()).with(req -> { req.setRemoteAddr("192.0.2.43"); return req; })
+                .contentType("application/json").content(body)).andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.code").value("RATE_LIMIT_EXCEEDED"))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(secret))));
+        clock.set(clock.instant().plusSeconds(59));
+        mvc.perform(post(route).cookie(customer).with(csrf()).with(req -> { req.setRemoteAddr("192.0.2.43"); return req; })
+                .contentType("application/json").content(body)).andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "1"));
+        clock.set(clock.instant().plusSeconds(1));
+        mvc.perform(post(route).cookie(customer).with(csrf()).with(req -> { req.setRemoteAddr("192.0.2.43"); return req; })
+                .contentType("application/json").content(body)).andExpect(status().isOk());
+    }
+
+    @Test
     void scopedStaffPagesLookupAndPollingDoNotMutateQueue() throws Exception {
         mvc.perform(get("/t/citycare-diagnostics/staff/reception")).andExpect(redirectedUrl("/t/citycare-diagnostics/staff/login"));
         UUID counter = counter("C1");
@@ -3758,13 +3869,18 @@ class BookingIT {
         var mysql = Database.CONTAINER;
         var restoredUrl = mysql.getJdbcUrl().replace("/" + mysql.getDatabaseName() + "?", "/qn26_restore?");
         var exported = mysql.execInContainer("sh", "-ec", """
-                export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
-                mysql --protocol=TCP -h127.0.0.1 -uroot -e "CREATE DATABASE qn26_restore; GRANT ALL ON qn26_restore.* TO '$MYSQL_USER'@'%'"
+                if [ -f "$MYSQL_ROOT_PASSWORD" ]; then
+                    MYSQL_PWD="$(cat "$MYSQL_ROOT_PASSWORD")"
+                else
+                    MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
+                fi
+                export MYSQL_PWD
+                mysql --protocol=SOCKET -uroot -e "CREATE DATABASE qn26_restore; GRANT ALL ON qn26_restore.* TO '$MYSQL_USER'@'%'"
                 umask 077
                 trap 'rm -f /tmp/qn26-restore.sql' EXIT
-                mysqldump --protocol=TCP -h127.0.0.1 -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF "$MYSQL_DATABASE" > /tmp/qn26-restore.sql
+                mysqldump --protocol=SOCKET -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF "$MYSQL_DATABASE" > /tmp/qn26-restore.sql
                 sha256sum /tmp/qn26-restore.sql
-                mysql --protocol=TCP -h127.0.0.1 -uroot qn26_restore < /tmp/qn26-restore.sql
+                mysql --protocol=SOCKET -uroot qn26_restore < /tmp/qn26-restore.sql
                 """);
         assertThat(exported.getExitCode()).withFailMessage(exported.getStderr()).isZero();
         try {
@@ -3813,7 +3929,13 @@ class BookingIT {
             }
         } finally {
             assertThat(mysql.execInContainer("sh", "-ec", """
-                    MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP -h127.0.0.1 -uroot -e 'DROP DATABASE IF EXISTS qn26_restore'
+                    if [ -f "$MYSQL_ROOT_PASSWORD" ]; then
+                        MYSQL_PWD="$(cat "$MYSQL_ROOT_PASSWORD")"
+                    else
+                        MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
+                    fi
+                    export MYSQL_PWD
+                    mysql --protocol=SOCKET -uroot -e 'DROP DATABASE IF EXISTS qn26_restore'
                     """).getExitCode()).isZero();
         }
     }

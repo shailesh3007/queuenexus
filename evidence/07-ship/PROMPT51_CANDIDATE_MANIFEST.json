@@ -1,0 +1,43 @@
+{
+  "manifest_generated_at_utc": "2026-12-24T08:12:06.675562+00:00",
+  "repository_url": "https://github.com/shailesh3007/queuenexus.git",
+  "commit": "29f790f96fbe9378d887551be29f5e9bf24f70ec",
+  "branch": "main",
+  "working_tree": "DIRTY",
+  "application_version": "0.1.0-SNAPSHOT",
+  "java_version": "21",
+  "spring_boot_version": "4.0.10",
+  "tomcat_embedded_versions": {
+    "core": "11.0.30",
+    "el": "11.0.30",
+    "websocket": "11.0.30"
+  },
+  "maven_version": "3.9.14 (wrapper; verify runner output)",
+  "jar_sha256": "2492aa9e0b5a48ba6e26500199921b3480eda92cb3974186a6d896bfd3e1d672",
+  "application_image_id": "sha256:91e040471e3bcb3e565c964f2f9c2c4b81abc300fdf8beac289ac04b97ae6a4f",
+  "application_image_created": "2026-12-23T16:53:54.027661774Z",
+  "build_timestamp_limit": "Docker Created may predate this repository build when verified layers are reused from cache; see execution evidence",
+  "runtime_base_digest": "sha256:48841ca9a17ccf207f8dcdb68fb35032e1994620c3a2458868ffbcd5afe9c3ba",
+  "images": {
+    "QUEUENEXUS_APP_IMAGE": "queuenexus:prompt51-final-candidate",
+    "QUEUENEXUS_MYSQL_IMAGE": "container-registry.oracle.com/mysql/community-server@sha256:c01dbe11c31f1a0c417eac202afbfba98b2a6fdbfd023eabe4f50c326f1ff55c",
+    "QUEUENEXUS_INGRESS_IMAGE": "nginx:stable-alpine@sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90"
+  },
+  "mysql_image_id": "sha256:c01dbe11c31f1a0c417eac202afbfba98b2a6fdbfd023eabe4f50c326f1ff55c",
+  "nginx_image_id": "sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90",
+  "schema_expected_latest": 20,
+  "build": "Repository Dockerfile; Java 21; Maven wrapper; clean verify is mandatory CI",
+  "test_evidence": "sha256:35a9f16da854b053f1bacf7ff31300f874b6063ec6341abc9a712498ccd7243e (26 XML reports)",
+  "coverage_evidence": "sha256:9f9ef3e2bf1075c927ba9de747d5efc6dfa2857cd5834dbb9430227a9ac18335 (JaCoCo XML)",
+  "scanner_version": "Trivy 0.77.0",
+  "os_db_updated": "2026-12-23T13:12:32.083977117Z",
+  "java_db_updated": "2026-12-23T00:58:22.086932534Z",
+  "scan_reference": "sha256:0719c8870eaad5373f916ac15b3de4dd48ba02b0257b6a1c0716a4ab18085fa4 (exact app JSON)",
+  "evidence_reference": "evidence/08-automate/PROMPT51_FINAL_REPOSITORY_READINESS.md",
+  "outstanding_release_blockers": [
+    "SD-04 Oracle MySQL and Nginx High findings have no approved dispositions",
+    "Current committed CI and final exact-release integrated verification are outstanding",
+    "Formal owner manual acceptance and public deployment authorization are outstanding"
+  ],
+  "public_release_approved": false
+}

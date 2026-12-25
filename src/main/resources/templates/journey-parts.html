@@ -37,12 +37,13 @@
   </section>
 </div>
 <section th:fragment="receipt" id="receipt-history" class="mt-4" hidden aria-labelledby="receipt-history-title">
-  <p class="eyebrow">Booking receipts</p><h2 id="receipt-history-title">Your confirmed visits</h2>
+  <p class="eyebrow">Private delivery</p><h2 id="receipt-history-title">Receipts from this session</h2>
   <div id="receipt-cards" class="visit-list"></div>
 </section>
 <template th:fragment="receiptCard" id="receipt-card-template">
   <article class="qn-panel receipt-card" data-private-print="false">
-    <p class="eyebrow receipt-label">Current booking</p><h3 class="h4">Your visit is confirmed</h3><p class="receipt-summary"></p>
+    <p class="eyebrow receipt-label">Current receipt</p><h3 class="h4">Visit receipt</h3>
+    <p class="receipt-business fw-semibold" th:text="${tenantDisplayName}">Business</p><p class="receipt-summary"></p>
     <p class="receipt-help">Keep your private access details somewhere safe. A booking reference or display number does not grant access.</p>
     <details class="private-details" hidden><summary>Show private access details</summary>
       <p>Use the status credential to view this visit. Use the management credential to take currently permitted actions, such as cancelling an eligible booking or replacing a lost credential. Keep both private.</p>

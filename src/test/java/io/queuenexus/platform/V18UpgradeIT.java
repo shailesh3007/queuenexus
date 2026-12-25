@@ -61,5 +61,21 @@ class V18UpgradeIT {
   assertThatThrownBy(()->jdbc.update("UPDATE tenant_permission_grant SET permission_code='SERVICES_MANAGE' WHERE est_id=?",bytes(tenant))).rootCause().isInstanceOf(java.sql.SQLException.class);
   assertThatThrownBy(()->jdbc.update("UPDATE establishment SET brand_primary_color='#abcdef' WHERE id=?",bytes(tenant))).rootCause().isInstanceOf(java.sql.SQLException.class).hasMessageContaining("chk_establishment_brand_primary");
   assertThat(jdbc.update("UPDATE establishment SET brand_primary_color='#A1B2C3',brand_accent_color='#FFFFFF' WHERE id=?",bytes(tenant))).isOne();
+  UUID issue=UUID.randomUUID(),ticket=UUID.randomUUID(),audit=UUID.randomUUID();
+  jdbc.update("INSERT INTO display_issue(id,est_id,business_date,number,issued_at) VALUES (?,?,'2030-01-02',1,'2030-01-02 08:50:00')",bytes(issue),bytes(tenant));
+  jdbc.update("INSERT INTO ticket(id,est_id,session_service_id,display_issue_id,status,presence,queue_seq,admitted_at) VALUES (?,?,?,?,'WAITING','PRESENT',1,'2030-01-02 08:50:00')",bytes(ticket),bytes(tenant),bytes(ss),bytes(issue));
+  jdbc.update("INSERT INTO business_audit(id,est_id,actor_kind,actor_role,action,target_kind,target_id,reason,safe_attributes,recorded_at,correlation_id) VALUES (?,?,'SYSTEM','SYSTEM','SYNTHETIC_UPGRADE','TICKET',?,'FIXTURE','{}','2030-01-02 08:50:00',?)",bytes(audit),bytes(tenant),bytes(ticket),bytes(UUID.randomUUID()));
+  var beforeTicket=jdbc.queryForMap("SELECT HEX(id) id,HEX(est_id) est,HEX(session_service_id) service,HEX(display_issue_id) issue,status,presence,queue_seq,admitted_at FROM ticket WHERE id=?",bytes(ticket));
+  var beforeAudit=jdbc.queryForMap("SELECT HEX(id) id,HEX(est_id) est,actor_kind,actor_role,action,target_kind,HEX(target_id) target_id,reason,safe_attributes,recorded_at FROM business_audit WHERE id=?",bytes(audit));
+  var beforeGrant=jdbc.queryForMap("SELECT HEX(est_id) est,HEX(staff_id) staff,permission_code,HEX(granted_by_platform_admin_id) grantor FROM tenant_permission_grant WHERE est_id=?",bytes(tenant));
+  assertThat(Flyway.configure().dataSource(db.getJdbcUrl(),db.getUsername(),db.getPassword()).placeholders(vars).load().migrate().migrationsExecuted).isEqualTo(2);
+  assertThat(jdbc.queryForMap("SELECT HEX(id) id,HEX(est_id) est,HEX(inventory_id) inv,HEX(chain_id) chain_id,booking_sequence,status,booked_at,early_at,preference_at,claim_deadline FROM reservation WHERE id=?",bytes(reservation))).isEqualTo(beforeReservation);
+  assertThat(jdbc.queryForMap("SELECT HEX(id) id,HEX(est_id) est,HEX(session_service_id) service,HEX(display_issue_id) issue,status,presence,queue_seq,admitted_at FROM ticket WHERE id=?",bytes(ticket))).isEqualTo(beforeTicket);
+  assertThat(jdbc.queryForMap("SELECT HEX(id) id,HEX(est_id) est,actor_kind,actor_role,action,target_kind,HEX(target_id) target_id,reason,safe_attributes,recorded_at FROM business_audit WHERE id=?",bytes(audit))).isEqualTo(beforeAudit);
+  assertThat(jdbc.queryForMap("SELECT HEX(est_id) est,HEX(staff_id) staff,permission_code,HEX(granted_by_platform_admin_id) grantor FROM tenant_permission_grant WHERE est_id=?",bytes(tenant))).isEqualTo(beforeGrant);
+  assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM staff_account WHERE id=? AND username='synthetic' AND password_hash='invalid-fixture' AND must_change_password=FALSE",Integer.class,bytes(staff))).isOne();
+  assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reservation WHERE id=? AND tenant_customer_id IS NULL",Integer.class,bytes(reservation))).isOne();
+  assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ticket WHERE id=? AND tenant_customer_id IS NULL",Integer.class,bytes(ticket))).isOne();
+  assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",String.class)).contains("18","19","20");
  }
 }

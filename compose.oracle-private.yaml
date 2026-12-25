@@ -1,0 +1,10 @@
+# Provisional official Oracle MySQL 8.4 private initialization only. Use with
+# compose.production.yaml and compose.production-keys.yaml in an isolated project.
+# The Oracle entrypoint accepts MYSQL_ROOT_PASSWORD as a secret-file path but
+# does not implement Docker Library's MYSQL_ROOT_PASSWORD_FILE contract.
+services:
+  mysql:
+    environment:
+      MYSQL_ROOT_PASSWORD: /run/secrets/mysql_root_password
+    volumes:
+      - ./deploy/mysql/oracle-app-user.sh:/docker-entrypoint-initdb.d/20-queuenexus-app-user.sh:ro

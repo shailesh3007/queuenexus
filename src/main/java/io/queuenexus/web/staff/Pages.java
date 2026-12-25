@@ -2,6 +2,7 @@ package io.queuenexus.web.staff;
 
 import io.queuenexus.config.ConfigurationQueries;
 import io.queuenexus.identity.StaffPrincipal;
+import io.queuenexus.shared.BinaryUuid;
 import io.queuenexus.tenant.TenantContext;
 import java.net.URI;
 import java.util.List;
@@ -41,6 +42,9 @@ public class Pages {
     @GetMapping("/staff/login")
     String login() { return "login"; }
 
+    @GetMapping("/staff/password")
+    String staffPassword() { return "staff-password"; }
+
     @GetMapping("/staff")
     String staff(@AuthenticationPrincipal StaffPrincipal staff, Model model) {
         model.addAttribute("staffName", staff.getUsername());
@@ -62,7 +66,7 @@ public class Pages {
                 FROM featured_client_profile f JOIN establishment e ON e.id=f.est_id
                 WHERE f.publication_state='PUBLISHED' AND f.publication_consent_at IS NOT NULL
                   AND f.consent_reference IS NOT NULL AND TRIM(f.consent_reference)<>''
-                  AND e.lifecycle_state='ACTIVE'
+                  AND e.lifecycle_state='ACTIVE' AND e.manual_entitlement_state='ACTIVE'
                 ORDER BY f.display_order, e.name LIMIT 8
                 """, (rs, row) -> new FeaturedBusiness(rs.getString("name"), rs.getString("industry"),
                         rs.getString("public_description"), safeWebsite(rs.getString("public_website"))));
@@ -82,6 +86,12 @@ public class Pages {
     @GetMapping("/staff/admin")
     String admin(@AuthenticationPrincipal StaffPrincipal staff, Model model) {
         model.addAttribute("capabilities", configuration.capabilities(staff.establishmentId()));
+        model.addAttribute("staffName", staff.getUsername());
+        model.addAttribute("businessName", jdbc.queryForObject(
+                "SELECT name FROM establishment WHERE id=?", String.class, BinaryUuid.bytes(staff.establishmentId())));
+        model.addAttribute("staffRole", staff.getAuthorities().stream().map(a -> a.getAuthority())
+                .filter(a -> a.startsWith("ROLE_")).map(a -> a.substring(5).replace('_', ' '))
+                .sorted().collect(java.util.stream.Collectors.joining(", ")));
         return "admin";
     }
 }

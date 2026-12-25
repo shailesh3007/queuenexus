@@ -30,19 +30,27 @@ class StaffAccount {
     @Column(nullable = false)
     private long authVersion;
 
+    @Column(nullable = false)
+    private boolean mustChangePassword;
+
     protected StaffAccount() {
     }
 
     StaffAccount(UUID establishmentId, String username, String passwordHash) {
+        this(establishmentId,username,passwordHash,false);
+    }
+
+    StaffAccount(UUID establishmentId, String username, String passwordHash, boolean temporary) {
         this.id = UUID.randomUUID();
         this.establishmentId = establishmentId;
         this.username = username;
         this.passwordHash = passwordHash;
         this.enabled = true;
+        this.mustChangePassword = temporary;
     }
 
     StaffPrincipal principal(Set<StaffRole> roles) {
-        return new StaffPrincipal(id, establishmentId, username, passwordHash, enabled, authVersion, roles);
+        return new StaffPrincipal(id, establishmentId, username, passwordHash, enabled, authVersion, roles, mustChangePassword);
     }
 
     UUID id() {

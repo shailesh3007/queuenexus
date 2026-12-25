@@ -11,6 +11,7 @@ import io.queuenexus.booking.BookingService;
 import io.queuenexus.booking.BookingService.AssistedCredentialReceipt;
 import io.queuenexus.booking.BookingService.ReplacementReason;
 import io.queuenexus.identity.customer.CustomerAuthority.Scope;
+import io.queuenexus.identity.customer.CustomerCapturePolicy;
 import io.queuenexus.identity.RetentionMaintenance;
 import io.queuenexus.identity.StaffAdministration;
 import io.queuenexus.identity.StaffPrincipal;
@@ -94,15 +95,31 @@ class StaffOperationsApi {
     private final RetentionMaintenance retention;
     private final BookingService booking;
     private final BookingThrottle throttle;
+    private final CustomerCapturePolicy customerPolicy;
 
     StaffOperationsApi(StaffAdministration administration, WindowInventory inventory, OfflineReconciliation reconciliation,
-                       RetentionMaintenance retention, BookingService booking, BookingThrottle throttle) {
+                       RetentionMaintenance retention, BookingService booking, BookingThrottle throttle,
+                       CustomerCapturePolicy customerPolicy) {
         this.administration = administration;
         this.inventory = inventory;
         this.reconciliation = reconciliation;
         this.retention = retention;
         this.booking = booking;
         this.throttle = throttle;
+        this.customerPolicy = customerPolicy;
+    }
+
+    @GetMapping("/admin/customer-policy")
+    ResponseEntity<CustomerCapturePolicy.Policy> customerPolicy(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller) {
+        return privateResponse(200, customerPolicy.getManaged(tenant.id(),caller));
+    }
+
+    @PostMapping("/admin/customer-policy")
+    ResponseEntity<CustomerCapturePolicy.Policy> customerPolicy(@RequestAttribute(TenantContext.ATTRIBUTE) TenantContext tenant,
+            @AuthenticationPrincipal StaffPrincipal caller, @RequestHeader(OPERATION_KEY) UUID key,
+            @RequestBody @Valid CustomerCapturePolicy.Change change) {
+        return privateResponse(200, customerPolicy.update(tenant.id(),caller,change,operationKey(key)));
     }
 
     @PostMapping("/credentials/recovery")

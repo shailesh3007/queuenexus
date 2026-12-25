@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Book a visit · QueueNexus', ~{::main})}">
-<main id="main-content" class="container py-4" data-page="book">
+<main id="main-content" class="container py-4" data-page="book" tabindex="-1">
   <p class="eyebrow">Customer booking</p><h1>Book a visit</h1>
   <p class="lead">Choose a service and operating session. Depending on that session, select an arrival window or book a sequence token. We recheck the rules when you confirm.</p>
   <p class="small text-secondary">You can keep up to three active unclaimed bookings in this browser context, with one per service and business date. A session uses either an arrival window or a sequence token, as configured. Manage current bookings from <a th:href="@{/my-visits}">My Visits</a>.</p>

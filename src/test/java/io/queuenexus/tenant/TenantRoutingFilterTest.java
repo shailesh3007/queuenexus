@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.queuenexus.web.api.ApiProblems;
@@ -20,13 +21,31 @@ class TenantRoutingFilterTest {
     void rejectedSlugNeverReachesDatabaseOrChain() throws Exception {
         var tenants = mock(Tenants.class);
         var filter = new TenantRoutingFilter(tenants, mock(ApiProblems.class));
-        for (String slug : new String[] {"ab", "admin", "Bad", "a--b", "bad-", "a".repeat(64)}) {
+        for (String slug : new String[] {"Bad", "a--b", "bad-", "a".repeat(64)}) {
             var request = new MockHttpServletRequest("GET", "/t/" + slug + "/book");
             var response = new MockHttpServletResponse();
             filter.doFilter(request, response, (scoped, result) -> { throw new AssertionError("Route was accepted"); });
             assertThat(response.getStatus()).isEqualTo(404);
+            assertThat(response.getContentAsString()).contains("QueueNexus", "This tenant or page is not available.").doesNotContain(slug);
+            assertThat(response.getContentType()).startsWith("text/html");
         }
         verifyNoInteractions(tenants);
+    }
+
+    @Test
+    void unknownValidSlugIsResolvedThenReturnsSafeNotFound() throws Exception {
+        var tenants = mock(Tenants.class);
+        var filter = new TenantRoutingFilter(tenants, mock(ApiProblems.class));
+        String slug = "leak-probe-qz739";
+        when(tenants.resolve(slug)).thenReturn(Optional.empty());
+        var response = new MockHttpServletResponse();
+        filter.doFilter(new MockHttpServletRequest("GET", "/t/" + slug + "/book"), response,
+                (request, result) -> { throw new AssertionError("Unknown tenant route was accepted"); });
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertThat(response.getContentType()).startsWith("text/html");
+        assertThat(response.getContentAsString()).contains("QueueNexus", "This tenant or page is not available.")
+                .doesNotContain(slug, "Whitelabel", "Exception");
+        verify(tenants).resolve(slug);
     }
 
     @Test

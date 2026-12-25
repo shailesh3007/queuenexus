@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Staff sign-in', ~{::main})}">
 <main id="main-content" class="container py-4">
-<h1>Staff sign-in</h1>
+<div class="auth-shell qn-panel"><p class="eyebrow">Business workspace</p><h1>Staff sign-in</h1>
+<p>Open your organization's workspace first, then use your staff username and password. The workspace address is separate from your username.</p>
 <p class="alert alert-danger" role="alert" th:if="${param.error}">Sign-in failed. Check your credentials.</p>
 <p class="alert alert-info" th:if="${param.logout}">Signed out.</p>
 <form method="post" th:action="@{/staff/login}" class="col-md-6">
@@ -10,6 +11,6 @@
   <label class="form-label" for="password">Password</label>
   <input class="form-control mb-3" id="password" name="password" autocomplete="current-password" type="password" required>
   <button class="btn btn-primary" type="submit">Sign in</button>
-</form>
+</form><p class="mt-4 mb-0"><a th:href="@{/}">Back to this business</a></p></div>
 </main>
 </html>

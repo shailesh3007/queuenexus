@@ -203,6 +203,7 @@ class QueueStore {
                 VALUES (?,?,?,?,'WAITING','PRESENT',?,?,?,?)
                 """, bytes(ticket), bytes(establishment), bytes(terms.sessionService()), bytes(display.id()),
                 queueSequence, ts(now), reservation == null ? null : ts(reservation.preference()), recovery == null ? null : recovery.name());
+        if(reservationId!=null) associateCustomer(establishment,reservationId,ticket);
         startEpisode(establishment, ticket, now);
         if (reservationId != null) {
             jdbc.update("""
@@ -241,6 +242,7 @@ class QueueStore {
             displays.restoreForSameReservation(establishment, reservation.id());
         }
         var ticket = admit(establishment, reservation.terms(), null, reservation.display(), false, false, Recovery.Kind.LATE, now);
+        associateCustomer(establishment,reservation.id(),ticket.id());
         int linked = jdbc.update("""
                 UPDATE missed_visit_recovery SET recovery_ticket_id=?,active_recovery_ticket_id=?
                 WHERE missed_reservation_id=? AND est_id=? AND recovery_ticket_id IS NULL AND active_replacement_id IS NULL
@@ -252,6 +254,23 @@ class QueueStore {
                     """, bytes(reservation.id()), bytes(establishment), bytes(reservation.chain()), bytes(ticket.id()), bytes(ticket.id()));
         }
         return ticket;
+    }
+
+    void associateCustomer(UUID establishment,UUID reservation,UUID ticket) {
+        jdbc.update("""
+                UPDATE ticket t JOIN reservation r ON r.est_id=t.est_id AND r.id=?
+                SET t.tenant_customer_id=r.tenant_customer_id,t.visit_comments=r.visit_comments,
+                    t.privacy_notice_version=r.privacy_notice_version
+                WHERE t.est_id=? AND t.id=?
+                """,bytes(reservation),bytes(establishment),bytes(ticket));
+    }
+
+    void attachCustomer(UUID establishment,UUID ticket,
+            io.queuenexus.identity.customer.CustomerCapturePolicy.Captured captured) {
+        if(captured.customerId()!=null || captured.comments()!=null)
+            jdbc.update("UPDATE ticket SET tenant_customer_id=?,visit_comments=?,privacy_notice_version=? WHERE est_id=? AND id=?",
+                    captured.customerId()==null?null:bytes(captured.customerId()),captured.comments(),captured.noticeVersion(),
+                    bytes(establishment),bytes(ticket));
     }
 
     PresenceTarget presenceTarget(UUID establishment, UUID ticket) {

@@ -31,6 +31,11 @@ public class ApiProblems {
 
     public void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
             String code, String detail) throws IOException {
+        write(request, response, status, code, detail, null);
+    }
+
+    public void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
+            String code, String detail, Integer retryAfterSeconds) throws IOException {
         String correlationId = UUID.randomUUID().toString();
         String method = safeToken(request.getMethod(), 12);
         String endpoint = endpoint(request);
@@ -48,6 +53,10 @@ public class ApiProblems {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setHeader("Cache-Control", "no-store");
+        if ((status == HttpStatus.TOO_MANY_REQUESTS || status == HttpStatus.SERVICE_UNAVAILABLE)
+                && retryAfterSeconds != null && retryAfterSeconds > 0) {
+            response.setHeader("Retry-After", Integer.toString(retryAfterSeconds));
+        }
         json.writeValue(response.getOutputStream(), problem);
     }
 

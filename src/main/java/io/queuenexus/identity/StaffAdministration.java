@@ -41,7 +41,7 @@ public class StaffAdministration {
     public record ServiceView(UUID id, String code, String label, int durationMinutes, boolean enabled) { }
     public record ServiceChange(UUID id, String code, String label, Integer durationMinutes, Boolean enabled, long expectedVersion) { }
     public record ServiceResult(ServiceView service, long version) { }
-    public record CounterView(UUID id, String code, String label) { }
+    public record CounterView(UUID id, String code, String label, List<String> compatibleServices) { }
     public record CounterChange(String action, UUID counterId, String code, String label, UUID serviceId, long expectedVersion) { }
     public record CounterResult(UUID counterId, long version) { }
     public record SessionServiceConfig(UUID serviceId, BookingMode mode, Integer arrivalWindowMinutes,
@@ -166,10 +166,10 @@ public class StaffAdministration {
             requirePermission(establishment, actor.id(), "STAFF_ACCOUNTS_MANAGE");
             requirePermission(establishment, actor.id(), "STAFF_ROLE_ASSIGN");
             String normalized = StaffDirectory.normalize(username);
-            if (!normalized.matches("[a-z0-9][a-z0-9._-]{2,99}") || password.strip().length() < 12
-                    || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            if (!normalized.matches("[a-z0-9][a-z0-9._-]{2,99}")) {
                 throw new BusinessProblem(400, "VALIDATION_FAILED", "Choose a valid staff username and password.");
             }
+            PasswordPolicy.requireNew(null,password,password,passwords);
             var replay = records.find(actor, "ADMIN_PROVISION", key);
             if (replay.isPresent()) {
                 var json = records.deserialize(replay.get().safeResult(), com.fasterxml.jackson.databind.JsonNode.class);
@@ -202,7 +202,7 @@ public class StaffAdministration {
             if (accounts.findByEstablishmentIdAndUsername(establishment, normalized).isPresent()) {
                 throw invalid("That staff username is already in use.");
             }
-            var account = accounts.saveAndFlush(new StaffAccount(establishment, normalized, passwords.encode(password)));
+            var account = accounts.saveAndFlush(new StaffAccount(establishment, normalized, passwords.encode(password), true));
             jdbc.update("INSERT INTO staff_role (est_id,staff_id,role) VALUES (?,?,?)",
                 bytes(establishment), bytes(account.id()), role.name());
             var result = new Provisioned(account.id(), role);
@@ -492,7 +492,7 @@ public class StaffAdministration {
                     """,bytes(ssid),session,bytes(cfg.serviceId()),cfg.mode().name(),svc,est,
                     cfg.arrivalWindowMinutes(),ts(cfg.sequenceBookingCutoff()),ts(cfg.sequenceAdmissionCutoff()));
                 if(cfg.mode()==BookingMode.SEQUENCE_BASED) {
-                    int cap=capacityFor(staffing,compatibleCounters,open,end,change.reservationPercent(),svc,false);
+                    int cap=capacityFor(staffing,compatibleCounters,open,end,end,change.reservationPercent(),svc,false);
                     if(cap<1) throw invalid("The staffed counter capacity cannot serve this sequence configuration.");
                     jdbc.update("INSERT INTO booking_inventory(id,session_service_id,slot_start,slot_end,booking_cutoff,claim_deadline,unit_cap,est_id) VALUES (?,?,?,?,?,?,?,?)",
                         bytes(UUID.randomUUID()),bytes(ssid),Timestamp.from(open),Timestamp.from(end),Timestamp.from(open),Timestamp.from(grace),cap,est);generated++;
@@ -501,7 +501,7 @@ public class StaffAdministration {
                     for(Instant slot=open;!slot.plus(width,ChronoUnit.MINUTES).isAfter(end);slot=slot.plus(width,ChronoUnit.MINUTES)) {
                         Instant slotEnd=slot.plus(width,ChronoUnit.MINUTES); Instant deadline=slotEnd.plus(svc,ChronoUnit.MINUTES);
                         if(deadline.isAfter(grace)) deadline=grace;
-                        int cap=capacityFor(staffing,compatibleCounters,slot,deadline,change.reservationPercent(),svc,true);
+                        int cap=capacityFor(staffing,compatibleCounters,slot,slotEnd,deadline,change.reservationPercent(),svc,true);
                         if(cap<1) throw invalid("Staffed capacity cannot support every configured arrival window and service duration.");
                         Instant cutoff=slot.minusSeconds(cfg.bookingCutoffMinutesBeforeSlot()*60L);
                         if(cutoff.isBefore(open.minusSeconds(86400))) cutoff=open.minusSeconds(86400);
@@ -520,14 +520,15 @@ public class StaffAdministration {
     private static Timestamp ts(Instant value){return value==null?null:Timestamp.from(value);}
 
     /** Mirrors WindowInventory's per-counter reservation allocation for the candidate slot. */
-    private static int capacityFor(List<SessionStaffing> intervals, Set<UUID> compatible, Instant start, Instant end,
+    private static int capacityFor(List<SessionStaffing> intervals, Set<UUID> compatible, Instant start, Instant budgetEnd,
+                                   Instant coverageEnd,
                                    int reservationPercent, int serviceDurationMinutes, boolean requireFullCoverage) {
         var minutes=new java.util.HashMap<UUID,Long>();
         for (var interval:intervals) {
             if (!compatible.contains(interval.counterId())) continue;
-            if (requireFullCoverage && (interval.startsAt().isAfter(start) || interval.endsAt().isBefore(end))) continue;
+            if (requireFullCoverage && (interval.startsAt().isAfter(start) || interval.endsAt().isBefore(coverageEnd))) continue;
             Instant actualStart=interval.startsAt().isAfter(start)?interval.startsAt():start;
-            Instant actualEnd=interval.endsAt().isBefore(end)?interval.endsAt():end;
+            Instant actualEnd=interval.endsAt().isBefore(budgetEnd)?interval.endsAt():budgetEnd;
             if (actualStart.isBefore(actualEnd)) minutes.merge(interval.counterId(),Duration.between(actualStart,actualEnd).toMinutes(),Long::sum);
         }
         long units=0;
@@ -595,7 +596,9 @@ public class StaffAdministration {
         var actor=authorize(establishment,caller,StaffRole.ADMINISTRATOR);Tenants.requireSetup(jdbc,establishment);
         requireAnyPermission(establishment,actor.id(),"COUNTERS_MANAGE","COUNTER_SERVICE_COMPATIBILITY_MANAGE");
         return jdbc.query("SELECT id,code,label FROM counter WHERE est_id=? ORDER BY code",
-                (r,n)->new CounterView(fromBytes(r.getBytes(1)),r.getString(2),r.getString(3)),bytes(establishment));
+                (r,n)->new CounterView(fromBytes(r.getBytes(1)),r.getString(2),r.getString(3),
+                        jdbc.query("SELECT s.label FROM counter_service cs JOIN service s ON s.est_id=cs.est_id AND s.id=cs.service_id WHERE cs.est_id=? AND cs.counter_id=? ORDER BY s.code",
+                                (service,row)->service.getString(1),bytes(establishment),r.getBytes(1))),bytes(establishment));
     }
 
     public CounterResult configureCounter(UUID establishment, StaffPrincipal caller, CounterChange change, UUID key) {

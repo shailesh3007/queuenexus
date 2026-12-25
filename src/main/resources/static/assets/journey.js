@@ -26,13 +26,30 @@ const errors = {
 };
 
 class RequestProblem extends Error {
-    constructor(status, problem) {
-        super(errors[problem?.code] ?? ({
+    constructor(status, problem, retryAfterSeconds = 0, route = '') {
+        const wait = Number.isSafeInteger(retryAfterSeconds) && retryAfterSeconds > 0
+            ? retryAfterSeconds : 0;
+        const throttleGuidance = route === '/customer/credentials/exchange'
+            ? 'Too many credential attempts. Wait ' + wait + ' seconds before trying again.'
+            : 'Too many requests. Wait ' + wait + ' seconds before trying again.';
+        const adminDetail = page?.dataset.page === 'admin' && (status === 400 || status === 409)
+            && ['VALIDATION_FAILED', 'INVALID_STATE_TRANSITION'].includes(problem?.code) ? ({
+                'Staffed capacity cannot support every configured arrival window and service duration.': 'Each arrival window needs enough staffed reservation minutes for at least one whole service. Increase the window or reservation allocation, shorten the service, or add compatible staffing.',
+                'The staffed counter capacity cannot serve this sequence configuration.': 'The sequence needs enough staffed reservation minutes for at least one whole service. Increase compatible staffing or reservation allocation, or shorten the service.',
+                'The shared staffed capacity does not support that increase.': 'That inventory increase exceeds shared staffed capacity. Reduce the capacity or add compatible staffing.',
+                'Only a future scheduled session can be edited.': 'Only a future scheduled session can be edited. Refresh the session list.',
+                'Resolve existing customer and service obligations before editing this session.': 'This session has customer or service obligations. Resolve them before changing its schedule.',
+                'An operating session already exists for this date and opening time.': 'A session already uses this date and opening time. Choose a different time.'
+            })[problem?.detail] : undefined;
+        super(adminDetail ?? errors[problem?.code] ?? ({
             400: errors.VALIDATION_FAILED, 401: errors.AUTHENTICATION_REQUIRED, 403: errors.ACCESS_DENIED,
-            404: errors.RESOURCE_NOT_FOUND, 409: errors.INVALID_STATE_TRANSITION, 429: 'Too many requests. Wait before retrying.',
+            404: errors.RESOURCE_NOT_FOUND, 409: errors.INVALID_STATE_TRANSITION,
+            429: wait ? throttleGuidance : 'Too many requests. Wait before retrying.',
             503: 'Service is temporarily unavailable. Try again shortly.'
         })[status] ?? 'The request could not be confirmed. Retry the same action to check the result.');
         this.status = status;
+        this.code = problem?.code;
+        this.retryAfterSeconds = wait;
         this.correlation = /^[0-9a-f-]{36}$/i.test(problem?.correlationId ?? '') ? problem.correlationId : '';
     }
 }
@@ -56,7 +73,11 @@ async function request(route, payload, operation) {
         throw new RequestProblem(0);
     }
     const value = await response.json().catch(() => null);
-    if (!response.ok || value === null) throw new RequestProblem(response.ok ? 0 : response.status, value);
+    if (!response.ok || value === null) {
+        const retry = Number(response.headers.get('Retry-After'));
+        throw new RequestProblem(response.ok ? 0 : response.status, value,
+            Number.isSafeInteger(retry) && retry > 0 && retry <= 86400 ? retry : 0, route);
+    }
     return value;
 }
 
@@ -69,7 +90,10 @@ function say(text, element = byId('feedback'), error = false) {
 function showError(error, element) {
     const uncertainty = error.status === 0 || error.status >= 500;
     const reference = error.correlation ? ` Reference ${error.correlation}.` : '';
-    say((error.message || 'The request failed.') + reference +
+    const guidance = page?.dataset.page === 'admin' && error.code === 'VALIDATION_FAILED' && error.message === errors.VALIDATION_FAILED
+        ? 'Review the selected record, required fields, schedule dates, allocation totals and current permissions, then retry.'
+        : (error.message || 'The request failed.');
+    say(guidance + reference +
         (uncertainty ? ' If you submitted an action, retry the same intent.' : ''), element, true);
 }
 
@@ -181,6 +205,16 @@ async function renderReceipt(value, customer, receiptKind = 'booking') {
     const card = byId('receipt-card-template')?.content.firstElementChild.cloneNode(true);
     if (!card) return;
     const booking = Boolean(value.bookingId);
+    const receiptKey = receiptKind === 'credential' ? `credential:${value.credentialId}`
+        : booking ? `booking:${value.bookingId}` : `ticket:${value.ticketId}`;
+    const existing = [...(byId('receipt-cards')?.children ?? [])].find(item => item.dataset.receiptKey === receiptKey);
+    existing?.remove();
+    card.dataset.receiptKey = receiptKey;
+    card.dataset.receiptKind = receiptKind === 'credential' ? 'credential' : booking ? 'booking' : 'walk-in';
+    card.querySelector('h3').textContent = receiptKind === 'credential' ? 'New private access detail'
+        : booking ? 'Booking confirmed' : 'Walk-in admitted';
+    card.querySelector('.receipt-label').textContent = receiptKind === 'credential' ? 'Credential update'
+        : booking ? 'Booking receipt' : 'Walk-in receipt';
     const delivery = value.delivery?.grants ?? [];
     const summary = card.querySelector('.receipt-summary');
     let details;
@@ -225,11 +259,11 @@ async function renderReceipt(value, customer, receiptKind = 'booking') {
     if (receiptKind === 'credential') {
         card.querySelector('h3').textContent = 'Save your new private access detail';
         card.querySelector('.receipt-label').textContent = 'Credential update';
-        card.querySelector('.receipt-help').textContent = 'Your previous credential is invalid now. Save the new one before leaving this page.';
+        card.querySelector('.receipt-help').textContent = 'Save the new private detail before leaving this page.';
     }
     if (customer && booking) { link.href = path('/booking/' + encoded(value.bookingId)); link.hidden = false; }
     const print = card.querySelector('.receipt-print');
-    print.hidden = !booking;
+    print.hidden = false;
     card.querySelector('.include-private-print').addEventListener('change', event => {
         card.dataset.privatePrint = String(event.target.checked);
     });
@@ -242,13 +276,16 @@ async function renderReceipt(value, customer, receiptKind = 'booking') {
     });
     card.querySelector('.receipt-clear').addEventListener('click', () => clearReceipt(card));
     if (byId('receipt-cards')?.children.length) {
-        byId('receipt-cards').querySelectorAll('.receipt-label').forEach(item => item.textContent = 'Previous receipt · kept for your records');
-        card.querySelector('.receipt-label').textContent = 'Current booking';
+        byId('receipt-cards').querySelectorAll('.receipt-label').forEach(item => {
+            item.textContent = 'Earlier ' + ({credential:'credential update',booking:'booking receipt',
+                'walk-in':'walk-in receipt'})[item.closest('.receipt-card').dataset.receiptKind];
+        });
     }
     byId('receipt-cards')?.prepend(card);
     byId('receipt-history').hidden = false;
     say(receiptKind === 'credential' ? 'Credential replaced. Save the new private access detail.'
-        : 'Booking confirmed. Keep your private access details safe.', byId('current-outcome') ?? byId('feedback'));
+        : booking ? 'Booking confirmed. Keep your private access details safe.'
+            : 'Walk-in admitted. Keep your private access details safe.', byId('current-outcome') ?? byId('feedback'));
 }
 
 let printReceiptCard;
@@ -275,12 +312,76 @@ function bookingSelection(reception) {
     let ready = false;
     let windows = [];
     let sessions = [];
+    let customerPolicy;
+    const fieldNames = [['fullName','Full name','text',120],['mobile','Mobile number','tel',20],
+        ['dateOfBirth','Date of birth','date',null],['gender','Gender','text',24],
+        ['email','Email','email',254],['address','Address','text',300],
+        ['visitComments','Visit comments','text',500]];
+    const captureSection=document.createElement('fieldset');
+    captureSection.className='mt-3';
+    captureSection.id='customer-capture';
+    const captureLegend=document.createElement('legend'); captureLegend.className='h5';
+    captureLegend.textContent='Customer information'; captureSection.append(captureLegend);
+    for(const [name,label,type,max] of fieldNames) {
+        const row=document.createElement('div');row.className='mb-2';row.dataset.customerField=name;
+        const control=document.createElement('input');control.className='form-control';control.type=type;
+        control.name=name;control.id='customer-'+name;control.autocomplete=name==='email'?'email':name==='mobile'?'tel':'off';
+        if(max) control.maxLength=max;
+        const title=document.createElement('label');title.className='form-label';title.htmlFor=control.id;title.textContent=label;
+        row.append(title,control);captureSection.append(row);
+    }
+    const notice=document.createElement('label'); notice.className='form-check mt-2';
+    const noticeBox=document.createElement('input');noticeBox.type='checkbox';noticeBox.id='customer-notice';
+    noticeBox.className='form-check-input';
+    const noticeText=document.createElement('span');noticeText.className='form-check-label';
+    noticeText.textContent='I have read the privacy notice for this information.';
+    notice.append(noticeBox,noticeText);captureSection.append(notice);
+    const anonymous=document.createElement('label');anonymous.className='form-check mt-2';anonymous.hidden=true;
+    const anonymousBox=document.createElement('input');anonymousBox.type='checkbox';anonymousBox.className='form-check-input';
+    const anonymousText=document.createElement('span');anonymousText.className='form-check-label';
+    anonymousText.textContent='Book anonymously with verified physical handoff.';
+    anonymous.append(anonymousBox,anonymousText);captureSection.append(anonymous);
+    (reception?byId('intake-verified').parentElement:byId('booking-review')).before(captureSection);
+    function applyCustomerPolicy(policy) {
+        customerPolicy=policy;
+        let shown=0;
+        for(const [name] of fieldNames) {
+            const row=captureSection.querySelector(`[data-customer-field="${name}"]`);
+            const input=row.querySelector('input');const choice=policy[name];
+            row.hidden=choice==='HIDDEN' || (reception && anonymousBox.checked && !isWalk());
+            input.disabled=row.hidden;
+            if(row.hidden) input.value=''; else shown++;
+            input.required=choice==='REQUIRED' && !isWalk() && !anonymousBox.checked;
+            row.querySelector('label').textContent=fieldNames.find(f=>f[0]===name)[1]+(input.required?' (required)':'');
+        }
+        captureSection.hidden=shown===0 && !(reception && policy.anonymousAssistedBooking);
+        anonymous.hidden=!reception || !policy.anonymousAssistedBooking || isWalk();
+        if(anonymous.hidden) anonymousBox.checked=false;
+        notice.hidden=shown===0 || (reception && anonymousBox.checked);
+        noticeText.textContent=`I acknowledge privacy notice ${policy.privacyNoticeVersion} for the details supplied.`;
+    }
+    function customerData() {
+        if(!customerPolicy) throw new Error('Customer information policy is unavailable. Retry loading.');
+        if(anonymousBox.checked && !isWalk()) return null;
+        const data={};let any=false;
+        for(const [name] of fieldNames) {
+            const input=captureSection.querySelector(`[data-customer-field="${name}"] input`);
+            if(!input.disabled && input.value.trim()) {data[name]=input.value.trim();any=true;}
+        }
+        if(!any) return null;
+        if(any && !noticeBox.checked) {noticeBox.setCustomValidity('Acknowledge the privacy notice.');noticeBox.reportValidity();return false;}
+        noticeBox.setCustomValidity('');
+        data.noticeAcknowledged=noticeBox.checked;
+        return data;
+    }
+    anonymousBox.addEventListener('change',()=>applyCustomerPolicy(customerPolicy));
+    noticeBox.addEventListener('change',()=>noticeBox.setCustomValidity(''));
     const sequenceMode = () => sessions.find(value => value.id === session.value)?.mode === 'SEQUENCE_BASED';
     const retry = retryAction(intent, result => renderReceipt(result, !reception));
     let context;
     let currentStep = reception ? 1 : 1;
 
-    function showStep(value) {
+    function showStep(value, moveFocus = true) {
         if (reception) return;
         currentStep = value;
         byId('booking-step-one').hidden = value !== 1;
@@ -290,11 +391,12 @@ function bookingSelection(reception) {
             if (Number(item.dataset.progress) === value) item.setAttribute('aria-current', 'step');
             else item.removeAttribute('aria-current');
         });
-        (value === 1 ? service : value === 2 ? session : byId('booking-back-two')).focus();
+        if (moveFocus) (value === 1 ? service : value === 2 ? session : byId('booking-back-two')).focus();
     }
 
     function isWalk() { return mode?.value === 'walk'; }
     function setAllowed() {
+        if(customerPolicy) applyCustomerPolicy(customerPolicy);
         const needsWindowChoice = !isWalk() && !sequenceMode();
         const inventorySelected = isWalk() || Boolean(windowField.value);
         submit.disabled = busy || !ready || !session.value || !inventorySelected || (needsWindowChoice && !windowField.value);
@@ -400,7 +502,7 @@ function bookingSelection(reception) {
             showStep(3);
         });
         byId('booking-back-two').addEventListener('click', () => showStep(2));
-        showStep(1);
+        showStep(1, false);
     }
     byId('availability-refresh').addEventListener('click', () => {
         if (!context && !reception) {
@@ -429,13 +531,18 @@ function bookingSelection(reception) {
         for (const element of elements) element.disabled = true;
         const selection = {serviceCode: service.value, businessDate: date.value, sessionId: session.value};
         try {
+            const details=customerData();
+            if(details===false || !form.reportValidity()) return;
+            selection.customerPolicyVersion=customerPolicy.version;
+            if(details) selection.customer=details;
             let result;
             if (isWalk()) {
                 result = await intent.submit('/staff/walk-ins', {...selection, verifiedPresent: byId('intake-verified').checked});
             } else {
                 const booking = {...selection, inventoryId: windowField.value};
                 result = reception
-                    ? await intent.submit('/staff/bookings', {booking, verifiedPresent: byId('intake-verified').checked}, {recipient: true})
+                    ? await intent.submit('/staff/bookings', {booking, verifiedPresent: byId('intake-verified').checked,
+                        anonymousCustomer:anonymousBox.checked}, {recipient: true})
                     : await intent.submit('/bookings', booking);
             }
             if (result) {
@@ -443,6 +550,10 @@ function bookingSelection(reception) {
                 await renderReceipt(result, !reception);
             }
         } catch (error) {
+            if(error.code==='CUSTOMER_POLICY_CHANGED') {
+                try { applyCustomerPolicy(await request('/catalog/customer-policy')); intent.reset(); }
+                catch { /* Existing error remains visible. */ }
+            }
             if (!reception && byId('current-outcome')) {
                 byId('current-outcome').textContent = error.status === 0 || error.status >= 500
                     ? 'We could not confirm this attempt. Any earlier receipt below belongs to a previous visit. Retry this same booking to check its outcome.'
@@ -463,7 +574,9 @@ function bookingSelection(reception) {
             context = true;
         }
         say('Loading services and booking dates…');
-        const [calendar, services] = await Promise.all([request('/catalog/calendar'), request('/catalog/services')]);
+        const [calendar, services, policy] = await Promise.all([request('/catalog/calendar'),
+            request('/catalog/services'),request('/catalog/customer-policy')]);
+        applyCustomerPolicy(policy);
         zone = calendar.zone;
         date.min = calendar.firstDate;
         date.max = calendar.lastDate;
@@ -474,6 +587,7 @@ function bookingSelection(reception) {
         if (requestedService && services.some(value => value.code === requestedService)) service.value = requestedService;
         say(services.length ? '' : 'No services are available for booking right now.', byId('feedback'), !services.length);
         setAllowed();
+        // Preserve the document's initial focus so keyboard users encounter the skip link first.
     }
     start().catch(error => {
         showError(error, byId('feedback'));
@@ -546,6 +660,7 @@ const friendlyStatus = status => ({
 function myVisits() {
     const target = byId('my-visits-list');
     const feedback = byId('my-visits-feedback');
+    let loading = false;
     const explainError = error => {
         byId('allowance-text').textContent = 'Active booking allowance is unavailable until this browser context is available.';
         feedback.textContent = error.status === 401
@@ -553,31 +668,57 @@ function myVisits() {
             : error.status === 429 ? 'You have refreshed recently. Wait a moment and try again.'
                 : 'Your visits are temporarily unavailable. Try again shortly.';
         target.replaceChildren();
+        const retry = document.createElement('button');
+        retry.type = 'button'; retry.className = 'btn btn-outline-primary mt-2'; retry.textContent = 'Retry loading visits';
+        retry.addEventListener('click', () => { retry.disabled = true; load().finally(() => { retry.disabled = false; }); });
+        target.append(retry);
     };
-    request('/customer/visits').then(data => {
-        byId('allowance-text').textContent = `${data.allowance.active} of ${data.allowance.maximum} active unclaimed bookings used · ${Math.max(0, data.allowance.maximum - data.allowance.active)} remaining`;
+    const load = async () => {
+        if (loading) return;
+        loading = true;
+        const loadingText = document.createElement('p'); loadingText.textContent = 'Loading your visits…'; target.replaceChildren(loadingText);
+        const [calendarResult, visitsResult] = await Promise.allSettled([
+            request('/catalog/calendar'), request('/customer/visits')
+        ]);
+        if (calendarResult.status === 'fulfilled') zone = calendarResult.value.zone;
+        if (visitsResult.status === 'rejected') {
+            loading = false;
+            explainError(visitsResult.reason);
+            return;
+        }
+        const data = visitsResult.value;
+        byId('allowance-text').textContent = `${data.allowance.active} of ${data.allowance.maximum} active unclaimed bookings used · ${Math.max(0, data.allowance.maximum - data.allowance.active)} remaining. This allowance counts active unclaimed bookings in this browser context; linked past or cancelled visits remain visible below.`;
         if (!data.visits.length) {
             const empty = document.createElement('article'); empty.className = 'qn-panel empty-state';
             const title = document.createElement('h2'); title.className = 'h5'; title.textContent = 'No linked visits yet';
             const text = document.createElement('p'); text.textContent = 'Open a status or management credential in this browser to add its visit here. A booking reference by itself cannot open a visit.';
             const link = document.createElement('a'); link.className = 'btn btn-primary'; link.href = path('/access'); link.textContent = 'Open a private credential';
-            empty.append(title, text, link); target.replaceChildren(empty); return;
+            empty.append(title, text, link); target.replaceChildren(empty); loading = false; return;
         }
         feedback.textContent = '';
         target.replaceChildren(...data.visits.map(visit => {
             const article = document.createElement('article'); article.className = 'visit-card';
+            const visitStatus = visit.ticketStatus ?? visit.reservationStatus;
+            article.dataset.status = visitStatus;
             const header = document.createElement('header');
             const heading = document.createElement('div');
             const title = document.createElement('h2'); title.className = 'h5'; title.textContent = visit.service;
             const sequence = visit.mode === 'SEQUENCE_BASED';
-            const date = document.createElement('p'); date.className = 'text-secondary mb-2'; date.textContent = `${visit.date}${visit.start && visit.end ? ` · ${sequence ? 'Session' : 'Arrival window'} ${format(visit.start)}–${format(visit.end)}` : ''}${sequence ? ` · Sequence token ${visit.displayNumber}` : ''}`;
+            const customerTime = instant => zone ? format(instant) : 'time unavailable until the tenant timezone is available';
+            const date = document.createElement('p'); date.className = 'text-secondary mb-2'; date.textContent = `${visit.date}${visit.start && visit.end ? ` · ${sequence ? 'Session' : 'Arrival window'} ${customerTime(visit.start)}–${customerTime(visit.end)}` : ''}${sequence ? ` · Sequence token ${visit.displayNumber}` : ''}`;
             heading.append(title, date);
+            if (visit.displayNumber != null) {
+                const token = document.createElement('p'); token.className = 'visit-token';
+                token.textContent = `${sequence ? 'Sequence token' : 'Display number'} ${visit.displayNumber}`;
+                heading.append(token);
+            }
             const status = document.createElement('span'); status.className = 'status-chip'; status.textContent = friendlyStatus(visit.ticketStatus ?? visit.reservationStatus); status.dataset.status = visit.ticketStatus ?? visit.reservationStatus;
             header.append(heading, status); article.append(header);
-            if (visit.early || visit.claimDeadline) {
+            if (visit.reservationStatus === 'CONFIRMED' && !visit.ticketStatus
+                    && (visit.early || visit.claimDeadline)) {
                 const guidance = document.createElement('p'); guidance.textContent = sequence
-                    ? `Complete physical check-in by ${format(visit.claimDeadline)}. A sequence token does not guarantee an immediate service start.`
-                    : visit.early ? `Arrival window opens ${format(visit.early)}; arrive by ${format(visit.claimDeadline)}.` : `Please arrive by ${format(visit.claimDeadline)}.`; article.append(guidance);
+                    ? `Complete physical check-in by ${customerTime(visit.claimDeadline)}. A sequence token does not guarantee an immediate service start.`
+                    : visit.early ? `Arrival window opens ${customerTime(visit.early)}; arrive by ${customerTime(visit.claimDeadline)}.` : `Please arrive by ${customerTime(visit.claimDeadline)}.`; article.append(guidance);
             }
             if (visit.capacityReduced) { const note=document.createElement('p'); note.className='alert alert-warning'; note.textContent='Counter capacity is reduced. Check with reception if you need help.'; article.append(note); }
             const actions = document.createElement('div'); actions.className='d-flex flex-wrap gap-2';
@@ -591,26 +732,52 @@ function myVisits() {
                 if (visit.manageCredentialId) select.add(new Option('Management credential','MANAGE'));
                 const reasonLabel=document.createElement('label'); reasonLabel.className='form-label'; reasonLabel.textContent='Reason';
                 const reason=document.createElement('select'); reason.className='form-select mb-2'; reason.add(new Option('Lost','LOST')); reason.add(new Option('May be compromised','COMPROMISED'));
-                const submit=document.createElement('button'); submit.type='submit'; submit.className='btn btn-outline-primary'; submit.textContent='Replace credential';
+                const explanation=document.createElement('p'); explanation.className='small';
+                explanation.textContent='A status credential opens this visit. A management credential allows currently permitted actions. You can retain private access to a cancelled visit, but cannot reinstate it by replacing a credential.';
+                const warning=document.createElement('p'); warning.className='text-warning-emphasis';
+                warning.textContent='Replacing the selected credential revokes that old credential immediately. Save the new one before leaving this page.';
+                const submit=document.createElement('button'); submit.type='submit'; submit.className='btn btn-outline-primary'; submit.textContent='Review replacement';
+                const dialog=document.createElement('dialog'); dialog.setAttribute('aria-label','Confirm private credential replacement');
+                const dialogText=document.createElement('p'); dialogText.textContent='Replace this credential? The selected old credential will stop working immediately.';
+                const back=document.createElement('button'); back.type='button'; back.className='btn btn-outline-secondary me-2'; back.textContent='Keep current credential';
+                const confirm=document.createElement('button'); confirm.type='button'; confirm.className='btn btn-primary'; confirm.textContent='Confirm replacement';
+                dialog.append(dialogText,back,confirm); back.addEventListener('click',()=>dialog.close());
+                dialog.addEventListener('close',()=>submit.focus());
                 const formMessage=document.createElement('p'); formMessage.className='qn-message mt-2'; formMessage.setAttribute('role','status'); formMessage.setAttribute('aria-live','polite');
-                label.append(select); reasonLabel.append(reason); form.append(label,reasonLabel,submit,formMessage); article.append(actions,form);
+                label.append(select); reasonLabel.append(reason); form.append(explanation,label,reasonLabel,warning,submit,formMessage,dialog); article.append(actions,form);
                 replace.addEventListener('click',()=>{form.hidden=!form.hidden; if(!form.hidden) select.focus();}); actions.append(replace);
                 const intent=new Intent();
-                form.addEventListener('submit',async event=>{
-                    event.preventDefault(); submit.disabled=true;
+                form.addEventListener('submit',event=>{
+                    event.preventDefault();
+                    if (!form.reportValidity() || submit.disabled || dialog.open) return;
+                    dialog.showModal(); confirm.focus();
+                });
+                confirm.addEventListener('click',async()=>{
+                    if (confirm.disabled) return;
+                    confirm.disabled=true; submit.disabled=true;
                     const scope=select.value; const credentialId=scope==='VIEW'?visit.viewCredentialId:visit.manageCredentialId;
+                    dialog.close();
                     try {
                         const receipt=await intent.submit(`/customer/credentials/${encoded(credentialId)}/replace`,{expectedCredentialId:credentialId,scope,reason:reason.value});
-                        formMessage.textContent='Credential replaced. The previous credential is no longer valid. Save the new private detail below.';
+                        formMessage.textContent='';
                         if(scope==='VIEW') visit.viewCredentialId=receipt.credentialId; else visit.manageCredentialId=receipt.credentialId;
                         await renderReceipt(receipt,true,'credential');
                     } catch(error) { showError(error,formMessage); }
-                    finally { submit.disabled=false; }
+                    finally { confirm.disabled=false; submit.disabled=false; }
                 });
             } else article.append(actions);
             return article;
         }));
-    }).catch(explainError);
+        if (calendarResult.status === 'rejected') {
+            feedback.textContent = 'Visit details loaded, but tenant timezone information is temporarily unavailable. Retry to show local times.';
+            const retry = document.createElement('button');
+            retry.type = 'button'; retry.className = 'btn btn-outline-primary ms-2'; retry.textContent = 'Retry timezone';
+            retry.addEventListener('click', () => { retry.disabled = true; load().finally(() => { retry.disabled = false; }); });
+            feedback.append(retry);
+        }
+        loading = false;
+    };
+    load();
 }
 
 // Apply only the latest response. Polling never calls a mutation endpoint.
@@ -684,13 +851,23 @@ const messages = {
     COMPLETED: 'Service has been completed.',
     FULFILLED: 'Your booked visit has been completed.',
     CANCELLED: 'This booking was cancelled.',
-    EXPIRED: 'The original admission entitlement has ended.',
+    RESERVATION_EXPIRED: 'Your original arrival window has ended. Its reservation preference no longer applies. Ask reception whether late arrival or a replacement booking is available.',
     ABSENT: 'Reception has recorded a temporary absence. Confirm your return with staff.',
     SKIPPED: 'Your call was missed. Please contact staff.',
     INTERRUPTED: 'Your service was interrupted. Staff will advise you before it resumes.',
     ABORTED: 'Staff ended this service attempt. Contact reception for assistance.',
-    EXPIRED: 'This visit ended without service. Contact reception for assistance.'
+    TICKET_EXPIRED: 'This visit ended without service. Contact reception for assistance.'
 };
+
+function trackingMessage(value, ticket) {
+    if (ticket?.status === 'EXPIRED') return messages.TICKET_EXPIRED;
+    if (value.status === 'EXPIRED') {
+        return value.lateArrivalWindowOpen
+            ? 'The reservation expired. Reception can check whether late recovery is available.'
+            : messages.RESERVATION_EXPIRED;
+    }
+    return messages[ticket?.status ?? value.status] ?? '';
+}
 
 function tracking() {
     const booking = page.dataset.kind === 'bookings';
@@ -713,8 +890,7 @@ function tracking() {
         ]);
         byId('visit-message').textContent = value.nextAction === 'RECOVERY_DECLINED'
             ? 'Recovery was declined. You can still check for options if eligible.'
-            : value.lateArrivalWindowOpen ? 'The reservation expired. Reception can check whether late recovery is available.'
-            : messages[currentStatus] ?? '';
+            : trackingMessage(value, ticket);
         renderTimeline(byId('visit-timeline'), currentStatus);
         byId('disruption-warning').hidden = !value.capacityReduced
             || ['COMPLETED', 'CANCELLED', 'ABORTED', 'FULFILLED', 'WITHDRAWN'].includes(currentStatus);
@@ -733,17 +909,23 @@ function tracking() {
             byId('restore-access').hidden = false;
         }
     });
-    const retry = retryAction(intent, result => { say(messages[result.status]); flow.refresh(); });
-    cancel.addEventListener('submit', async event => {
+    const retry = retryAction(intent, () => flow.refresh());
+    const cancelDialog = byId('cancel-dialog');
+    const button = byId('cancel-submit');
+    byId('cancel-dialog-back').addEventListener('click', () => cancelDialog.close());
+    cancelDialog.addEventListener('close', () => button.focus());
+    cancel.addEventListener('submit', event => {
         event.preventDefault();
+        if (submitting || cancel.hidden || !cancel.reportValidity()) return;
+        cancelDialog.showModal(); byId('cancel-dialog-confirm').focus();
+    });
+    byId('cancel-dialog-confirm').addEventListener('click', async () => {
         if (submitting || cancel.hidden) return;
-        submitting = true;
-        const button = byId('cancel-submit');
+        cancelDialog.close(); submitting = true;
         button.disabled = true;
         flow.invalidate();
         try {
-            const result = await intent.submit(endpoint + '/cancel', {});
-            if (result?.status === 'CANCELLED') say(messages.CANCELLED);
+            await intent.submit(endpoint + '/cancel', {});
         } catch (error) {
             showError(error);
             retry();
@@ -763,7 +945,7 @@ function renderTimeline(list, status) {
         const item=document.createElement('li'); item.className='timeline-terminal'; item.textContent=friendlyStatus(status);
         list.replaceChildren(item); return;
     }
-    const stages=['Booking confirmed','Arrival check-in','Waiting for service','Service'];
+    const stages=['Booking confirmed','Arrival check-in',status === 'SKIPPED' ? 'Missed call — contact staff' : 'Waiting for service','Service'];
     const index = ({CONFIRMED:0,CLAIMED:1,WAITING:2,ABSENT:2,SKIPPED:2,CALLED:2,IN_SERVICE:3,COMPLETED:4,FULFILLED:4})[status] ?? 0;
     list.replaceChildren(...stages.map((label,position)=>{
         const item=document.createElement('li'); item.textContent=label;
@@ -1003,6 +1185,11 @@ function ticketPresence() {
     });
 }
 
+const policyLabels = {ARRIVAL_AWARE_FAIR:'Arrival-aware fair order',FIFO:'First in, first out',
+    FIFO_COMPATIBLE:'Compatible first in, first out'};
+const stateLabels = {OPEN:'Open',PAUSED:'Paused',CLOSED:'Closed',IDLE:'Available',CALLED:'Customer called',
+    IN_SERVICE:'Service in progress',INTERRUPTED:'Service interrupted',COMPLETED:'Service complete'};
+const readable = (value, labels) => labels[value] ?? (value ? value.toLowerCase().replaceAll('_',' ') : 'Unknown');
 const dispatchReasons = {
     FIFO_ORDER: 'Ordinary queue order',
     FAIRNESS_PROTECTION: 'Fairness protection',
@@ -1025,19 +1212,22 @@ function counterList() {
     const form = byId('coordinate-form');
     const coordinate = form ? coordinateDispatch(form) : null;
     const flow = poll('/staff/dashboard', 5, value => {
-        byId('policy').textContent = value.policy;
+        byId('policy').textContent = readable(value.policy, policyLabels);
         list.replaceChildren(...value.counters.map(counter => {
             const row = document.createElement('li');
             const link = document.createElement('a');
             link.href = path('/staff/counters/' + encoded(counter.id));
             link.textContent = counter.code;
-            row.append(link, ` · ${counter.operational} · ${counter.occupancy}`);
+            row.className='visit-card mb-2';
+            row.append(link, ` · ${readable(counter.operational,stateLabels)} · ${readable(counter.occupancy,stateLabels)}`);
+            const services=document.createElement('p'); services.className='mb-0';
+            services.textContent='Compatible services: '+(counter.services || 'None configured'); row.append(services);
             return row;
         }));
         coordinate?.update(value.counters);
         if (!value.counters.length) {
             const row = document.createElement('li');
-            row.textContent = 'No authorized counters.';
+            row.textContent = 'No counters are assigned to your current staff permissions. Ask an administrator if you need counter access.';
             list.append(row);
         }
     }, (_, denied) => {
@@ -1408,8 +1598,11 @@ function counter() {
         const info = value.counters[0];
         const assignment = value.assignment;
         fields(byId('counter-details'), [
-            ['Configured policy',value.policy],['Compatible services',info.services],['Operational state',info.operational],
-            ['Occupancy',info.occupancy],['Display number',assignment?.displayNumber],['Service',assignment?.service],
+            ['Configured policy',readable(value.policy,policyLabels)],['Compatible services',info.services],
+            ['Operational state',readable(info.operational,stateLabels)],['Occupancy',readable(info.occupancy,stateLabels)],
+            ['Display number',assignment?.displayNumber],['Service',assignment?.service],
+            ['Last served display number',value.lastServed?.displayNumber],['Last served service',value.lastServed?.service],
+            ['Last completed at',value.lastServed?.completedAt && format(value.lastServed.completedAt)],
             ['Called at', assignment?.calledAt && format(assignment.calledAt)], ['Start before', assignment?.startBefore && format(assignment.startBefore)],
             ['Started at', assignment?.startedAt && format(assignment.startedAt)],
             ['Latest outcome', dispatchReasons[value.lastOutcome] || value.lastOutcome],
@@ -1480,6 +1673,18 @@ function counter() {
 function administration() {
     const feedback = byId('admin-feedback');
     let version = 0;
+    let customerPolicyVersion=0;
+    const customerFields=[['fullName','Full name'],['mobile','Mobile number'],['dateOfBirth','Date of birth'],
+        ['gender','Gender'],['email','Email'],['address','Address'],['visitComments','Visit comments']];
+    const policyFields=byId('customer-policy-fields');
+    for(const [name,label] of customerFields) {
+        const field=document.createElement('label');field.className='col-md-4';field.textContent=label+' ';
+        const select=document.createElement('select');select.name=name;select.className='form-select';
+        for(const value of ['HIDDEN','OPTIONAL','REQUIRED']) {
+            const option=document.createElement('option');option.value=value;option.textContent=value;select.append(option);
+        }
+        field.append(select);policyFields.append(field);
+    }
     let services = [];
     let counters = [];
     let staff = [];
@@ -1507,7 +1712,7 @@ function administration() {
     const submitForm = (id, route, build, success, refresh = false) => {
         const form = byId(id);
         form?.addEventListener('submit', async event => {
-            event.preventDefault(); const button = form.querySelector('button[type="submit"]'); button.disabled = true;
+            event.preventDefault(); const button = event.submitter || form.querySelector('button[type="submit"]'); if (!button) { say('This action is unavailable. Refresh and try again.', feedback, true); return; } button.disabled = true;
             try { const value = await request(route, build(new FormData(form)), crypto.randomUUID()); say(success(value), feedback); form.reset(); if (refresh) await loadConfig(); }
             catch (error) { showError(error, feedback); } finally { button.disabled = false; }
         });
@@ -1518,6 +1723,15 @@ function administration() {
             const has=(...values)=>values.some(value=>capabilities.includes(value));
             const canManageProfile=has('BUSINESS_PROFILE_MANAGE'); const canManageBranding=has('PORTAL_BRANDING_MANAGE');
             const profile = canManageProfile||canManageBranding?await request('/staff/admin/profile'):null;
+            const customerPolicy=canManageProfile?await request('/staff/admin/customer-policy'):null;
+            const customerForm=byId('admin-customer-policy');customerForm.hidden=!canManageProfile;
+            if(customerPolicy) {
+                customerPolicyVersion=customerPolicy.version;
+                for(const [name] of customerFields) customerForm.elements[name].value=customerPolicy[name];
+                customerForm.elements.anonymousAssistedBooking.checked=customerPolicy.anonymousAssistedBooking;
+                customerForm.elements.privacyNoticeVersion.value=customerPolicy.privacyNoticeVersion;
+                customerForm.elements.retentionDays.value=customerPolicy.retentionDays;
+            }
             if(profile){version = profile.version;const form = byId('admin-profile'); form.elements.name.value = profile.name;
                 form.elements.name.disabled=!canManageProfile;form.elements.primaryColor.disabled=!canManageBranding;form.elements.accentColor.disabled=!canManageBranding;
                 form.elements.primaryColor.value = profile.primaryColor || '#0F766E'; form.elements.accentColor.value = profile.accentColor || '#14243B';
@@ -1529,12 +1743,15 @@ function administration() {
             const serviceList = byId('admin-service-list'); serviceList.replaceChildren();
             services.forEach(service => { const item=document.createElement('li'); item.textContent=`${service.label} (${service.code}) · ${service.durationMinutes} minutes · ${service.enabled?'enabled':'disabled'}`; serviceList.append(item); });
             const counterList = byId('admin-counter-list'); counterList.replaceChildren();
-            counters.forEach(counter => { const item=document.createElement('li'); item.textContent=`${counter.label} (${counter.code})`; counterList.append(item); });
+            counters.forEach(counter => { const item=document.createElement('li'); item.textContent=`${counter.label} (${counter.code}) · ${counter.compatibleServices?.length ? counter.compatibleServices.join(', ') : 'No compatible services'}`; counterList.append(item); });
+            byId('admin-compatibility').textContent=counters.length?'Current counter-service relationships loaded. Changes below refresh this list.':'No counters are configured.';
             const staffList=byId('admin-staff-list'); staffList.replaceChildren();
             staff.forEach(member=>{const item=document.createElement('li');item.textContent=`${member.username} · ${member.roles.join(', ')} · ${member.enabled?'enabled':'disabled'}`;staffList.append(item);});
             for(const select of formSelects()) {
                 const values=select.name==='counterId'?counters:select.name==='staffId'?staff:services; select.replaceChildren();
-                values.forEach(row=>{const option=document.createElement('option');option.value=row.id;option.textContent=`${row.label} (${row.code})`;select.append(option);});
+                values.forEach(row=>{const option=document.createElement('option');option.value=row.id;
+                    option.textContent=select.name==='staffId'?`${row.username} · ${row.roles.join(', ')}`:`${row.label} (${row.code})`;
+                    select.append(option);});
             }
             updateStaffingRows();
             byId('admin-service').hidden=!(has('SERVICES_MANAGE')&&has('SERVICE_DURATION_MANAGE'));
@@ -1552,6 +1769,12 @@ function administration() {
             Array.from(modeSelect.options).forEach(option=>{if(option.value==='TIME_WINDOW_BASED')option.disabled=!has('ARRIVAL_WINDOW_POLICY_MANAGE');});
             if(modeSelect.value==='TIME_WINDOW_BASED'&&!has('ARRIVAL_WINDOW_POLICY_MANAGE'))modeSelect.value='SEQUENCE_BASED';
             byId('admin-provision').hidden=!(has('STAFF_ACCOUNTS_MANAGE')&&has('STAFF_ROLE_ASSIGN'));
+            const resetForm=byId('admin-password-reset');resetForm.hidden=!has('STAFF_ACCOUNTS_MANAGE');
+            const resetSelect=resetForm.elements.staffId;resetSelect.replaceChildren();
+            staff.filter(member=>member.enabled&&!member.roles.includes('ADMINISTRATOR')).forEach(member=>{
+                const option=document.createElement('option');option.value=member.id;option.textContent=member.username;
+                resetSelect.append(option);
+            });
             byId('admin-staff-counter').hidden=!has('STAFF_ROLE_ASSIGN');
             byId('admin-delegation').hidden=!(has('STAFF_ROLE_ASSIGN')&&staff.length>0);
             byId('admin-report').hidden=!has('OPERATIONAL_REPORTS_VIEW');
@@ -1570,6 +1793,36 @@ function administration() {
         await request('/staff/admin/profile',{name:form.elements.name.disabled?null:f.get('name'),primaryColor:form.elements.primaryColor.disabled?null:f.get('primaryColor'),accentColor:form.elements.accentColor.disabled?null:f.get('accentColor'),updateBranding:!form.elements.primaryColor.disabled,expectedVersion:version},crypto.randomUUID());
         say('Authorized profile settings saved.',feedback);await loadConfig();
     }catch(error){showError(error,feedback);}finally{button.disabled=false;}});
+    byId('customer-demo-preset')?.addEventListener('click',()=>{
+        const form=byId('admin-customer-policy');
+        for(const [name] of customerFields)
+            form.elements[name].value=['fullName','mobile','dateOfBirth','gender'].includes(name)?'REQUIRED':'OPTIONAL';
+        say('Synthetic demo preset selected. Review the privacy notice version, then save.',feedback);
+    });
+    byId('admin-customer-policy')?.addEventListener('submit',async event=>{
+        event.preventDefault();const form=event.currentTarget;const button=form.querySelector('button[type="submit"]');
+        const input={expectedVersion:customerPolicyVersion,
+            anonymousAssistedBooking:form.elements.anonymousAssistedBooking.checked,
+            privacyNoticeVersion:form.elements.privacyNoticeVersion.value,
+            retentionDays:Number(form.elements.retentionDays.value)};
+        for(const [name] of customerFields) input[name]=form.elements[name].value;
+        button.disabled=true;
+        try {await request('/staff/admin/customer-policy',input,crypto.randomUUID());
+            say('Customer information policy saved for future intake.',feedback);await loadConfig();
+        }catch(error){showError(error,feedback);}finally{button.disabled=false;}
+    });
+    byId('admin-password-reset')?.addEventListener('submit',async event=>{
+        event.preventDefault();const form=event.currentTarget;const data=new FormData(form);
+        if(data.get('temporaryPassword')!==data.get('confirmPassword')) {
+            say('Temporary passwords do not match.',feedback,true);return;
+        }
+        const button=form.querySelector('button[type="submit"]');button.disabled=true;
+        try {await request(`/staff/admin/accounts/${encoded(data.get('staffId'))}/password-reset`,
+            {temporaryPassword:data.get('temporaryPassword'),confirmPassword:data.get('confirmPassword')},crypto.randomUUID());
+            form.elements.temporaryPassword.value='';form.elements.confirmPassword.value='';
+            say('Temporary password set. Ask the staff member to log in and change it.',feedback);
+        }catch(error){showError(error,feedback);}finally{button.disabled=false;}
+    });
     submitForm('admin-service','/staff/admin/services', f=>({code:f.get('code'),label:f.get('label'),durationMinutes:Number(f.get('durationMinutes')),enabled:true,expectedVersion:version}),()=> 'Service saved.',true);
     submitForm('admin-service-edit','/staff/admin/services',f=>({id:f.get('id'),label:f.get('label')||null,durationMinutes:f.get('durationMinutes')?Number(f.get('durationMinutes')):null,enabled:f.get('enabled')===''?null:f.get('enabled')==='true',expectedVersion:version}),()=> 'Service updated.',true);
     submitForm('admin-counter','/staff/admin/counters', f=>({action:'CREATE',code:f.get('code'),label:f.get('label'),expectedVersion:version}),()=> 'Counter saved.',true);
@@ -1614,6 +1867,8 @@ function administration() {
                 ['Expired delivery envelopes', 'deliveries'], ['Expired outcomes', 'outcomes'],
                 ['Eligible standalone visits', 'standaloneTickets'], ['Eligible retired visit audit', 'retiredVisitAudit'],
                 ['Aged reservations for review', 'terminalReservationsForReview'], ['Aged audit for review', 'auditForReview']
+                ,['Customer profiles eligible for erasure','customerProfilesForErasure'],
+                ['Comments-only visits eligible for erasure','commentsOnlyVisitsForErasure']
             ]) {
                 const title = document.createElement('dt');
                 const value = document.createElement('dd');
@@ -1680,6 +1935,6 @@ byId('client-login-form')?.addEventListener('submit', event => {
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
     const slug = String(new FormData(form).get('slug') ?? '');
-    if (!/^(?=.{3,63}$)[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return;
+    if (!/^(?=.{3,63}$)[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) { byId('client-slug-feedback').textContent='Use the lowercase workspace slug supplied by your organization.'; return; }
     location.assign(path('/t/' + encodeURIComponent(slug) + '/staff/login'));
 });

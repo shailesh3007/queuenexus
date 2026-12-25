@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Unavailable · QueueNexus', ~{::main})}">
-<main id="main-content" class="container py-4">
-  <h1>View unavailable</h1><p th:text="${message}"></p>
-  <a th:href="@{/access}">Access a visit</a>
+<main id="main-content" class="container py-4" tabindex="-1">
+  <section class="qn-panel" aria-labelledby="error-title"><p class="eyebrow">QueueNexus</p><h1 id="error-title">View unavailable</h1><p th:text="${message}">This view is unavailable. Please try again.</p>
+  <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary" href="">Try again</a><a class="btn btn-primary" th:href="@{/access}">Access a visit</a><a class="btn btn-outline-secondary" th:href="@{/}">Back to home</a></div></section>
 </main></html>

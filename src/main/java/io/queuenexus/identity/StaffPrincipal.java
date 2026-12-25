@@ -16,9 +16,15 @@ public final class StaffPrincipal implements UserDetails, CredentialsContainer {
     private final boolean enabled;
     private final long revision;
     private final Set<StaffRole> roles;
+    private final boolean mustChangePassword;
 
     public StaffPrincipal(UUID id, UUID establishmentId, String username, String passwordHash,
                           boolean enabled, long revision, Set<StaffRole> roles) {
+        this(id, establishmentId, username, passwordHash, enabled, revision, roles, false);
+    }
+
+    public StaffPrincipal(UUID id, UUID establishmentId, String username, String passwordHash,
+                          boolean enabled, long revision, Set<StaffRole> roles, boolean mustChangePassword) {
         this.id = id;
         this.establishmentId = establishmentId;
         this.username = username;
@@ -26,10 +32,13 @@ public final class StaffPrincipal implements UserDetails, CredentialsContainer {
         this.enabled = enabled;
         this.revision = revision;
         this.roles = Set.copyOf(roles);
+        this.mustChangePassword = mustChangePassword;
     }
 
     public UUID id() { return id; }
     public UUID establishmentId() { return establishmentId; }
+    public long revision() { return revision; }
+    public boolean mustChangePassword() { return mustChangePassword; }
 
     public boolean hasSameAuthority(StaffPrincipal current) {
         return current.enabled && id.equals(current.id)

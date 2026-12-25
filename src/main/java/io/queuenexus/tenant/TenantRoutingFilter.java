@@ -86,12 +86,14 @@ public class TenantRoutingFilter extends OncePerRequestFilter {
     }
 
     private static boolean assets(String path) {
-        return path.startsWith("/assets/") || path.startsWith("/webjars/bootstrap/");
+        return path.equals("/favicon.ico") || path.startsWith("/assets/") || path.startsWith("/webjars/bootstrap/");
     }
 
     private static boolean draftSetupPath(String path) {
         return path.equals("/staff/login") || path.equals("/staff/logout") || path.equals("/staff")
+                || path.equals("/staff/password") || path.equals("/api/v1/staff/account/password")
                 || path.equals("/staff/admin") || path.equals("/api/v1/staff/admin/config")
+                || path.equals("/api/v1/staff/admin/customer-policy")
                 || path.equals("/api/v1/staff/admin/profile") || path.equals("/api/v1/staff/admin/permissions") || path.equals("/api/v1/staff/admin/services") || path.equals("/api/v1/staff/admin/counters")
                 || path.equals("/api/v1/staff/admin/staff") || path.equals("/api/v1/staff/admin/sessions") || path.equals("/api/v1/staff/admin/capabilities")
                 || path.equals("/api/v1/staff/admin/provision") || path.equals("/api/v1/staff/admin/reports")
@@ -113,7 +115,11 @@ public class TenantRoutingFilter extends OncePerRequestFilter {
                             : status == HttpStatus.FORBIDDEN ? "ACCESS_DENIED" : "RESOURCE_NOT_FOUND",
                     "The requested information is unavailable.");
         } else {
-            response.sendError(status.value());
+            response.setContentType("text/html;charset=UTF-8");
+            response.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+            response.setHeader("Referrer-Policy", "no-referrer");
+            response.getWriter().append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Unavailable · QueueNexus</title></head><body><main id=\"main-content\"><p>QueueNexus</p><h1>Service unavailable</h1><p>This tenant or page is not available.</p><a href=\"/\">Return to QueueNexus</a></main></body></html>");
+            response.setStatus(status.value());
         }
     }
 }

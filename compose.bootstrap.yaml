@@ -1,0 +1,19 @@
+# One-time, operator-controlled platform bootstrap. Remove this overlay after
+# the first successful start; the base Compose file keeps bootstrap disabled.
+services:
+  app:
+    secrets:
+      - source: platform_bootstrap_username
+        target: queuenexus.platform.bootstrap.username
+      - source: platform_bootstrap_password
+        target: queuenexus.platform.bootstrap.password
+      - source: platform_bootstrap_enabled
+        target: queuenexus.platform.bootstrap.enabled
+
+secrets:
+  platform_bootstrap_username:
+    file: ${QUEUENEXUS_PLATFORM_BOOTSTRAP_USERNAME_FILE:?Set bootstrap username file}
+  platform_bootstrap_password:
+    file: ${QUEUENEXUS_PLATFORM_BOOTSTRAP_PASSWORD_FILE:?Set bootstrap password file}
+  platform_bootstrap_enabled:
+    file: ${QUEUENEXUS_PLATFORM_BOOTSTRAP_ENABLED_FILE:?Set bootstrap enabled file}

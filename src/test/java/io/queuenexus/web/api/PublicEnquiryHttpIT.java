@@ -40,6 +40,7 @@ import java.util.concurrent.TimeUnit;
 @AutoConfigureMockMvc
 class PublicEnquiryHttpIT {
     private static final MySQLContainer MYSQL = io.queuenexus.testsupport.IntegrationMySql.create();
+    private static final java.nio.file.Path ENQUIRY_JOURNAL = createEnquiryJournal();
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
@@ -58,12 +59,18 @@ class PublicEnquiryHttpIT {
         p.add("spring.datasource.username", MYSQL::getUsername);
         p.add("spring.datasource.password", MYSQL::getPassword);
         p.add("queuenexus.enquiry.enabled", () -> "true");
+        p.add("queuenexus.enquiry.throttle-path", ENQUIRY_JOURNAL::toString);
         p.add("spring.mail.username", () -> "smtp-account@example.com");
         p.add("spring.mail.password", () -> "synthetic-test-only-secret");
         p.add("queuenexus.booking.maintenance-enabled", () -> "false");
         p.add("queuenexus.queue.maintenance-enabled", () -> "false");
         p.add("QUEUENEXUS_DELIVERY_ACTIVE_KEY", () -> "fixture");
         p.add("QUEUENEXUS_DELIVERY_KEYS", () -> "fixture:" + java.util.Base64.getEncoder().encodeToString(new byte[32]));
+    }
+
+    private static java.nio.file.Path createEnquiryJournal() {
+        try { return Files.createTempDirectory("qn-enquiry-it-").resolve("journal.log"); }
+        catch (java.io.IOException failure) { throw new ExceptionInInitializerError(failure); }
     }
 
     @BeforeEach void resetTransport() { reset(mail); }
@@ -103,7 +110,9 @@ class PublicEnquiryHttpIT {
             assertThat(finished).as("headless browser completion").isTrue();
             assertThat(process.exitValue()).isZero();
             assertThat(rendered).contains("Less Waiting. Fairer Queues. Smarter Service.",
-                    "Let's transform your queues", "queuenexus30@gmail.com", "Client sign-in")
+                    "Let's transform your queues", "queuenexus30@gmail.com", "Staff sign in",
+                    "href=\"#client-login\"", "id=\"client-login-form\"", "Continue to sign-in",
+                    "href=\"/platform/login\"")
                     .doesNotContain("Private Unpublished Business", "password_hash");
         } finally {
             try (var paths = Files.walk(profile)) {

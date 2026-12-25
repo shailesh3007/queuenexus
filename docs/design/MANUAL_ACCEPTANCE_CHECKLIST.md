@@ -1,5 +1,9 @@
 # QueueNexus manual product acceptance checklist
 
+**Latest reconciliation:** [Prompt 47 owner observations and evidence limits](../../evidence/04-test/PROMPT47_FINAL_RECONCILIATION.md) supersede older `NOT RUN` labels only for the specifically owner-reported steps. Other steps and negative assertions within the same MA scenario remain open. No owner observation alone proves internal atomicity, fairness under competing demand, or exact inventory movement.
+
+**Later presentation candidate:** SA-D106 approved MAN-023 deferral and Prompt 47.1 prepared an inactive corrected candidate for expiry wording, missed-turn progress and business-creation validation. These corrections were verified in isolation; the owner `qn441` environment still runs the prior candidate, so its manual results remain attributed to that version.
+
 This is an owner-executable product review, not a record of tests already passed. Run in the private synthetic local environment described in [LOCAL_ACCEPTANCE_RUNBOOK.md](LOCAL_ACCEPTANCE_RUNBOOK.md). Each result starts **NOT RUN**. Use synthetic customer names and contact data only. Capture screenshots with browser address, private credentials, customer contact data and secrets removed. Keep booking/ticket identifiers in the owner's private notes rather than public evidence.
 
 Requirements and acceptance criteria below are the repository's stable IDs from [REQUIREMENTS.md](../REQUIREMENTS.md) and [ACCEPTANCE_CRITERIA.md](../ACCEPTANCE_CRITERIA.md). The implementation exposes several actions only through same-origin JSON APIs; those rows identify them. Do not simulate business events by editing MySQL.
@@ -14,7 +18,7 @@ Requirements and acceptance criteria below are the repository's stable IDs from 
 - **Steps:** Open `/book`; select service, date/session and available window; confirm booking. Where inventory permits, book a second different service on the same date, then try a second booking for the first service/date. Continue with distinct eligible service/date pairs only when checking the active-booking cap. Keep the private receipt locally.
 - **Expected:** Each booking is confirmed once with an opaque reference and separate private view/management credentials delivered on the receipt; selected capacity is consumed according to the booking mode. A different service on the same date is allowed when otherwise eligible. A duplicate active service/date is identified separately from the maximum of three active unclaimed bookings; a fourth is rejected with safe, actionable guidance. Capacity exhaustion and a closed booking window have distinct guidance.
 - **Capture:** Redacted receipt showing service/window and success; do not capture credentials.
-- **Actual result:** **NOT RUN** — Notes/evidence: __________
+- **Actual result:** **OWNER-REPORTED PARTIAL (December 21, 2026)** — Customer arrival-window and sequence bookings succeeded. Duplicate, maximum-active, exhausted capacity and cutoff browser paths remain unconfirmed. See Prompt 46.3 evidence.
 
 Prompt 34C added regression coverage for the active limit and distinct duplicate-service/date feedback. Manual owner acceptance remains **NOT RUN**; use the approved customer path and never record credential values in screenshots.
 
@@ -28,7 +32,7 @@ The customer flow labels each operating session with its configured booking mode
 - **Steps:** Open `/access`; choose status credential; enter it in the password field; open the visit. In a separate private session, try another booking identifier without its credential.
 - **Expected:** Owner of the credential sees only their visit's private status; an identifier alone or another visit's credential does not disclose it. Private page responses are not cacheable.
 - **Capture:** Redacted status page and denied/neutral response; never capture credential or unrelated data.
-- **Actual result:** **NOT RUN** — Notes/evidence: __________
+- **Actual result:** **OWNER-REPORTED PARTIAL (December 21, 2026)** — My Visits displayed distinct reservations and an individual visit status loaded. Cross-tenant and identifier-only denial remain separately evidenced by automated tests, not this owner session.
 
 ### MA-03 — Cancellation and replacement booking
 
@@ -38,7 +42,7 @@ The customer flow labels each operating session with its configured booking mode
 - **Steps:** Open `/access`, choose management credential, then use the eligible cancellation action or replacement browse/confirm/decline controls on the visit page.
 - **Expected:** Only an eligible booking can be cancelled; replacement browsing does not consume capacity, confirmation is linked to the prior booking and obeys the chain limit, and decline is explicit. Repeated cancellation does not release quota twice.
 - **Capture:** Redacted status transition and linked replacement confirmation if exercised.
-- **Actual result:** **NOT RUN** — Notes/evidence: __________
+- **Actual result:** **OWNER-REPORTED PARTIAL (December 21, 2026)** — Sequence reservation cancellation returned HTTP 200, persisted in My Visits, and allowance changed 2/3 to 1/3. Capacity release, replacement-booking recovery and repeat cancellation were not owner-confirmed.
 
 ### MA-04 — Receptionist walk-in registration
 
@@ -48,7 +52,7 @@ The customer flow labels each operating session with its configured booking mode
 - **Steps:** From `/staff`, open **Reception** (`/staff/reception`); choose **Admit a walk-in**; select service/session and submit after confirming physical presence. Time from initiation to token issuance separately for AC-11.
 - **Expected:** A walk-in is registered without a smartphone, receives a display token and private receipt, and appears in authorized queue views. No medical data is requested.
 - **Capture:** Redacted receipt and measured elapsed time with conditions.
-- **Actual result:** **NOT RUN** — Notes/evidence: __________
+- **Actual result:** **OWNER-REPORTED (December 21, 2026)** — In `ac11-ready`, `ac11reception` admitted a phone-free Diagnostic Lab walk-in and issued display number 1; `ac11operator` called it at C1 at 14:57 IST, started and completed service at 14:58, and the counter returned to IDLE. Subsequent Call Next said no eligible customer. Owner reports registration under 30 seconds, without a stopwatch duration. AC-10 end-to-end is owner-reported; AC-11 timing is owner-reported and not independently measured.
 
 ### MA-05 — Reservation arrival and check-in
 
@@ -68,7 +72,7 @@ The customer flow labels each operating session with its configured booking mode
 - **Steps:** Sign in; open **My counters** (`/staff/counters`), choose a counter; use **Call Next** once. Observe the selected ticket and reason; repeat only with a prepared second ticket.
 - **Expected:** Selection is from eligible, compatible customers; ordinary ordering is stable FIFO; no active ticket/counter conflict; decision explanation reflects eligibility and ordering.
 - **Capture:** Redacted counter status and dispatch explanation.
-- **Actual result:** **NOT RUN** — Notes/evidence: __________
+- **Actual result:** **OWNER-REPORTED PARTIAL (December 21, 2026)** — One authorized call, service start/completion and subsequent no-eligible outcome occurred at C1. The two-ticket FIFO/fairness sequence and explanation assertions were not observed in this owner run.
 
 ### MA-07 — Reservation preference
 
@@ -206,19 +210,19 @@ The customer flow labels each operating session with its configured booking mode
 - **Role:** Owner/operator.
 - **Preconditions:** Synthetic committed booking/ticket; never use private credentials in captured material.
 - **Steps:** Stop the Compose project using the runbook (do not add `-v`); verify stopped; start it again with `up -d --wait`; check health and re-open the private status credential in a private browser session.
-- **Expected:** The named MySQL volume retains committed synthetic state through container stop/start; app migrations validate existing V1–V13 schema; ingress and readiness recover. This is not the formal isolated backup/restore criterion.
+- **Expected:** The named MySQL volume retains committed synthetic state through container stop/start; app migrations validate the current schema (V20 in the `qn441` owner environment); ingress and readiness recover. This is not the formal isolated backup/restore criterion.
 - **Capture:** Redacted `compose ps` health and status page.
 - **Actual result:** **NOT RUN** — Notes/evidence: __________
 
 ## API-only or limited-interaction capabilities
 
-The UI provides customer booking/tracking, staff sign-in, reception, counter workflow, counter coordination, operational correction, closing, and outage reconciliation views. Some administrative and edge-case behavior is API-first and requires same-origin CSRF and idempotency headers: staff provisioning, policy/configuration mutations, account access changes, audit queries, priority changes, and exact deadline/concurrency/replay checks. The current `/staff/admin` page is a capability view plus retention preview; it is not a complete structural configuration editor. AC-04, AC-06, AC-08, AC-18, AC-22, AC-25 and many timing/contention cases require automated or API-driven fixtures and are not fully exercised by this manual browser checklist. Use `docs/design/API_CONTRACT.md`, `SECURITY_DESIGN.md`, and `ACCEPTANCE_CRITERIA.md` before executing those API actions.
+The UI provides customer booking/tracking, staff sign-in, reception, counter workflow, counter coordination, operational correction, closing, outage reconciliation and V20 tenant administration. The current `/staff/admin` page has forms for business profile, customer policy, services, counters, staff, delegated permissions, operating sessions, inventory, reports, audit and retention preview. Some edge actions remain API-first and require same-origin CSRF and idempotency headers, including priority changes and exact deadline/concurrency/replay checks. AC-04, AC-06, AC-08, AC-18, AC-22, AC-25 and many timing/contention cases require automated or API-driven fixtures and are not fully exercised by this manual browser checklist. Use `docs/design/API_CONTRACT.md`, `SECURITY_DESIGN.md`, and `ACCEPTANCE_CRITERIA.md` before executing those API actions.
 
 ## Acceptance record
 
 Owner: __________  Date: __________  Browser/version: __________
 
-Local URL: `https://localhost:18473`  Synthetic data confirmed: __________
+Local URL: __________ (`qn441` owner UI candidate: `https://127.0.0.1:18475/`)  Synthetic data confirmed: __________
 
 Unresolved defects, negative results and follow-up actions: __________
 
@@ -252,7 +256,7 @@ These owner-executed checks are additional to MA-01–MA-20. Each starts **NOT R
 - **Role:** Customer with MANAGE authority for one synthetic booking.
 - **Preconditions:** A booking whose existing management credential can be rotated under current lifecycle rules.
 - **Steps:** Open the visit using authorized private access; inspect the lifecycle timeline; request replacement for a selected credential with a supported reason; save the newly delivered private credential; verify the replaced credential no longer works and the new credential works only at its intended scope.
-- **Expected:** Status labels reflect supported server state; previous credential is revoked; retry is safe and does not mint duplicates; no credential appears in logs, URL or unrelated visit listing. Lost management access has no customer replacement path; stop and record this as the known staff-assisted recovery requirement gap rather than improvising recovery.
+- **Expected:** Status labels reflect supported server state; previous credential is revoked; retry is safe and does not mint duplicates; no credential appears in logs, URL or unrelated visit listing. Lost management access has no customer replacement path. Staff-assisted replacement requires an existing exact private credential and authorized supervisor action; complete credential loss does not permit digital recovery.
 - **Capture:** Redacted state and replacement result; never capture either secret.
 - **Actual result:** **NOT RUN** — Notes/evidence: __________
 

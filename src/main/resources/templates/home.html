@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('QueueNexus · Fairer, clearer service journeys', ~{::main})}">
-<main id="main-content" class="container py-4 product-home">
+<main id="main-content" class="container py-4 product-home" tabindex="-1">
   <section class="hero-card mb-4">
     <p class="eyebrow">Arrival-aware queue and service orchestration</p>
     <h1>QueueNexus</h1>
     <p class="hero-copy">Less Waiting. Fairer Queues. Smarter Service.</p>
     <p>Help customers plan when to arrive, give teams a clearer view of the work ahead and coordinate service fairly across locations.</p>
-    <div class="d-flex flex-wrap gap-2 mt-4"><a class="btn btn-primary" href="#business-enquiry">Talk with our team</a><a class="btn btn-outline-primary" th:href="@{/demo}">Explore the synthetic demo</a><a class="btn btn-outline-secondary" href="#client-login">Client sign-in</a></div>
+    <div class="d-flex flex-wrap gap-2 mt-4"><a class="btn btn-primary" href="#business-enquiry">Talk with our team</a><a class="btn btn-outline-primary" th:href="@{/demo}">Explore the synthetic demo</a><a class="btn btn-outline-secondary" href="#client-login">Staff sign in</a></div>
   </section>
 
   <section class="mb-4" aria-labelledby="value-title"><p class="eyebrow">Designed around real service flow</p><h2 id="value-title">Less waiting starts with a clearer plan</h2>
@@ -27,11 +27,12 @@
     <p th:if="${featuredBusinesses == null or #lists.isEmpty(featuredBusinesses)}" class="qn-panel">No businesses have chosen to publish a featured profile yet. QueueNexus does not publish tenant profiles automatically.</p>
   </section>
 
+  <section id="customer-entry" class="qn-panel mb-4"><h2>Visiting a business?</h2><p>Customers do not need an account. Use the workspace slug supplied by the business to book or open My Visits. Private visit credentials are required to access an existing visit.</p><a class="btn btn-primary" href="#client-login">Choose your workspace</a></section>
   <section id="business-enquiry" class="qn-panel mb-4" aria-labelledby="enquiry-title">
     <p class="eyebrow">For prospective clients</p><h2 id="enquiry-title">Let's transform your queues</h2>
     <p>Tell us about your organization, queue challenges and what you need. We use these details to respond to your business enquiry. Do not include patient information, financial records, identity documents, passwords or customer-level personal data.</p>
     <p>Prefer email? Contact <a href="mailto:queuenexus30@gmail.com">queuenexus30@gmail.com</a>.</p>
-    <form id="public-enquiry-form" class="row g-3" novalidate>
+    <form id="public-enquiry-form" method="post" th:action="@{/}" class="row g-3" novalidate>
       <div class="col-md-6"><label class="form-label" for="enquiry-name">Full name <span>(required)</span></label><input class="form-control" id="enquiry-name" name="fullName" maxlength="120" autocomplete="name" required></div>
       <div class="col-md-6"><label class="form-label" for="enquiry-business">Business or organization <span>(required)</span></label><input class="form-control" id="enquiry-business" name="businessName" maxlength="160" autocomplete="organization" required></div>
       <div class="col-md-6"><label class="form-label" for="enquiry-email">Business email <span>(required)</span></label><input class="form-control" id="enquiry-email" name="email" type="email" maxlength="254" autocomplete="email" required></div>
@@ -48,7 +49,7 @@
   </section>
   <section id="client-login" class="qn-panel mb-4" aria-labelledby="client-login-title">
     <h2 id="client-login-title">Already use QueueNexus?</h2><p>Enter the workspace slug supplied by your organization to continue to its sign-in page. The slug selects a workspace; staff still authenticate with their own credentials.</p>
-    <form id="client-login-form" class="row g-2"><div class="col-md-8"><label for="client-slug" class="form-label">Workspace slug</label><input id="client-slug" name="slug" class="form-control" minlength="3" maxlength="63" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" required aria-describedby="client-slug-help"><div id="client-slug-help" class="form-text">Use the lowercase workspace name provided by your organization.</div></div><div class="col-md-4 align-self-end"><button class="btn btn-outline-primary" type="submit">Continue to sign-in</button></div></form>
+    <form id="client-login-form" class="row g-2" method="get" th:action="@{/}"><div class="col-md-8"><label for="client-slug" class="form-label">Workspace slug</label><input id="client-slug" name="slug" class="form-control" minlength="3" maxlength="63" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" required aria-describedby="client-slug-help"><div id="client-slug-help" class="form-text">Use the lowercase workspace name provided by your organization.</div></div><div class="col-md-4 align-self-end"><button class="btn btn-outline-primary" type="submit">Continue to sign-in</button></div><p id="client-slug-feedback" role="status" aria-live="polite"></p></form><p class="small">Platform administrator? <a th:href="@{/platform/login}">Platform sign in</a>.</p>
   </section>
 </main>
 </html>

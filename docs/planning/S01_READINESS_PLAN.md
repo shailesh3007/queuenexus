@@ -229,7 +229,7 @@ The owner approved S01-D04 with 25/13/15 productive hours for 14A/14B/14C and th
 | A6 · Assisted booking and paper handoff | S01-01/02, S01-D02, FR-003/009, BR-002/012/014, AC-18/20/26, ED-09/10/12 | T-15/16/19. Verified physical presence, current receptionist role, operator-private delivery, no phone or account, no duplicate quota. A supervisor must hold the receptionist role to use the approved BOOK route. |
 | A7 · Limits and abuse controls | S01-01/02, FR-003/005/009, NFR-004, BR-002/012, AC-18/20/26, P-06, ED-10/13 | T-16/18/19. Scoped business limits, bounded single-instance throttles, current role and private resources. Contexts are not unique human identities. |
 
-Allocation, failures and commands are recorded in the [Stage 3 checkpoint](../../evidence/03-build/STAGE_SUMMARY.md#prompt-14a--window-booking-and-secure-customer-authority). The [local operator instructions](../../README.md#exercise-window-booking-and-private-handoff) describe the synthetic credential and staff setup.
+Allocation, failures and commands are recorded in the [Stage 3 checkpoint](../../evidence/03-build/STAGE_SUMMARY.md#prompt-14a--window-booking-and-secure-customer-authority). The current [portable private operator guide](../../deploy/README.md) describes synthetic setup; the earlier README section referenced by this historical plan was superseded.
 
 ### Prompt 14A.1 · Final authorization review
 
