@@ -360,3 +360,70 @@ See [SA-D122 remediation evidence](../05-review/SA-D122_PASSWORD_API_ERROR_CONTR
 This decision does not authorize an owner environment switch,
 vulnerability acceptance, infrastructure changes or public deployment.
 SD-04 and SD-06–SD-10 remain binding.
+
+
+## SA-D123 · Evaluate refreshed official Nginx artifacts.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D124 · Evaluate refreshed official MySQL 8.4 artifacts.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D125 · Permit isolated candidate pulls, scans and focused verification.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D126 · Preserve security gates, owner environments and protected data.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D127 · Prepare cloud deployment using a security-cleared release.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D128 · Permit narrowly scoped derived Nginx security candidates.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D129 · Permit narrowly scoped derived Oracle MySQL security candidates.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D130 · Investigate embedded Python dependencies before modification.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D131 · Preserve application architecture and infrastructure server versions.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D132 · Require exact-artifact scanning and compatibility verification.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D133 · Remove unused mysql-shell RPM from the isolated derived candidate.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D134 · Attempt targeted remaining Medium/Low infrastructure remediation.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+
+## SA-D135 · Integrate hardened infrastructure, evidence and final CI while preserving existing security gates.
+
+Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
+
+See [Prompt 52 remediation evidence](../07-ship/PROMPT52_INFRASTRUCTURE_REMEDIATION.md).

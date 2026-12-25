@@ -64,12 +64,21 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+def is_reviewed_oracle_image(image):
+    return image == ORACLE_PROVISIONAL or bool(
+        re.fullmatch(
+            r"ghcr\.io/shailesh3007/queuenexus-mysql@sha256:[a-f0-9]{64}",
+            image or "",
+        )
+    )
+
+
 def compose_prefix(args):
     image = read_env(args.env_file).get("QUEUENEXUS_MYSQL_IMAGE")
     if image and image.startswith("container-registry.oracle.com/mysql/community-server") and image != ORACLE_PROVISIONAL:
         fail("Oracle MySQL private candidate identity differs from the reviewed digest")
     files = ["-f", str(COMPOSE), "-f", str(KEYS_OVERLAY)]
-    if image == ORACLE_PROVISIONAL:
+    if is_reviewed_oracle_image(image):
         files.extend(("-f", str(ORACLE_OVERLAY)))
     return ["docker", "compose", "--env-file", str(args.env_file), *files, "-p", args.project]
 
@@ -94,7 +103,7 @@ def validate(args, values):
             fail(f"secret file permissions must be 0600: {key}")
         if path.stat().st_size == 0:
             fail(f"secret file is empty: {key}")
-    if values["QUEUENEXUS_MYSQL_IMAGE"] == ORACLE_PROVISIONAL:
+    if is_reviewed_oracle_image(values["QUEUENEXUS_MYSQL_IMAGE"]):
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{2,63}", values["QUEUENEXUS_DB_USER"]):
             fail("invalid Oracle application user")
         if values["QUEUENEXUS_DB_USER"] in ("root", "healthchecker"):

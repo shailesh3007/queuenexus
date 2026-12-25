@@ -289,3 +289,15 @@ SA-D114–SA-D121 approve the permanent Temurin pin, secure Oracle private initi
 An isolated new Oracle volume initialized a dedicated least-privilege app account, applied V1–V20, passed trusted HTTPS smoke and app/DB restart continuity. A separately isolated restore verified the checked synthetic backup, schema and row; an app-only rollback to the schema-compatible Prompt 50.1 artifact and forward switch preserved the row and HTTPS readiness. Both task stacks were stopped, and `qn441` and the root `.env` were untouched. The current exact application scan is **0/0/81/24/0** Critical/High/Medium/Low/Unknown with December 23 OS and Java intelligence. [Candidate manifest](../../evidence/07-ship/PROMPT51_CANDIDATE_MANIFEST.json) and [execution record](../../evidence/08-automate/PROMPT51_FINAL_REPOSITORY_READINESS.md) identify the uncommitted build and evidence.
 
 Development CI now implements the full test and core coverage gate; a separate mandatory exact-artifact SD-04 job assesses application, runtime, Oracle and Nginx and blocks on unresolved findings. No remote committed workflow result exists. The local security gate correctly blocked on **107 Oracle and nine Nginx High finding rows**; no disposition was approved. The 91-route source-derived API matrix and 20 Mermaid diagrams received static checks, including eight V20 ER views and 24/24 physical FK edges, but independent Mermaid rendering and exhaustive service-level per-route error proof remain open documentation limits. Formal owner manual acceptance remains paused. **Stage 4 formal acceptance, Stage 6 final documentation signoff, Stage 7 public Ship and Stage 8 remote automation acceptance remain open; SD-04 still blocks public release.**
+
+## Prompt 52 infrastructure checkpoint
+
+Hardened MySQL and Nginx experimental candidates reported
+zero vulnerability findings against the December 25, 2026
+database and passed isolated operational compatibility.
+
+The historical infrastructure security blocker was
+remediated at candidate level. Final rebuilt and committed
+release artifacts require their own CI verification.
+
+See [Prompt 52 evidence](../../evidence/07-ship/PROMPT52_INFRASTRUCTURE_REMEDIATION.md).

@@ -59,3 +59,25 @@ The first two are unit selection; the next two run real MySQL Testcontainers and
 `deploy/release_manifest.py --env-file .env.qn49demo --jar target/queuenexus-0.1.0-SNAPSHOT.jar --app-image-id sha256:... --scan-reference <exact-evidence-reference> --output /protected/path/manifest.json` records Git commit and dirty state, Maven version, JAR hash, selected image refs, expected schema version and evidence reference. It refuses overwriting an existing manifest and never equates a dirty tree with a committed release. Supply the image ID and scan reference only after independent verification. Its output is an identity record, not a security approval.
 
 See the [future Google Cloud runbook](../docs/design/GOOGLE_CLOUD_DEPLOYMENT_PLAN.md), [release gates](../docs/design/RELEASE_READINESS.md) and [security assessment](../evidence/04-test/PROMPT45_SD04_ASSESSMENT.md).
+
+## Hardened infrastructure definitions
+
+Permanent infrastructure definitions are available under
+`deploy/images/mysql` and `deploy/images/nginx`.
+
+The historical official image references documented above
+are assessment inputs, not approved public release images.
+
+Final CI builds and scans hardened infrastructure.
+Only the separately approved exact release artifacts
+should be published and deployed.
+
+For the published hardened Oracle image, use
+`ghcr.io/shailesh3007/queuenexus-mysql@sha256:<approved-digest>`
+and the existing Oracle initialization overlay.
+
+Do not reuse historical owner secrets or database volumes.
+The synthetic private deployment examples remain private
+verification workflows, not public deployment instructions.
+
+See [remediation evidence](../evidence/07-ship/PROMPT52_INFRASTRUCTURE_REMEDIATION.md).

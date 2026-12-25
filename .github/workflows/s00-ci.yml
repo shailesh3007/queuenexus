@@ -49,27 +49,22 @@ jobs:
     env:
       APP_REF: queuenexus:ci-release-assessment
       RUNTIME_REF: eclipse-temurin:21-jre-jammy@sha256:48841ca9a17ccf207f8dcdb68fb35032e1994620c3a2458868ffbcd5afe9c3ba
-      MYSQL_REF: container-registry.oracle.com/mysql/community-server@sha256:c01dbe11c31f1a0c417eac202afbfba98b2a6fdbfd023eabe4f50c326f1ff55c
-      NGINX_REF: nginx:stable-alpine@sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90
+      MYSQL_REF: queuenexus/mysql:ci-release-assessment
+      NGINX_REF: queuenexus/nginx:ci-release-assessment
       TRIVY_REF: ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Build exact checked-out assessment candidate and fetch provisional official artifacts
+      - name: Build exact application and hardened infrastructure candidates
         run: |
           set -eu
           mkdir -p target/release-security target/trivy-cache
           grep -Fq "FROM ${RUNTIME_REF}" Dockerfile
           docker build --platform linux/amd64 --pull --tag "${APP_REF}" .
-          for name in runtime mysql nginx; do
-            case "${name}" in
-              runtime) ref="${RUNTIME_REF}" ;;
-              mysql) ref="${MYSQL_REF}" ;;
-              nginx) ref="${NGINX_REF}" ;;
-            esac
-            docker pull --platform linux/amd64 "${ref}"
-          done
+          docker pull --platform linux/amd64 "${RUNTIME_REF}"
+          docker build --platform linux/amd64 --pull --tag "${MYSQL_REF}" deploy/images/mysql
+          docker build --platform linux/amd64 --pull --tag "${NGINX_REF}" deploy/images/nginx
           docker save "${APP_REF}" -o target/release-security/app.tar
           docker save "${RUNTIME_REF}" -o target/release-security/runtime.tar
           docker save "${MYSQL_REF}" -o target/release-security/mysql.tar
@@ -106,6 +101,27 @@ jobs:
             target/release-security/summary.json
             target/release-security/docker-image-ids.txt
           if-no-files-found: warn
+      - name: Fingerprint security-cleared release archives
+        if: success()
+        run: |
+          cd target/release-security
+          sha256sum app.tar mysql.tar nginx.tar > release-archives.sha256
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: success()
+        with:
+          name: security-cleared-release-images
+          path: |
+            target/release-security/app.tar
+            target/release-security/mysql.tar
+            target/release-security/nginx.tar
+            target/release-security/release-archives.sha256
+            target/release-security/docker-image-ids.txt
+            target/release-security/summary.json
+            target/release-security/db-metadata.json
+            target/release-security/java-db-metadata.json
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
       # Raw package ledgers are retained only as an authenticated artifact when
       # the repository is private. Public repositories expose the sanitized summary.
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

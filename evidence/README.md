@@ -34,3 +34,11 @@ Full committed CI verification is still required for the new candidate.
 
 Manual acceptance remains paused. Public deployment remains blocked
 by SD-04. The owner environment remains unchanged.
+
+## Prompt 52 — Final infrastructure remediation
+
+- [Infrastructure remediation and compatibility](07-ship/PROMPT52_INFRASTRUCTURE_REMEDIATION.md)
+- [Permanent release integration](08-automate/PROMPT52_RELEASE_INTEGRATION.md)
+
+ChatGPT-assisted and owner-executed work, distinct from
+the original Codex implementation campaign.

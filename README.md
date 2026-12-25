@@ -49,3 +49,18 @@ The private owner environment still runs `queuenexus:prompt46-3-final`; the Prom
 [Documentation index](docs/README.md) · [Database V20](docs/DATABASE_V20_REFERENCE.md) · [Business rules](docs/design/SCHEDULING_ENGINE.md) · [Security](docs/design/SECURITY_DESIGN.md) · [Testing](docs/design/TEST_STRATEGY.md) · [Competition evidence by stage](evidence/README.md) · [Demo script](docs/DEMO_SCRIPT.md).
 
 Project repository: [shailesh3007/queuenexus](https://github.com/shailesh3007/queuenexus). This is a one-developer GeeksforGeeks × OpenAI Codex Build with Codex challenge project. Evidence records distinguish Codex-assisted work, owner observations and results from other tools; they do not invent adoption or validation metrics.
+
+## Infrastructure security engineering
+
+QueueNexus completed targeted infrastructure hardening:
+28 OS package upgrades and removal of unused MySQL Shell.
+
+Both final experimental infrastructure candidates reported
+zero vulnerabilities against the December 25, 2026 Trivy
+database. Isolated HTTPS, database migrations, restart
+persistence, backup and restoration were verified.
+
+These are candidate-level results, not a claim that the
+entire application is vulnerability-free.
+
+[Security and compatibility evidence](evidence/07-ship/PROMPT52_INFRASTRUCTURE_REMEDIATION.md)
