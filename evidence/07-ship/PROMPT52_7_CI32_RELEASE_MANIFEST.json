@@ -1,0 +1,88 @@
+{
+  "kind": "queuenexus-ci-scanned-local-release",
+  "version": 1,
+  "source": {
+    "workflow_run_number": 32,
+    "workflow_run_id": 51844538734,
+    "workflow_url": "https://github.com/shailesh3007/queuenexus/actions/runs/51844538734",
+    "event": "pull_request",
+    "branch": "release/final-delivery-readiness",
+    "head_sha": "c1592701da1d5e1248c0e11d125e0f882598b1cd",
+    "checkout_sha": null,
+    "checkout_sha_note": "The available artifacts/API identify the PR head, not the ephemeral pull_request merge checkout SHA.",
+    "merged_main_sha": "ce520375c68e14c447aa09bf60fadbb15a4ec965",
+    "main_followup_run_number": 33,
+    "main_followup_run_note": "Run 33 passed on merged main but its artifacts are distinct from this run-32 package."
+  },
+  "downloads": {
+    "verification": {
+      "artifact_id": 17871409086,
+      "zip_sha256": "68f6908a9589db301b19ab7d32c67760b62e9eff90658e86048586c6d9fe652e"
+    },
+    "release_security_summary": {
+      "artifact_id": 17872131573,
+      "zip_sha256": "83f339abd0d468488dd3c024c72e86e5ee722fc7f454f1d8f18caa5a1049f83d"
+    },
+    "security_cleared_release_images": {
+      "artifact_id": 17872136492,
+      "zip_sha256": "d29cfdc8d1ca0465712ac59987a27d3d0a0e4ce25c0b221620e85dfcf5106ada",
+      "archive_sha256": {
+        "app.tar": "9f0de292c992e2b4aea1df90acb4bc1cdb48a5ac34f66cee9da5ae7330c4cf90",
+        "mysql.tar": "65014722e34ee55881adff891abe1f7bc57c145fc9b816b2ce7361151857ed7c",
+        "nginx.tar": "53034d616b9086aa4f96c38b70a88f2bfd960139d797c84cd931b8f11edf627b"
+      }
+    }
+  },
+  "images": {
+    "app": {
+      "tag": "queuenexus:ci-release-assessment",
+      "docker_image_id": "sha256:be3f54d51b2f6cc58d89ec906fb50185ff3827eb70837b12cf1df8f72a72ac2e",
+      "config_digest": "sha256:879d39e159668e6ec34573e4b6b4297b5abc26337dd04a59341d6dfa31da1da4",
+      "architecture": "linux/amd64",
+      "jar_sha256": "e9a334742ccfbd317bcf114236e95c85d503f866ba1924a7956664174ededccd"
+    },
+    "mysql": {
+      "tag": "queuenexus/mysql:ci-release-assessment",
+      "docker_image_id": "sha256:b6ec56351d41f8089f601a4b83e1068c4b6e963b025646d10a1f99937f6ce10e",
+      "config_digest": "sha256:5d1671a65ae7971f92e358555d3e1643724582db9512ba6a34b8e1f5686f1fab",
+      "architecture": "linux/amd64",
+      "init_contract": "oracle-file-backed-v1"
+    },
+    "nginx": {
+      "tag": "queuenexus/nginx:ci-release-assessment",
+      "docker_image_id": "sha256:7d40c1b8349307e5b1e17d93166c7deae02f8cb50faf3e4b83a74c235137529c",
+      "config_digest": "sha256:7714799952abfdc0d2af4f554e58320ccca67f52517da6926042dc1c7a47fd47",
+      "architecture": "linux/amd64"
+    },
+    "runtime": {
+      "docker_image_id": "sha256:48841ca9a17ccf207f8dcdb68fb35032e1994620c3a2458868ffbcd5afe9c3ba",
+      "config_digest": "sha256:2245e915efd8390fc41b54b6509d69fc308824f89009d81ab0de72545b22e09a"
+    }
+  },
+  "verification": {
+    "unit": 66,
+    "integration": 150,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "core_line_covered": 1475,
+    "core_line_total": 1531,
+    "jacoco_xml_sha256": "a19085a4e7b5f7446094045e675383e2cc6d3563dc4cdd7e12479f9c6b961978",
+    "expected_flyway_schema": "V20",
+    "ci_schema_snapshot_available": false
+  },
+  "security": {
+    "scanner": "Trivy 0.77.0",
+    "os_db_updated": "2026-12-25T19:14:42.259716157Z",
+    "java_db_updated": "2026-12-25T00:59:04.738287192Z",
+    "finding_rows_c_h_m_l_unknown": {
+      "app": [0, 0, 87, 24, 0],
+      "runtime": [0, 0, 87, 24, 0],
+      "mysql": [0, 0, 0, 0, 0],
+      "nginx": [0, 0, 0, 0, 0]
+    },
+    "row_level_app_report_available": false,
+    "automated_sd04_job_passed": true,
+    "public_deployment_authorized": false
+  }
+}

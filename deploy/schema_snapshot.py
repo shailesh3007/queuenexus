@@ -15,6 +15,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True)
     parser.add_argument("--env-file", type=Path, required=True)
+    parser.add_argument("--release-manifest", type=Path,
+                        help="exact CI bundle identity manifest for a loaded local MySQL image")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.project == "qn441" or not re.fullmatch(r"qn[a-z0-9_-]{3,38}", args.project):

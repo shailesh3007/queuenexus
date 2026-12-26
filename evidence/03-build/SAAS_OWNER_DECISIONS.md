@@ -427,3 +427,14 @@ Owner-authorized scope. Permanent release and public deployment remain subject t
 Owner-authorized scope. Permanent release and public deployment remain subject to final verification.
 
 See [Prompt 52 remediation evidence](../07-ship/PROMPT52_INFRASTRUCTURE_REMEDIATION.md).
+
+## Prompt 52.9 · Owner approvals, December 26, 2026
+
+- **SA-D136** Retain verified CI #32 as the selected release baseline.
+- **SA-D137** Authorize a fresh exact-artifact assessment and focused residual review under unchanged SD-04. Individual acceptance remains with the owner.
+- **SA-D138** Preserve attributed historical manual results and identify unexecuted checks.
+- **SA-D139** Authorize an isolated clean installation and exact RC restore with synthetic data.
+- **SA-D140** Review third-party redistribution, source and notice obligations before any public binary proposal.
+- **SA-D141** Begin competition evidence preparation independently of cloud billing.
+
+Promotion, distribution and public activation remain separate decisions. See [closure evidence](../07-ship/PROMPT52_8_EXECUTION.md).
