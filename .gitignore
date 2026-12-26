@@ -34,6 +34,7 @@ target/
 .env.*
 !.env.example
 !.env.production.example
+!.env.ci32.example
 .local-secrets/
 *.pem
 *.key

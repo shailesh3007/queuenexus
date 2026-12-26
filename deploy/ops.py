@@ -19,6 +19,7 @@ KEYS_OVERLAY = ROOT / "compose.production-keys.yaml"
 ORACLE_OVERLAY = ROOT / "compose.oracle-private.yaml"
 ORACLE_PROVISIONAL = ("container-registry.oracle.com/mysql/community-server@sha256:"
                       "c01dbe11c31f1a0c417eac202afbfba98b2a6fdbfd023eabe4f50c326f1ff55c")
+CI_LOCAL_ORACLE = "queuenexus/mysql:ci-release-assessment"
 REQUIRED = (
     "QUEUENEXUS_APP_IMAGE", "QUEUENEXUS_MYSQL_IMAGE", "QUEUENEXUS_INGRESS_IMAGE",
     "QUEUENEXUS_DB_USER", "QUEUENEXUS_DB_PASSWORD_FILE",
@@ -64,21 +65,61 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
-def is_reviewed_oracle_image(image):
+def release_record(args):
+    if getattr(args, "release_manifest", None) is None:
+        return None
+    try:
+        record = json.loads(args.release_manifest.read_text(encoding="utf-8"))
+        if record.get("kind") != "queuenexus-ci-scanned-local-release" or record.get("version") != 1:
+            fail("unrecognized exact release manifest")
+        for name in ("app", "mysql", "nginx"):
+            image = record["images"][name]
+            if not all(isinstance(image[key], str) for key in ("tag", "docker_image_id", "config_digest")):
+                fail("incomplete exact release manifest")
+        if record["images"]["mysql"].get("init_contract") != "oracle-file-backed-v1":
+            fail("unrecognized Oracle initialization contract")
+        return record
+    except (KeyError, TypeError, AttributeError, json.JSONDecodeError):
+        fail("malformed exact release manifest")
+
+
+def is_reviewed_oracle_image(image, release=None):
     return image == ORACLE_PROVISIONAL or bool(
         re.fullmatch(
             r"ghcr\.io/shailesh3007/queuenexus-mysql@sha256:[a-f0-9]{64}",
             image or "",
         )
-    )
+    ) or bool(release and image == CI_LOCAL_ORACLE and
+              release["images"]["mysql"]["tag"] == image and
+              release["images"]["mysql"]["init_contract"] == "oracle-file-backed-v1")
+
+
+def verify_loaded_release(args, values, release):
+    if release is None:
+        if values["QUEUENEXUS_MYSQL_IMAGE"] == CI_LOCAL_ORACLE:
+            fail("CI-loaded Oracle image requires --release-manifest")
+        return
+    for name, key in (("app", "QUEUENEXUS_APP_IMAGE"),
+                      ("mysql", "QUEUENEXUS_MYSQL_IMAGE"),
+                      ("nginx", "QUEUENEXUS_INGRESS_IMAGE")):
+        image = release["images"][name]
+        if values[key] != image["tag"]:
+            fail(f"{name} image differs from the exact release manifest")
+        result = subprocess.run(["docker", "image", "inspect", image["tag"],
+                                 "--format", "{{.Id}}"], capture_output=True, text=True)
+        if result.returncode or result.stdout.strip() not in (image["docker_image_id"], image["config_digest"]):
+            fail(f"{name} local image identity differs from the exact release manifest")
 
 
 def compose_prefix(args):
     image = read_env(args.env_file).get("QUEUENEXUS_MYSQL_IMAGE")
+    release = release_record(args)
     if image and image.startswith("container-registry.oracle.com/mysql/community-server") and image != ORACLE_PROVISIONAL:
         fail("Oracle MySQL private candidate identity differs from the reviewed digest")
+    if image == CI_LOCAL_ORACLE and not is_reviewed_oracle_image(image, release):
+        fail("CI-loaded Oracle image requires its exact release manifest")
     files = ["-f", str(COMPOSE), "-f", str(KEYS_OVERLAY)]
-    if is_reviewed_oracle_image(image):
+    if is_reviewed_oracle_image(image, release):
         files.extend(("-f", str(ORACLE_OVERLAY)))
     return ["docker", "compose", "--env-file", str(args.env_file), *files, "-p", args.project]
 
@@ -90,6 +131,7 @@ def compose(args, *command, capture=False, input_data=None):
 
 
 def validate(args, values):
+    release = release_record(args)
     for key in REQUIRED:
         if not values.get(key):
             fail(f"required configuration missing: {key}")
@@ -103,7 +145,7 @@ def validate(args, values):
             fail(f"secret file permissions must be 0600: {key}")
         if path.stat().st_size == 0:
             fail(f"secret file is empty: {key}")
-    if is_reviewed_oracle_image(values["QUEUENEXUS_MYSQL_IMAGE"]):
+    if is_reviewed_oracle_image(values["QUEUENEXUS_MYSQL_IMAGE"], release):
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{2,63}", values["QUEUENEXUS_DB_USER"]):
             fail("invalid Oracle application user")
         if values["QUEUENEXUS_DB_USER"] in ("root", "healthchecker"):
@@ -120,8 +162,9 @@ def validate(args, values):
         fail("select an explicit project other than protected qn441")
     if values.get("QUEUENEXUS_HTTPS_BIND_ADDRESS", "127.0.0.1") not in ("127.0.0.1", "localhost"):
         fail("this private automation requires loopback HTTPS binding")
+    verify_loaded_release(args, values, release)
     compose(args, "config", "--quiet", capture=True)
-    print("Configuration and protected file checks passed; SD-04 remains open.")
+    print("Configuration and protected file checks passed; public release authorization remains separate.")
 
 
 def smoke(args, values):
@@ -214,6 +257,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True)
     parser.add_argument("--env-file", type=Path, required=True)
+    parser.add_argument("--release-manifest", type=Path,
+                        help="checked CI bundle identity manifest for loaded local images")
     sub = parser.add_subparsers(dest="action", required=True)
     for name in ("validate", "start", "status", "stop", "smoke", "backup", "restore"):
         sub.add_parser(name)
@@ -222,6 +267,8 @@ def main():
     sub.choices["restore"].add_argument("--confirm-project", required=True)
     args = parser.parse_args()
     args.env_file = args.env_file.resolve()
+    if args.release_manifest is not None:
+        args.release_manifest = args.release_manifest.resolve()
     values = read_env(args.env_file)
     if args.project == "qn441":
         fail("protected owner project qn441 is excluded from this tool")

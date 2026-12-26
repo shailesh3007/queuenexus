@@ -301,3 +301,21 @@ remediated at candidate level. Final rebuilt and committed
 release artifacts require their own CI verification.
 
 See [Prompt 52 evidence](../../evidence/07-ship/PROMPT52_INFRASTRUCTURE_REMEDIATION.md).
+
+## Prompt 52.7 · Exact CI bundle and conditional promotion
+
+PR #14 merged into clean `main` at `ce520375c68e14c447aa09bf60fadbb15a4ec965`. [Workflow #32](https://github.com/shailesh3007/queuenexus/actions/runs/51844538734) was a successful `pull_request` run for head `c1592701da1d5e1248c0e11d125e0f882598b1cd`; its ephemeral checkout SHA is not present in the available artifacts. The subsequent [main push workflow #33](https://github.com/shailesh3007/queuenexus/actions/runs/51847074538) also succeeded on the merge SHA, with **different artifact hashes**. Do not relabel #32 images as #33 images.
+
+The three downloaded #32 ZIPs match GitHub's artifact sizes and SHA-256 digests. The complete 492 MiB image ZIP passed ZIP integrity and internal archive checks; its exact app, hardened MySQL and Nginx tar configs match the CI scan summary. The app archive contains JAR SHA-256 `e9a334742ccfbd317bcf114236e95c85d503f866ba1924a7956664174ededccd`. Report XML independently totals **66 unit and 150 real-MySQL integration tests**, zero failures/errors/skips; core coverage is **1475/1531 lines = 96.34%**. The CI security job passed on those exact archives: app/runtime each **0/0/87/24/0** and MySQL/Nginx each **0/0/0/0/0** Critical/High/Medium/Low/Unknown. The [manifest](../../evidence/07-ship/PROMPT52_7_CI32_RELEASE_MANIFEST.json) records identities and limitations; the [execution report](../../evidence/07-ship/PROMPT52_7_RELEASE_VERIFICATION.md) distinguishes existing compatibility evidence from current CI evidence.
+
+The hardened-infrastructure migration, backup/restore and trusted HTTPS campaign used the **older Prompt 51 application**, so it is not an exact final-stack smoke. Prompt 52.7 prepared an image-identity-guarded private runnable path, but Docker Desktop was unavailable for loading or starting the #32 images. The app/runtime **Medium/Low row-level report is not in the public CI artifact**; counts alone do not establish an individual finding disposition. Automated SD-04 passed on current intelligence, but the summary itself says `public_release_approved=false`. Formal owner/manual acceptance, exact-bundle runtime smoke, any material Medium/Low treatment, cloud/billing decisions and separate public deployment authorization remain open. No cloud resource or public endpoint was created.
+
+## Prompt 52.8 · Current private release status
+
+The exact selected CI32 stack passed isolated initialization, trusted HTTPS, assisted reservation through service completion, password error handling and restart persistence. The [runtime record](../../evidence/07-ship/PROMPT52_8_EXECUTION.md) supersedes the earlier daemon limitation. The [handoff](../../evidence/08-automate/PROMPT52_8_HANDOFF.md) keeps residual security review, manual acceptance, redistribution, billing and public activation with the owner.
+
+## Prompt 52.9 · Current decision
+
+**Verified for private synthetic rehearsal.** The [exact package and restore record](../../evidence/07-ship/PROMPT52_8_EXECUTION.md) supersedes earlier pending install and restore checks. The automated security job and fresh archive assessment passed. Residual risks await owner review. [Binary notices](../../evidence/08-automate/PROMPT52_8_HANDOFF.md) and manual acceptance remain open. Use the [evidence index](../../evidence/README.md) for remaining manual steps. Select owner-operated demonstration or a reviewed source-only fallback while image transfer is on hold. A clean independent machine trial and current competition form review are outstanding.
+
+The operator delta since CI32 requires committed verification. Run normal pull request CI plus targeted operator checks on the reviewed commit including overlay selection, negative image validation and packaged instructions. Record any newly built images as separate candidates. The private rehearsal above retains the CI32 bytes. Git publication requires separate authorization.

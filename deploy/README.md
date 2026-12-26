@@ -1,6 +1,66 @@
 # Private deployment preparation
 
-This package is for an **isolated synthetic** checkout. It does not clear SD-04 or authorize public exposure. The retained MySQL and Nginx digests in [Compose](../compose.production.yaml) are historical assessment inputs; the application image must be selected explicitly. `ops.py` selects the [Oracle private overlay](../compose.oracle-private.yaml) only for the exact provisional Oracle image. Never use these commands with the protected owner project `qn441`.
+## Exact CI-scanned runnable package · workflow #32
+
+This section supersedes the older Prompt 49/51 candidate examples below for a **new synthetic private run**. Workflow [#32](https://github.com/shailesh3007/queuenexus/actions/runs/51844538734) passed Java verification and the SD-04 automated scan on December 25, 2026. Its release ZIP is a complete local-image download, **not** a published registry image or authorization for public deployment. The [exact manifest](../evidence/07-ship/PROMPT52_7_CI32_RELEASE_MANIFEST.json) distinguishes the PR head from the later merge commit and records both Docker-reported image/index IDs and the config digests inside the archives. Do not rebuild these three images for this path.
+
+The downloaded `security-cleared-release-images.zip` is about 492 MiB. Confirm its SHA-256 is `d29cfdc8d1ca0465712ac59987a27d3d0a0e4ce25c0b221620e85dfcf5106ada` (the GitHub artifact digest for run #32), then verify its internal archives. Use a new restricted directory; preserve the original ZIP and manifest. The ZIP and any loaded images must stay outside public Git. If the download is absent, sign in to the workflow run page, download the named **run #32** artifact, and compare the GitHub artifact digest before use. The authenticated API endpoint is `https://api.github.com/repos/shailesh3007/queuenexus/actions/artifacts/17872136492/zip`; an owner-managed GitHub token is required for direct API download. Do not put a token in command history or repository files. The older `verification.zip` and `verification-main.zip` in Downloads are not run #32 evidence.
+
+```sh
+set -eu
+export COMPOSE_DISABLE_ENV_FILE=1
+release_zip=/protected/path/security-cleared-release-images.zip
+test "$(sha256sum "$release_zip" | cut -d ' ' -f 1)" = d29cfdc8d1ca0465712ac59987a27d3d0a0e4ce25c0b221620e85dfcf5106ada
+release_dir=$(mktemp -d /tmp/qn52-release.XXXXXX)
+chmod 700 "$release_dir"
+unzip -q "$release_zip" -d "$release_dir"
+(cd "$release_dir" && sha256sum -c release-archives.sha256)
+```
+
+The expected inner SHA-256 values are in the manifest. The `summary.json`, `docker-image-ids.txt` and database metadata must match that manifest. Before `docker load`, check that the three local `ci-release-assessment` tags do not already name unrelated images. If they do, use a fresh isolated Docker daemon or stop for owner review; do not overwrite an owner tag. Once a daemon is available, load **only the verified archives**:
+
+```sh
+docker info >/dev/null
+python3 -S - "$release_dir" <<'PYTHON'
+import json, pathlib, subprocess, sys
+manifest = json.loads(pathlib.Path("evidence/07-ship/PROMPT52_7_CI32_RELEASE_MANIFEST.json").read_text())
+missing = []
+for name in ("app", "mysql", "nginx"):
+    row = manifest["images"][name]
+    tag = row["tag"]
+    ids = subprocess.check_output(["docker", "image", "ls", "--no-trunc", "--quiet", tag], text=True).split()
+    if not ids:
+        missing.append(name)
+    elif not set(ids) <= {row["docker_image_id"], row["config_digest"]}:
+        raise SystemExit("Conflicting local release tag. Use an isolated daemon.")
+for name in missing:
+    subprocess.run(["docker", "load", "-i", str(pathlib.Path(sys.argv[1]) / (name + ".tar"))], check=True)
+PYTHON
+test ! -e .env.qn52release || exit 1
+cp -n .env.ci32.example .env.qn52release
+chmod 600 .env.qn52release
+python3 -S deploy/prepare_synthetic.py .local-secrets/qn52release
+ops() {
+  python3 -S deploy/ops.py --project qn52release --env-file .env.qn52release --release-manifest evidence/07-ship/PROMPT52_7_CI32_RELEASE_MANIFEST.json "$@"
+}
+dc() {
+  docker compose --env-file .env.qn52release -p qn52release -f compose.production.yaml -f compose.production-keys.yaml -f compose.oracle-private.yaml "$@"
+}
+ops validate
+dc -f compose.bootstrap.yaml up -d --wait --wait-timeout 240 --no-build --pull never
+dc exec -T mysql sh -ec 'MYSQL_PWD=$(cat /run/secrets/mysql_db_password) exec mysql --protocol=TCP -h 127.0.0.1 -u "$MYSQL_USER" queuenexus -Nse "SELECT COUNT(*) FROM platform_admin_account; SELECT COUNT(*),MAX(CAST(version AS UNSIGNED)),SUM(success=0) FROM flyway_schema_history"'
+# Expect one admin and 20 / 20 / 0. Stop here on any mismatch.
+dc up -d --no-deps --wait --force-recreate --no-build --pull never app
+dc restart ingress
+ops smoke
+ops status
+```
+
+Use a fresh Linux AMD64 Docker Engine with Compose v2+, Python 3, OpenSSL, unzip and GNU sha256sum. Allow two CPUs, 8 GiB RAM and 10 GiB free as planning estimates. Choose an unused project, volume, port and secret directory. In a clean shell unset inherited QUEUENEXUS_* overrides and export COMPOSE_DISABLE_ENV_FILE=1. Check Docker IPAM allocations and host routes before launch. For exhausted pools use two unused private /28 ranges as networks.database.ipam.config and networks.ingress.ipam.config subnet values in a project-only Compose overlay appended to every dc invocation. Keep database internal. See the [verified example](../evidence/07-ship/PROMPT52_8_EXECUTION.md).
+
+Open https://localhost:18498/platform/login in an isolated browser profile trusting only the generated https_certificate for this demo. Its lifetime is three days. Retrieve the platform_bootstrap_username and platform_bootstrap_password privately from the new protected directory. Create a synthetic client, set the permission ceiling, provision the administrator, activate entitlement and lifecycle, change the initial staff password, configure a service, compatible staffed counter and current session with bookable capacity. Use the [role guide](../docs/ROLE_GUIDE.md) and [demo](../docs/DEMO_SCRIPT.md) for a synthetic reservation, reception arrival, Call Next and completion. SMTP stays disabled. A private competition fallback can use these archives offline under the owner-supplied runnable-release rule.
+
+With the same shell and a fresh protected backup destination use `ops backup --output "$release_dir/demo.sql.gz"` and protect its JSON sidecar too. Run `ops stop` to preserve data. Resume with `ops start` using the same keys and project, omitting bootstrap. Keep backups separate from submission assets. See [recovery](#backup-restore-and-rollback).
 
 ## Inputs and setup
 
@@ -52,7 +112,7 @@ The ordinary Java 21 CI command is `./mvnw -B -ntp clean verify`; Surefire defau
 ./mvnw -B -ntp clean verify
 ```
 
-The first two are unit selection; the next two run real MySQL Testcontainers and require Docker. The final command is mandatory complete verification. CI then enforces the **approved combined policy+queue 80% line target** with `python3 -S deploy/check_coverage.py`; overall line and branch results are reported, not substituted as gates. Keep the JaCoCo agent and Mockito JVM argument in both plugins. A separate CI job builds/scans exact app, runtime, provisional Oracle and Nginx artifacts and fails on unresolved SD-04 Critical/High/Unknown rows. It never deploys or publishes. While infrastructure findings remain, Java verification may pass but release security is expected to fail. Neither job has current remote evidence for this uncommitted worktree.
+The first two are unit selection; the next two run real MySQL Testcontainers and require Docker. The final command is mandatory complete verification. CI then enforces the **approved combined policy+queue 80% line target** with `python3 -S deploy/check_coverage.py`; overall line and branch results are reported, not substituted as gates. Keep the JaCoCo agent and Mockito JVM argument in both plugins. The separate CI job now builds/scans the exact app, runtime, hardened Oracle and Nginx artifacts and blocks on unresolved SD-04 Critical/High/Unknown rows. It never deploys or publishes. Workflow #32 passed both jobs; its exact identities and limits are in the current section above.
 
 ## Artifact identity
 
@@ -81,3 +141,29 @@ The synthetic private deployment examples remain private
 verification workflows, not public deployment instructions.
 
 See [remediation evidence](../evidence/07-ship/PROMPT52_INFRASTRUCTURE_REMEDIATION.md).
+
+## Source-only evaluator fallback
+
+Use an owner-reviewed clean Linux AMD64 checkout containing the operator updates. Verify that app and infrastructure inputs match PR head c1592701da1d5e1248c0e11d125e0f882598b1cd using Git diff on src, .mvn, mvnw, pom.xml, Dockerfile and deploy/images. This route uses the evaluator's own authorized upstream access. Review Oracle registry terms first. Install the [same prerequisites](#exact-ci-scanned-runnable-package--workflow-32) plus BuildKit and network access for Maven and official package sources. Keep the source tree isolated from any real secrets. On an empty daemon from the repository root run
+
+```sh
+set -eu
+export COMPOSE_DISABLE_ENV_FILE=1
+docker build --platform linux/amd64 --pull -t queuenexus:local-source-demo .
+docker build --platform linux/amd64 --pull -t queuenexus/mysql:local-source-demo deploy/images/mysql
+docker build --platform linux/amd64 --pull -t queuenexus/nginx:local-source-demo deploy/images/nginx
+umask 077
+test ! -e .env.qnsourcedemo
+sed 's/ci-release-assessment/local-source-demo/g;s/qn52release/qnsourcedemo/g;s/18498/18595/g' .env.ci32.example > .env.qnsourcedemo
+python3 -S deploy/prepare_synthetic.py .local-secrets/qnsourcedemo
+demo() {
+  docker compose --env-file .env.qnsourcedemo -p qnsourcedemo -f compose.production.yaml -f compose.production-keys.yaml -f compose.oracle-private.yaml "$@"
+}
+demo config --quiet
+demo -f compose.bootstrap.yaml up -d --no-build --pull never --wait --wait-timeout 240
+demo up -d --no-deps --wait --force-recreate --no-build --pull never app
+demo restart ingress
+curl -fsS --cacert .local-secrets/qnsourcedemo/https_certificate https://localhost:18595/actuator/health/readiness
+```
+
+Use the same synthetic platform steps above at port 18595 with qnsourcedemo credentials. Finish with `demo stop`. Explicit Oracle overlay is essential. This dedicated local procedure depends on fresh generator files, an empty project and the checked source. CI identity validation applies only to the original binary route. Upstream package drift or loss of registry access may prevent local reproduction. Stop if version assertions fail. Local builds need their own scanning and clearance. Prompt 52.9 verified Compose resolution only for this source route. For the verified offline option the owner can operate the RC privately for judges without transferring the image layers.
