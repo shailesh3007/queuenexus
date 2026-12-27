@@ -438,3 +438,39 @@ See [Prompt 52 remediation evidence](../07-ship/PROMPT52_INFRASTRUCTURE_REMEDIAT
 - **SA-D141** Begin competition evidence preparation independently of cloud billing.
 
 Promotion, distribution and public activation remain separate decisions. See [closure evidence](../07-ship/PROMPT52_8_EXECUTION.md).
+
+
+## SA-D142–SA-D151 — AWS competition deployment
+
+Owner approved on December 28, 2026 (IST).
+
+- SA-D142: AWS Mumbai, Free plan only; no paid-plan upgrade.
+- SA-D143: Two t3.small instances, conditional on independent
+  host resource, secure transport and recovery verification.
+- SA-D144: USD 100 gross hosting ceiling and USD 100 learning
+  reserve. Retain USD 90 monthly budget. Require live pricing
+  confirmation and separate spending authorization.
+- SA-D145: Ten simultaneous synthetic demonstration users.
+  No production capacity warranty.
+- SA-D146: Preserve exact CI32 and RC1 artifact identities.
+  Document deployment overlays separately.
+- SA-D147: Authorize bounded deployment-only configuration
+  changes and publication of the locally verified split setup.
+- SA-D148: Preserve fresh SD-04 assessment and individual
+  residual-risk dispositions. No vulnerability accepted.
+- SA-D149: Private AWS rehearsal and public exposure require
+  separate authorization.
+- SA-D150: Encrypted daily backups with seven-day retention.
+  RPO target 24 hours and RTO target four hours, subject to
+  verification.
+- SA-D151: Hosting ends February 28, 2027 IST unless explicitly
+  extended. Remove cost-bearing resources and verify billing.
+
+References:
+- [AWS deployment plan](../../docs/design/AWS_DEPLOYMENT_PLAN.md)
+- [Prompt 54 assessment](../07-ship/PROMPT54_AWS_DEPLOYMENT_READINESS.md)
+- [Prompt 54.1 verification](../07-ship/PROMPT54_1_SPLIT.md)
+
+Publication of the verified deployment configuration is approved.
+AWS provisioning, expenditure and public exposure are not yet
+authorized. All previous owner environment safeguards remain.
