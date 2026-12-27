@@ -1,0 +1,9 @@
+services:
+  app:
+    networks: [wire]
+networks:
+  wire: {external: true, name: qn541wire}
+  ingress:
+    ipam:
+      config:
+        - subnet: 10.233.154.16/28

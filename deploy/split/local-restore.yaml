@@ -1,0 +1,8 @@
+services:
+  mysql:
+    ports: !reset []
+    networks:
+      wire:
+        ipv4_address: 10.233.154.12
+networks:
+  wire: {external: true, name: qn541wire}
