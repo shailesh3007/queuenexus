@@ -1,0 +1,702 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 3
+/Kids [ 4 0 R 11 0 R 16 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Annots [ 5 0 R ]
+/Contents 6 0 R
+/Type /Page
+/Resources <<
+/Font <<
+/F1 7 0 R
+/F1-0 8 0 R
+/F2 9 0 R
+/F2-0 10 0 R
+>>
+/ProcSet [ /ImageB /ImageC /ImageI /PDF /Text ]
+>>
+/Trans <<
+>>
+/MediaBox [ 0 0 595 842 ]
+/TrimBox [ 0 0 595 842 ]
+/Rotate 0
+/Parent 2 0 R
+>>
+endobj
+5 0 obj
+<<
+/A <<
+/S /URI
+/Type /Action
+/URI (https\072\057\057github\056com\057shailesh3007\057queuenexus\057blob\0574bde6fd576c93343ddbea0a2bfd9de4149debe33\057evidence\05707\055ship\057PROMPT52\1377\137CI32\137RELEASE\137MANIFEST\056json)
+>>
+/Border [ 0 0 0 ]
+/Rect [ 424 28 550 44 ]
+/Subtype /Link
+/Type /Annot
+>>
+endobj
+6 0 obj
+<<
+/Length 7980
+>>
+stream
+q
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+.07451 .172549 .27451 rg
+n 0 783 595 59 re f*
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 42 807 Tm (QUEUENEXUS    /    PERFORMANCE SUPPLEMENT     +     SYNTHETIC DATA) Tj T* ET
+1 1 1 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 510 807 Tm (01 / 02) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 24 Tf 28.8 TL ET
+BT 1 0 0 1 41 741 Tm (Four tenants served 10 reads per second) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 708 Tm (At the 10/s target all 601 requests returned the expected booking or counter. At 25/s, 208 requests) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 692 Tm (were rate limited. We stopped escalation and measured recovery.) Tj T* ET
+0 .423529 .403922 rg
+BT /F2 15 Tf 18 TL ET
+BT 1 0 0 1 42 650 Tm (Successful reads per second) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 42 615 Tm (Warm) Tj T* ET
+.678431 .27451 .098039 rg
+n 145 612 65 16 re f*
+0 .423529 .403922 rg
+n 145 612 65 16 re f*
+0 .423529 .403922 rg
+BT /F2 11 Tf 13.2 TL ET
+BT 1 0 0 1 482 615 Tm (5.00) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 42 582 Tm (Baseline) Tj T* ET
+.678431 .27451 .098039 rg
+n 145 579 130.2028 16 re f*
+0 .423529 .403922 rg
+n 145 579 130.2028 16 re f*
+0 .423529 .403922 rg
+BT /F2 11 Tf 13.2 TL ET
+BT 1 0 0 1 482 582 Tm (10.02) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 42 549 Tm (25/s test) Tj T* ET
+.678431 .27451 .098039 rg
+n 145 546 324.9948 16 re f*
+0 .423529 .403922 rg
+n 145 546 279.9289 16 re f*
+0 .423529 .403922 rg
+BT /F2 11 Tf 13.2 TL ET
+BT 1 0 0 1 482 549 Tm (21.53) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 42 516 Tm (Immediate) Tj T* ET
+.678431 .27451 .098039 rg
+n 145 513 129.9987 16 re f*
+0 .423529 .403922 rg
+n 145 513 102.9156 16 re f*
+0 .423529 .403922 rg
+BT /F2 11 Tf 13.2 TL ET
+BT 1 0 0 1 482 516 Tm (7.92) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 42 483 Tm (Later repeat) Tj T* ET
+.678431 .27451 .098039 rg
+n 145 480 129.9974 16 re f*
+0 .423529 .403922 rg
+n 145 480 129.9974 16 re f*
+0 .423529 .403922 rg
+BT /F2 11 Tf 13.2 TL ET
+BT 1 0 0 1 482 483 Tm (10.00) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 42 448 Tm (Teal = scoped success     /     Rust = rejected     /     Response time in milliseconds below) Tj T* ET
+.07451 .172549 .27451 rg
+n 41 408 512 24 re f*
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 49 414 Tm (Stage) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 146 414 Tm (Req/s) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 210 414 Tm (OK / sent) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 303 414 Tm (p50) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 362 414 Tm (p95) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 420 414 Tm (p99) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 490 414 Tm (Rejected) Tj T* ET
+.894118 .94902 .937255 rg
+n 41 384 512 24 re f*
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 49 390 Tm (Warm) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 146 390 Tm (5.00) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 210 390 Tm (150 / 150) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 303 390 Tm (14.7) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 362 390 Tm (36.5) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 420 390 Tm (63.9) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 490 390 Tm (0) Tj T* ET
+1 1 1 rg
+n 41 360 512 24 re f*
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 49 366 Tm (Baseline) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 146 366 Tm (10.02) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 210 366 Tm (601 / 601) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 303 366 Tm (12.5) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 362 366 Tm (28.7) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 420 366 Tm (40.7) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 490 366 Tm (0) Tj T* ET
+.894118 .94902 .937255 rg
+n 41 336 512 24 re f*
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 49 342 Tm (25/s test) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 146 342 Tm (25.00) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 210 342 Tm (1292 / 1500) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 303 342 Tm (8.5) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 362 342 Tm (22.0) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 420 342 Tm (30.1) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 490 342 Tm (208) Tj T* ET
+1 1 1 rg
+n 41 312 512 24 re f*
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 49 318 Tm (Immediate) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 146 318 Tm (10.00) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 210 318 Tm (475 / 600) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 303 318 Tm (7.6) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 362 318 Tm (19.0) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 420 318 Tm (29.8) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 490 318 Tm (125) Tj T* ET
+.894118 .94902 .937255 rg
+n 41 288 512 24 re f*
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 49 294 Tm (Later repeat) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 146 294 Tm (10.00) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 210 294 Tm (600 / 600) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 303 294 Tm (8.5) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 362 294 Tm (18.8) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 420 294 Tm (24.8) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 490 294 Tm (0) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 256 Tm (The four businesses shared a loopback source, with 12 customer contexts and 12 staff sessions.) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 240 Tm (One request per iteration alternated equally between booking status and staff dashboard.) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 224 Tm (Authentication was outside the timed stages. Warm-up ran 30 seconds, other stages ran 60) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 208 Tm (seconds. No dropped arrivals.) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 167 Tm (The 25/s stage failed the under-1% error goal despite fast HTTP responses. Customer tracking) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 151 Tm (allows 30 checks per context per minute. Rejections continued into immediate recovery. A later) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 135 Tm (600-request repeat passed. Example demand at 10/s is 24 active sessions polling every 2.4) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 119 Tm (seconds.) Tj T* ET
+0 .423529 .403922 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 43 75 Tm (Highest passing tested read target for this mix. Longer sustained traffic remains unmeasured.) Tj T* ET
+0 .423529 .403922 rg
+BT /F2 9 Tf 10.8 TL ET
+BT 1 0 0 1 42 31 Tm (PRIVATE REHEARSAL    /    CI 32    /    LINUX AMD64) Tj T* ET
+0 .423529 .403922 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 426 31 Tm (Open release manifest) Tj T* ET
+ 
+
+Q
+q
+0.0 0.0 595 842 re
+W
+n
+1 0 0 1 0 0 cm
+BT
+/F1-0 12 Tf
+14.4 TL
+ET
+0.075 0.17 0.275 rg
+n
+509 804 47 15 re
+f*
+1 1 1 rg
+BT
+/F2-0 10 Tf
+12 TL
+ET
+BT
+1 0 0 1 510 807 Tm
+(01 \057 03) Tj
+T*
+ET
+Q
+
+endstream
+endobj
+7 0 obj
+<<
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+/Name /F1
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+8 0 obj
+<<
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+/Name /F1
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+9 0 obj
+<<
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+/Name /F2
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+10 0 obj
+<<
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+/Name /F2
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+11 0 obj
+<<
+/Annots [ 12 0 R ]
+/Contents 13 0 R
+/Type /Page
+/Resources <<
+/Font <<
+/F1 7 0 R
+/F1-0 14 0 R
+/F2 9 0 R
+/F2-0 15 0 R
+>>
+/ProcSet [ /ImageB /ImageC /ImageI /PDF /Text ]
+>>
+/Trans <<
+>>
+/MediaBox [ 0 0 595 842 ]
+/TrimBox [ 0 0 595 842 ]
+/Rotate 0
+/Parent 2 0 R
+>>
+endobj
+12 0 obj
+<<
+/A <<
+/S /URI
+/Type /Action
+/URI (https\072\057\057github\056com\057shailesh3007\057queuenexus\057blob\0574bde6fd576c93343ddbea0a2bfd9de4149debe33\057evidence\05707\055ship\057PROMPT52\1377\137CI32\137RELEASE\137MANIFEST\056json)
+>>
+/Border [ 0 0 0 ]
+/Rect [ 424 28 550 44 ]
+/Subtype /Link
+/Type /Annot
+>>
+endobj
+13 0 obj
+<<
+/Length 5990
+>>
+stream
+q
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+.07451 .172549 .27451 rg
+n 0 783 595 59 re f*
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 42 807 Tm (QUEUENEXUS    /    PERFORMANCE SUPPLEMENT     +     SYNTHETIC DATA) Tj T* ET
+1 1 1 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 510 807 Tm (02 / 02) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 24 Tf 28.8 TL ET
+BT 1 0 0 1 41 741 Tm (How tenant contention changed dispatch) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 706 Tm (Three concurrent operators processed one visit each. In the first burst all three shared a business.) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 690 Tm (In the second they worked in three independent businesses. Both completed three visits, with 18) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 674 Tm (new actions and three verified replays each.) Tj T* ET
+.07451 .172549 .27451 rg
+n 41 614 512 24 re f*
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 49 620 Tm (Stage) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 146 620 Tm (Req/s) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 210 620 Tm (OK / sent) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 303 620 Tm (p50) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 362 620 Tm (p95) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 420 620 Tm (p99) Tj T* ET
+1 1 1 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 490 620 Tm (Rejected) Tj T* ET
+.894118 .94902 .937255 rg
+n 41 590 512 24 re f*
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 49 596 Tm (One tenant) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 146 596 Tm (24.10) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 210 596 Tm (21 / 21) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 303 596 Tm (71.8) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 362 596 Tm (200.1) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 420 596 Tm (205.8) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 490 596 Tm (0) Tj T* ET
+1 1 1 rg
+n 41 566 512 24 re f*
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 49 572 Tm (Three tenants) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 146 572 Tm (29.44) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 210 572 Tm (21 / 21) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 303 572 Tm (47.3) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 362 572 Tm (116.3) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 420 572 Tm (163.9) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 490 572 Tm (0) Tj T* ET
+0 .423529 .403922 rg
+BT /F2 15 Tf 18 TL ET
+BT 1 0 0 1 42 534 Tm (InnoDB row-lock waiting time   /   cumulative milliseconds) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 42 498 Tm (Shared) Tj T* ET
+0 .423529 .403922 rg
+n 129 495 291.51 15 re f*
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 435 498 Tm (369 ms / 21 waits) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11 Tf 13.2 TL ET
+BT 1 0 0 1 42 469 Tm (Independent) Tj T* ET
+0 .423529 .403922 rg
+n 129 466 25.28 15 re f*
+.07451 .172549 .27451 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 435 469 Tm (32 ms / 4 waits) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 428 Tm (Assisted intake used synthetic customer sessions for booking and replay, followed by verified early) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 412 Tm (arrival, consented conversion, Call Next, start and completion. HTTP times above are) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 396 Tm (milliseconds. The two short bursts suggest greater contention within one business. Their rates) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 380 Tm (cannot establish sustained throughput.) Tj T* ET
+0 .423529 .403922 rg
+BT /F2 15 Tf 18 TL ET
+BT 1 0 0 1 42 337 Tm (Correctness and scope) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 312 Tm (Database checks found six distinct completed tickets and no invalid lifecycle, overlapping) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 296 Tm (assignment, inventory or audit mismatch. Twelve foreign-context checks were denied. FIFO) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 280 Tm (produced zero bypass events. Six pilot conflicts were recorded separately before matching the) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 264 Tm (fixtures.) Tj T* ET
+0 .423529 .403922 rg
+BT /F2 15 Tf 18 TL ET
+BT 1 0 0 1 42 225 Tm (Local conditions) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 200 Tm (Docker Desktop provided eight logical CPUs and 3.67 GiB. The three services shared caps) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 184 Tm (totaling two CPUs and 2,976 MiB. Grafana k6 ran on the host. Trusted HTTPS stayed on) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 168 Tm (loopback. Subsecond write samples and a small queue make this a local demonstration only.) Tj T* ET
+.07451 .172549 .27451 rg
+BT /F1 11.5 Tf 13.8 TL ET
+BT 1 0 0 1 43 152 Tm (Cloud behavior remains untested.) Tj T* ET
+0 .423529 .403922 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 42 91 Tm (Acceptance targets   /   p95 reads 500 ms, commands 1,000 ms, p99 2,000 ms, zero drops.) Tj T* ET
+0 .423529 .403922 rg
+BT /F2 9 Tf 10.8 TL ET
+BT 1 0 0 1 42 31 Tm (PRIVATE REHEARSAL    /    CI 32    /    LINUX AMD64) Tj T* ET
+0 .423529 .403922 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 426 31 Tm (Open release manifest) Tj T* ET
+ 
+
+Q
+q
+0.0 0.0 595 842 re
+W
+n
+1 0 0 1 0 0 cm
+BT
+/F1-0 12 Tf
+14.4 TL
+ET
+0.075 0.17 0.275 rg
+n
+509 804 47 15 re
+f*
+1 1 1 rg
+BT
+/F2-0 10 Tf
+12 TL
+ET
+BT
+1 0 0 1 510 807 Tm
+(02 \057 03) Tj
+T*
+ET
+Q
+
+endstream
+endobj
+14 0 obj
+<<
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+/Name /F1
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+15 0 obj
+<<
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+/Name /F2
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+16 0 obj
+<<
+/Contents 17 0 R
+/Type /Page
+/Resources <<
+/Font 18 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Trans <<
+>>
+/MediaBox [ 0 0 595 842 ]
+/TrimBox [ 0 0 595 842 ]
+/Rotate 0
+/Parent 2 0 R
+>>
+endobj
+17 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ]
+/Length 1207
+>>
+stream
+Gatn%?$!&)&;KZF/,#hrVlbT6pb5rqdPRNDRETA++m8Ju"TbV(;+W&'^[Fc=WT1Ln0-CpaL#RNf+7Ch5&:]MJQT`.1"g!2"5U[=(O>r&i\:pF3,(q(6_E>_+PgDMseQfVt'F8]*UO^X:ELk<\)i(Z>n9kh>rckqu\G:1:kJKI@[C3R1h]cg-n>!VQrdK9<$_N@:c>>RiL!f3fL!fWkr!gUU(*El=)C5t<;*a`7jQR^<bq*`H"mL#3OuhCEnd.?;1f0#9Oq8=?Q!S6>AQShPSuj5THtt6,F(ag=l[Z("E4,fme!a>\#)GUm]Tbd["1Y??=28d92G=ur6No>rBT]V5K3g,uKr;=XVWCX47t0-L@58gi0t\S;BHtP0nX/@1kmJXs$.D52K+U85PL74W+ZTRfA=3NLQtj.I(qa1i9Ss]2L\]t3Y!aiQD2h5Ag"WDenpK7hA]Zh+3D]>[5>(GZJ;I'ARN0LK)oI<)%K=9!h2eH+OYn%CYEsedhODVA1[e_">-@&O=et:ddNFN?['>akQ4sD[_9W=GZbum.,671Wl"ZD0aQoI:_8:g.ZALuS1i,KCn?+@/K;CD^&3%kt]?Np9^0QOrECpad5:e=_FHl]adR>+I#iF>VfNNcfC>2<\6.rQ;iRL88'#h,Z?8Ngj5c%p1o\pb`F3/]]<J`F]>@)3P+AktX#mI38J&oIqBB'c@"J$tiVidq(W-b<oHshTSTNe:T"atP"TUjNj$^BJY7V0sc,mOUa:orH0Tim7&oUX#^R6q`?^+Xm^J9tqB@_2M2150bLVfD()g=bE;V@^NZ#sDpI;N!u)AfCu/B5ajd1T:CLg*R7`c-Zi2]G4/!rpo"20#dkN]PKTTgn!=050d;'adf[WNGr1/c8U9a.4oXVP5?#>AH5_CX]NfgC`MiGOpoeSgG9oDqX+C`RA=7D8%,B+Q[>-SY+E-a[gSd>g5soICA>TLo19+3.pQ_nil72qO0$6(q8W/8KJn1];duW8A(V*"WEFerEbAZfIDHte$ag*-pcFQpaFRh=@Am;GE(%O9"i;CsoLiI;9,G:\>_H;GlIsjqrVFf?L7AtOHP`Ch%hEQ,RRZL/0+9K+,?$q@R_D_+RS!sq'GL$-=0dsR_X*A^\#t6qGU_27M^*>@NmHDKXD,9IK5<r4-&?:"a(%5sS_OjJd/u/-bsP;jFhX<FH'ZkqZu3@.";h(>@3OnZ~>
+endstream
+endobj
+18 0 obj
+<<
+/F1 19 0 R
+/F2 20 0 R
+>>
+endobj
+19 0 obj
+<<
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+/Name /F1
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+20 0 obj
+<<
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+/Name /F2
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+xref
+0 21
+0000000000 65535 f 
+0000000015 00000 n 
+0000000054 00000 n 
+0000000127 00000 n 
+0000000176 00000 n 
+0000000453 00000 n 
+0000000777 00000 n 
+0000008809 00000 n 
+0000008916 00000 n 
+0000009023 00000 n 
+0000009135 00000 n 
+0000009248 00000 n 
+0000009529 00000 n 
+0000009854 00000 n 
+0000015897 00000 n 
+0000016005 00000 n 
+0000016118 00000 n 
+0000016335 00000 n 
+0000017635 00000 n 
+0000017679 00000 n 
+0000017787 00000 n 
+trailer
+<<
+/Size 21
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+17900
+%%EOF
