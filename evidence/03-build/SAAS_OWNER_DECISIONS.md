@@ -474,3 +474,26 @@ References:
 Publication of the verified deployment configuration is approved.
 AWS provisioning, expenditure and public exposure are not yet
 authorized. All previous owner environment safeguards remain.
+
+## SA-D152–SA-D155 — storage and operational log retention
+
+**Approved by the owner following Prompt 54.2.1**, with the revised
+15/20 GiB allocation. These decisions supplement SA-D142–151.
+See the [private checklist](../../docs/design/AWS_PRIVATE_CHECKLIST.md).
+
+- SA-D152: Two t3.small instances with encrypted gp3 roots.
+  Allocate 15 GiB to the application host and 20 GiB to the database
+  host. Verify available space on each host independently.
+- SA-D153: Rotate operational logs daily at midnight UTC. Retain
+  three days with bounded storage. Preserve business audit records,
+  security evidence, existing data retention and recovery policies,
+  48-hour MySQL binary-log expiry and seven encrypted daily off-host
+  backups. Do not infer days from the count of rotated files.
+- SA-D154: Monitor disk utilization during deployment and operation.
+  Expand only when measured headroom or projected recovery needs
+  justify growth, subject to cost review and spending authorization.
+- SA-D155: Preserve the USD 100 gross hosting ceiling and USD 100
+  learning reserve, contingency and account budget. Retain exact
+  CI32 identities, SD-04 and all owner environment safeguards.
+  Spending, individual residual-risk decisions and public exposure
+  each require separate authorization. No Git publication implied.
