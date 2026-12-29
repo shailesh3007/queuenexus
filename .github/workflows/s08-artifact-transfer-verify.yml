@@ -1,0 +1,104 @@
+name: Stage 8 AWS artifact transfer verification
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository == 'shailesh3007/queuenexus' && github.repository_id == '1481787132' && github.repository_owner_id == '75566261'
+    runs-on: ubuntu-24.04
+    environment: aws-private
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - name: Assume the approved role via GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ap-south-1
+          audience: sts.amazonaws.com
+          role-to-assume: arn:aws:iam::889286808064:role/QueueNexus-GitHub-Deploy-Role
+          role-session-name: qn-transfer-${{ github.run_id }}-${{ github.run_attempt }}
+          allowed-account-ids: '889286808064'
+          output-credentials: false
+          unset-current-credentials: true
+          retry-max-attempts: 2
+
+      - name: Verify identity and transfer one immutable probe version
+        shell: bash
+        env:
+          AWS_IGNORE_CONFIGURED_ENDPOINT_URLS: 'true'
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_MAX_ATTEMPTS: "1"
+        run: |
+          python3 -IS - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+
+          def require(condition, message):
+              if not condition:
+                  raise SystemExit(message)
+
+          def aws(service, operation, *arguments):
+              command = ["aws", service, operation, "--region", "ap-south-1",
+                         "--no-cli-pager", "--output", "json", *arguments]
+              try:
+                  result = subprocess.run(command, capture_output=True, check=True, timeout=45)
+                  response = json.loads(result.stdout)
+                  if not isinstance(response, dict):
+                      raise ValueError()
+                  return response
+              except (OSError, ValueError, subprocess.SubprocessError):
+                  raise SystemExit(f"{operation} failed or returned invalid JSON.") from None
+
+          run = os.environ["GITHUB_RUN_ID"]
+          attempt = os.environ["GITHUB_RUN_ATTEMPT"]
+          commit = os.environ["GITHUB_SHA"]
+          require(all(re.fullmatch("[1-9][0-9]*", x) for x in (run, attempt))
+                  and re.fullmatch("[0-9a-f]{40}", commit), "Invalid run metadata.")
+          owner = "889286808064"
+          session = f"qn-transfer-{run}-{attempt}"
+          arn = f"arn:aws:sts::{owner}:assumed-role/QueueNexus-GitHub-Deploy-Role/{session}"
+          identity = aws("sts", "get-caller-identity")
+          require(identity.get("Account") == owner and identity.get("Arn") == arn,
+                  "Unexpected AWS account or assumed-role session. No transfer attempted.")
+
+          key = f"releases/verification/{run}/{attempt}/probe.txt"
+          target = ["--bucket", "queuenexus-release-artifacts-mumbai", "--key", key,
+                    "--expected-bucket-owner", owner]
+          with tempfile.TemporaryDirectory() as directory:
+              source = Path(directory) / "probe.txt"
+              download = Path(directory) / "received.txt"
+              size = source.write_bytes(b"QueueNexus synthetic artifact verification v1\n")
+              digest = hashlib.sha256(source.read_bytes())
+              checksum = base64.b64encode(digest.digest()).decode("ascii")
+              put = aws("s3api", "put-object", *target, "--body", str(source),
+                        "--server-side-encryption", "AES256", "--if-none-match", "*",
+                        "--checksum-algorithm", "SHA256", "--checksum-sha256", checksum)
+              version = put.get("VersionId")
+              require(isinstance(version, str) and version.lower() != "null"
+                      and re.fullmatch(r"[a-zA-Z0-9._~+/=-]{1,1024}", version),
+                      "Missing or unsupported S3 VersionId. Stop and review versioning.")
+              require(put.get("ServerSideEncryption") == "AES256"
+                      and put.get("ChecksumSHA256") == checksum, "Upload metadata mismatch.")
+              get = aws("s3api", "get-object", *target, f"--version-id={version}",
+                        "--checksum-mode", "ENABLED", str(download))
+              require(get.get("VersionId") == version and get.get("ServerSideEncryption") == "AES256"
+                      and get.get("ChecksumSHA256") == checksum and get.get("ContentLength") == size,
+                      "Download metadata mismatch.")
+              require(download.stat().st_size == size
+                      and hashlib.sha256(download.read_bytes()).digest() == digest.digest(),
+                      "Downloaded bytes differ from the original probe.")
+
+          evidence = {"key": key, "version_id": version, "sha256": digest.hexdigest(),
+                      "size_bytes": size, "commit": commit, "run_id": run, "run_attempt": attempt}
+          print(json.dumps(evidence, sort_keys=True))
+          PY
