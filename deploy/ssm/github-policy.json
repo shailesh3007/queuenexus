@@ -1,0 +1,21 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OnlyReviewedDocumentAndApplicationInstance",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": [
+        "arn:aws:ssm:ap-south-1:889286808064:document/QueueNexus-Private-App-RC2",
+        "arn:aws:ec2:ap-south-1:889286808064:instance/i-09b37246d73d250de"
+      ]
+    },
+    {
+      "Sid": "PollInvocationInMumbai",
+      "Effect": "Allow",
+      "Action": "ssm:GetCommandInvocation",
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "ap-south-1"}}
+    }
+  ]
+}

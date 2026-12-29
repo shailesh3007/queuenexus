@@ -39,7 +39,8 @@ def hostname(value):
     return value
 
 
-def execute(args):
+def compose_context(args):
+    """Validate the role and resolve its existing Compose invocation without starting it."""
     role = args.role
     web = role == 'web'
     project = args.project
@@ -96,6 +97,27 @@ def execute(args):
     for name in ROLES[role]:
         record = release['images'][name]
         image = record['tag']
+        if name == 'app' and project == 'qn54demoweb' and not local:
+            # Only the one owner-installed RC2 can become the normal start/restart selection.
+            state = Path('/var/lib/qn-ci32')
+            if getattr(args, 'action', None) in ('start','stop','restart'):
+                require(not (state/'transition-pending').exists(), 'private release transition requires reconciliation')
+            marker = state/'active-rc2.json'
+            try:
+                active = marker.lstat()
+            except FileNotFoundError:
+                active = None
+            if active is not None:
+                require(state.resolve() == state and state.stat().st_uid == 0 and
+                        state.stat().st_mode & 0o777 == 0o700, 'untrusted release directory')
+                approved = state/'rc2.json'
+                for path in (marker, approved):
+                    require(path.is_file() and not path.is_symlink() and path.stat().st_uid == 0
+                            and path.stat().st_mode & 0o777 == 0o600, 'untrusted release selection')
+                raw = approved.read_bytes()
+                require(hashlib.sha256(raw).hexdigest() == marker.read_text(), 'RC2 approval drift')
+                record = json.loads(raw)
+                image = 'queuenexus:approved-rc2'
         identity = subprocess.check_output(['docker','image','inspect',image,'--format',
                                             '{{.Id}} {{.Architecture}}'],env=env,text=True).split()
         require(identity[0] in (record['docker_image_id'],record['config_digest'])
@@ -112,6 +134,15 @@ def execute(args):
     if local:
         require(project in ('qn541'+role, 'qn541copyrestore' if role=='restore' else 'qn541'+role), 'reserved synthetic project only')
         prefix.extend(['-f',str(HERE/('local-'+role+'.yaml'))])
+
+    return prefix, env, directory
+
+
+def execute(args):
+    role = args.role
+    project = args.project
+    web = args.role == 'web'
+    prefix, env, directory = compose_context(args)
 
     def dc(*cmd, **kwargs):
         return subprocess.run(prefix+list(cmd), cwd=ROOT, env=env, check=True, **kwargs)
@@ -130,6 +161,9 @@ def execute(args):
         return
     if action == 'smoke':
         require(web, 'web only')
+        values = ops.read_env(directory/'settings')
+        bind = values['HTTPS_BIND']
+        local = args.local
         name,port = values['HTTPS_NAME'],values['HTTPS_PORT']
         base = ['curl','--disable','--silent','--show-error','--max-time','12','--noproxy','*',
                 '--resolve',f'{name}:{port}:{bind}']

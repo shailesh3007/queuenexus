@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "2.2",
+  "description": "One owner-armed CI32 application-only rehearsal on qn-app",
+  "parameters": {
+    "Release": {
+      "type": "String",
+      "allowedValues": ["ci32-rehearsal"],
+      "allowedPattern": "^ci32-rehearsal$",
+      "interpolationType": "ENV_VAR"
+    }
+  },
+  "mainSteps": [
+    {
+      "action": "aws:runShellScript",
+      "name": "VerifyAndRecreateApp",
+      "inputs": {
+        "timeoutSeconds": "900",
+        "runCommand": [
+          "set -eu",
+          "test \"${SSM_Release:-}\" = ci32-rehearsal || exit 20",
+          "exec /usr/bin/env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/root /usr/bin/python3 -ISB /usr/local/sbin/qn-ci32.py"
+        ]
+      }
+    }
+  ]
+}

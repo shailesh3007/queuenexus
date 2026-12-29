@@ -1,6 +1,10 @@
 # Stage 8 · Prompt 55.2 · private artifact transfer
 
-**Local implementation only. Live S3 transfer and EC2 retrieval pending.** [OIDC evidence](PROMPT55_1_OIDC_VERIFICATION.md) confirms the earlier role check. The [new workflow](../../.github/workflows/s08-artifact-transfer-verify.yml) tests one synthetic object. It leaves CI32, the active deployment and the earlier verification workflow untouched. This is not release distribution or a new security clearance.
+**Owner-confirmed live transfer and exact-version EC2 verification passed.** [OIDC evidence](PROMPT55_1_OIDC_VERIFICATION.md) confirms the earlier role check. The [new workflow](../../.github/workflows/s08-artifact-transfer-verify.yml) tests one synthetic object. It leaves CI32, the active deployment and the earlier verification workflow untouched. This is not release distribution or a new security clearance.
+
+## Subsequent runtime evidence · owner report in Prompt 55.3
+
+[PR #20](https://github.com/shailesh3007/queuenexus/pull/20) merged to main. The owner reports [run 52569582416](https://github.com/shailesh3007/queuenexus/actions/runs/52569582416), attempt 1, passed with a 19-second job. Object `releases/verification/52569582416/1/probe.txt`, version `VEo.KRwfHrdfEDLPhIQizdtlNd7vJjsV`, 46 bytes, SHA-256 `bb22831f7a83d2bcffc4dddd835c8ba440517ed292deb44eb3f9d1082c8671e4`. The owner confirmed exact-version retrieval on qn-app, the EC2 identity match, encryption, metadata and SHA-256 checks and exit 0. No independent AWS inspection. This proves a synthetic probe only. It does not establish availability of an approved CI32 tar version or authorize SSM.
 
 ## Inputs and trust boundary
 
@@ -15,7 +19,7 @@ Main and numeric IDs, protected aws-private approval, GitHub-hosted Ubuntu and j
 - Ran the extracted owner logic with synthetic input and a shell CLI stub in place of the metadata-backed CLI. A match passed and wrong role, version, contents, CLI failure and invalid digest all stopped. The initial mock overescaped tab characters. Corrected the fixture and repeated all six. The supplied owner block retains real TTY prompts.
 - Local tests cannot validate GitHub scheduling, approvals, live service policy, bucket behavior, EC2 network or IMDS access. No live AWS calls, negative permission probes, delivery, IAM changes or release operations. No model usage or elapsed-time estimate inferred.
 
-## Owner dispatch after review and merge
+## Owner procedure used for the earlier checkpoint
 
 1. Check main, the protected environment reviewers, main-only deployment rule, exact OIDC trust and effective policies including s3:PutObject and s3:GetObjectVersion for the probe prefix. Keep debugging off. The CLI must support conditional PUT and checksum mode. No checkout, saved keys or deployment input.
 2. Open shailesh3007/queuenexus → Actions → Stage 8 AWS artifact transfer verification → Run workflow → main → Run workflow. Inspect the selected commit and approve aws-private manually.

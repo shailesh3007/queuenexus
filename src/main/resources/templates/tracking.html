@@ -11,8 +11,8 @@
     <button type="button" class="btn btn-outline-secondary" id="refresh">Refresh status</button>
     <form id="cancel-form" method="post" class="mt-3 border-top pt-3" hidden>
       <h2 class="h5">Cancel this unclaimed booking</h2>
-      <p>This ends your reservation and releases its booking allowance. You can make another booking if an option is available.</p>
-      <label><input type="checkbox" id="confirm-cancel" required> I confirm that I want to cancel this unclaimed booking.</label>
+      <p id="cancel-explanation">This ends your reservation and releases its booking allowance. You can make another booking if an option is available.</p>
+      <label><input type="checkbox" id="confirm-cancel" aria-describedby="cancel-explanation" required> I confirm that I want to cancel this unclaimed booking.</label>
       <button class="btn btn-outline-danger d-block mt-2" id="cancel-submit">Cancel booking</button>
     </form>
     <dialog id="cancel-dialog" aria-labelledby="cancel-dialog-title" aria-describedby="cancel-dialog-description">
