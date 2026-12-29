@@ -1,0 +1,81 @@
+name: Stage 8 AWS OIDC verification
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository == 'shailesh3007/queuenexus' && github.repository_id == '1481787132' && github.repository_owner_id == '75566261'
+    runs-on: ubuntu-24.04
+    environment: aws-private
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - name: Check only the approved GitHub OIDC claims
+        shell: bash
+        run: |
+          python3 -IS - <<'PY'
+          import base64
+          import json
+          import os
+          import urllib.parse
+          import urllib.request
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+
+          expected = {
+              "aud": "sts.amazonaws.com",
+              "sub": "repo:shailesh3007@75566261/queuenexus@1481787132:environment:aws-private",
+              "ref": "refs/heads/main",
+              "repository_id": "1481787132",
+              "repository_owner_id": "75566261",
+              "environment": "aws-private",
+          }
+          try:
+              endpoint = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+              if urllib.parse.urlsplit(endpoint).scheme != "https":
+                  raise ValueError()
+              query = urllib.parse.urlencode({"audience": expected["aud"]})
+              url = endpoint + ("&" if "?" in endpoint else "?") + query
+              request = urllib.request.Request(url, headers={
+                  "Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+              })
+              with urllib.request.build_opener(NoRedirect()).open(request, timeout=15) as response:
+                  _, payload, _ = json.load(response)["value"].split(".")
+              claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+              selected = {key: claims.get(key) for key in expected}
+          except Exception:
+              raise SystemExit("OIDC request or decoding failed. Check job permissions and issuer.") from None
+          print(json.dumps(selected, sort_keys=True))
+          if selected != expected:
+              raise SystemExit("OIDC claims differ from the approved private environment.")
+          PY
+
+      - name: Assume the approved role via GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ap-south-1
+          audience: sts.amazonaws.com
+          role-to-assume: arn:aws:iam::889286808064:role/QueueNexus-GitHub-Deploy-Role
+          role-session-name: qn-verify-${{ github.run_id }}-${{ github.run_attempt }}
+          allowed-account-ids: '889286808064'
+          output-credentials: false
+          unset-current-credentials: true
+          retry-max-attempts: 2
+
+      - name: Assert the STS account and exact assumed-role session
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="arn:aws:sts::889286808064:assumed-role/QueueNexus-GitHub-Deploy-Role/qn-verify-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          identity=$(aws sts get-caller-identity --region ap-south-1 --no-cli-pager --query '[Account,Arn]' --output text)
+          if [[ "$identity" != $'889286808064\t'"$expected" ]]; then
+            echo 'Unexpected STS account or assumed-role session.' >&2
+            exit 1
+          fi
+          echo 'Verified approved AWS account and assumed-role session.'
