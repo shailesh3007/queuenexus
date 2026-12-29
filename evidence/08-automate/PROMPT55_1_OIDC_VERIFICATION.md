@@ -1,6 +1,10 @@
 # Stage 8 · Prompt 55.1 · private AWS identity check
 
-**Implemented locally. GitHub and AWS runtime verification pending.** This extends the [automation handoff](PROMPT52_8_HANDOFF.md) with a [manual verification workflow](../../.github/workflows/s08-oidc-verify.yml). No checkout, repository read grant, static AWS key, application operation or deployment. SA-D149 still requires separate private and public approvals.
+**Runtime pass confirmed by the owner in Prompt 55.2.** This extends the [automation handoff](PROMPT52_8_HANDOFF.md) with a [manual verification workflow](../../.github/workflows/s08-oidc-verify.yml). No checkout, repository read grant, static AWS key, application operation or deployment. SA-D149 still requires separate private and public approvals.
+
+## Runtime evidence · supplied by owner
+
+[PR #19](https://github.com/shailesh3007/queuenexus/pull/19) merged to main at [55b01bb](https://github.com/shailesh3007/queuenexus/commit/55b01bb). The owner confirmed manual approval of the protected aws-private job and a successful [OIDC run 52522955222](https://github.com/shailesh3007/queuenexus/actions/runs/52522955222). All six expected claims below matched. Role assumption and the exact STS account, role and session assertion passed. The local merge commit was checked separately. No independent authenticated retrieval of that run or AWS policy was performed. This closes the identity checkpoint only. [S3 transfer](PROMPT55_2_ARTIFACT_TRANSFER.md) requires its own run.
 
 ## Exact compatibility check
 
@@ -26,8 +30,8 @@ The [public repository record](https://api.github.com/repos/shailesh3007/queuene
 
 If skipped, check the branch and repository IDs. If waiting, check environment protection. On claim failure compare the six fields to expected, stop before STS and reconcile any custom subject with the owner. On token failure inspect Actions policy and job permission. On assumption failure ask the owner to compare the OIDC provider, exact trust conditions, role ARN and session limits. On identity mismatch stop and investigate the selected account and session. No retry via static keys, bypass or IAM edits. Re-dispatch on reviewed main only after resolving the cause.
 
-## Local evidence
+## Original Prompt 55.1 local evidence · before owner dispatch
 
-Official [immutable v6.3.3 release](https://github.com/aws-actions/configure-aws-credentials/releases/tag/v6.3.3). Anonymous git ls-remote resolved the exact tag to [789683517d297d8e6dae7a179e3ab5483a61a739](https://github.com/aws-actions/configure-aws-credentials/commit/789683517d297d8e6dae7a179e3ab5483a61a739). Independent GitHub commit API lookup matched the full SHA and reported verified signature. Checked upstream action metadata. No AWS request or dispatch made. Live provider, protected environment, issued claims, role trust and resulting session remain unobserved.
+Official [immutable v6.3.3 release](https://github.com/aws-actions/configure-aws-credentials/releases/tag/v6.3.3). Anonymous git ls-remote resolved the exact tag to [789683517d297d8e6dae7a179e3ab5483a61a739](https://github.com/aws-actions/configure-aws-credentials/commit/789683517d297d8e6dae7a179e3ab5483a61a739). Independent GitHub commit API lookup matched the full SHA and reported verified signature. Checked upstream action metadata. The original local checks made no AWS request or dispatch. See the subsequent owner record above for runtime results.
 
 Codex reviewed both additions against clean main. Local YAML parsing and event, permission and environment checks passed. Bash syntax passed for both scripts. Nine synthetic OIDC cases covered a match with an unreported extra claim, each of six mismatches, malformed input and request failure. Five mocked CLI identities covered success, wrong account, wrong role, wrong session and incomplete output. These tests used local stubs with no real credentials or STS requests. Local YAML parsing cannot validate the GitHub service's execution of job expressions.
