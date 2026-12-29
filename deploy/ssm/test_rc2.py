@@ -225,6 +225,21 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 host.schema()
 
+    def test_local_review(self):
+        review = dict(approved=True, mode='deploy', issued=100, expires=1700,
+                      **{key+'_sha256':'a'*64 for key in ('manifest','history','backup','summary','rc2_summary')})
+        (self.folder/'rc2.json').write_bytes(a.canonical(self.record))
+        with patch.object(op,'STATE',self.folder),patch.object(op,'protected',side_effect=lambda path,*_:path):
+            for changes in ({},dict(approved=False),dict(expires=150),dict(mode='shell')):
+                (self.folder/'review.receipt').write_bytes(a.canonical(review|changes))
+                if changes:
+                    with self.assertRaises(ValueError):
+                        op.release_inputs('v1',200)
+                else:
+                    ticket = op.release_inputs('v1',200)
+                    op.validate_ticket(ticket,200,op.CandidateHost.key)
+                    self.assertEqual(ticket['expires'],1700)
+
     def test_dispatch_boundaries(self):
         self.stack.enter_context(patch.object(a,"PAIR",self.record))
         root=self.folder/'qnrc2';root.mkdir()
@@ -237,16 +252,16 @@ class ReleaseTests(unittest.TestCase):
         cmd='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
         done=dict(Status='Success',ResponseCode=0,CommandId=cmd,InstanceId=dispatch.INSTANCE,
                   DocumentName=dispatch.DOCUMENT,StandardOutputContent='DEPLOYMENT_SUCCESS\n')
-        for phase, replies, ok in [('stage',[sts,obj,obj],True),('stage',[sts|dict(Account='wrong')],False),
+        for phase, replies, ok in [('release',[sts,obj,obj,dict(Command={'CommandId':cmd}),done],True),('stage',[sts,obj,obj],True),('stage',[sts|dict(Account='wrong')],False),
                                    ('invoke',[sts,obj|dict(VersionId='old')],False),
                                    ('invoke',[sts,obj,dict(Command={'CommandId':cmd}),{},done],True),
                                    ('invoke',[sts,obj,dict(Command={'CommandId':cmd}),done|dict(Status='Failed',ResponseCode=30)],False)]:
             with patch.object(dispatch,'aws',side_effect=replies) as calls,patch.object(dispatch.time,'sleep'),patch('builtins.print'):
                 if ok:
-                    dispatch.execute(env|dict(PHASE=phase))
+                    dispatch.execute(env|dict(PHASE=phase,OBJECT_VERSION="" if phase in ("stage","release") else "v1"))
                 else:
                     with self.assertRaises(ValueError):
-                        dispatch.execute(env|dict(PHASE=phase))
+                        dispatch.execute(env|dict(PHASE=phase,OBJECT_VERSION="" if phase in ("stage","release") else "v1"))
                 self.assertEqual(calls.call_count,len(replies))
                 for c in calls.call_args_list:
                     if 'put-object' in c.args:

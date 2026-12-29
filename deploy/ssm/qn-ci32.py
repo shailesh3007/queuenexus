@@ -265,7 +265,10 @@ class Host:
         check(not run('docker', 'image', 'ls', '--quiet', self.anchor).strip())
         run('docker', 'image', 'tag', self.previous, self.anchor)
         check(image(self.anchor, self.record) == self.previous)
-        os.rename(STATE/'armed.json', STATE/'consumed.json')
+        with (STATE/'consumed.json').open('x') as stream:
+            json.dump(self.ticket, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
 
     def select_source(self):
         self.record = self.release['images']['app']
@@ -473,6 +476,19 @@ class CandidateHost(Host):
         self.pending.unlink()
 
 
+def release_inputs(version, now):
+    # Only the version travels over SSM. The owner review binds all independent evidence.
+    raw = protected(STATE/'review.receipt', True).read_bytes()
+    review = json.loads(raw)
+    check(review['approved'] is True and review['issued'] <= now < review['expires'])
+    check(review['mode'] in ('deploy','return','drill'))
+    return dict(bucket=BUCKET, key=CandidateHost.key, project=PROJECT, version=version,
+                mode=review['mode'], approved=True, issued=now, expires=min(now+1800,review['expires']),
+                bytes=json.loads(protected(STATE/'rc2.json', True).read_bytes())['bytes'],
+                review_sha256=sha(raw), **{k+'_sha256':review[k+'_sha256']
+                for k in ('manifest','history','backup','summary','rc2_summary')})
+
+
 def main():
     os.environ.clear()
     os.environ.update(ENV)
@@ -485,7 +501,8 @@ def main():
     protected(Path(__file__), True)
     protected(STATE, True)
     with lock(STATE):
-        ticket = json.loads(protected(STATE/'armed.json', True).read_text())
+        check(not (STATE/'armed.json').exists())
+        ticket = release_inputs(sys.argv[2], int(time.time()))
         check(not (STATE/'consumed.json').exists())
         for directory in (ROOT/'deploy', ROOT/'evidence/07-ship', ROOT/'.local-secrets'):
             protected(directory)
