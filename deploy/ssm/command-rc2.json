@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "2.2",
+  "description": "One owner-armed V20-compatible application transition on qn-app",
+  "parameters": {
+    "Release": {
+      "type": "String",
+      "allowedValues": [
+        "rc2-approved"
+      ],
+      "allowedPattern": "^rc2-approved$",
+      "interpolationType": "ENV_VAR"
+    },
+    "Version": {
+      "type": "String",
+      "allowedPattern": "^[A-Za-z0-9._~+/=-]{1,1024}$",
+      "interpolationType": "ENV_VAR"
+    }
+  },
+  "mainSteps": [
+    {
+      "action": "aws:runShellScript",
+      "name": "VerifyAndRecreateApp",
+      "inputs": {
+        "timeoutSeconds": "900",
+        "runCommand": [
+          "set -eu",
+          "test \"${SSM_Release:-}\" = rc2-approved || exit 20",
+          "exec /usr/bin/env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/root /usr/bin/python3 -ISB /usr/local/sbin/qn-ci32.py rc2 \"${SSM_Version:?}\""
+        ]
+      }
+    }
+  ]
+}

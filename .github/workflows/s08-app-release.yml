@@ -1,0 +1,57 @@
+name: Stage 8 restricted private app release
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        required: true
+        description: Stage the approved RC2 object or invoke its owner-armed transition
+        type: choice
+        options: [stage, invoke]
+permissions: {}
+concurrency:
+  group: qn-private-application-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'shailesh3007/queuenexus' && github.repository_id == '1481787132' && github.repository_owner_id == '75566261'
+    runs-on: ubuntu-24.04
+    environment: aws-private
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify independent CI package against protected owner manifest pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ vars.QN_RC2_CI_RUN }}
+          COMMIT: ${{ vars.QN_RC2_COMMIT }}
+          PIN: ${{ vars.QN_RC2_MANIFEST_SHA256 }}
+        run: |
+          set -euo pipefail
+          python3 -ISB deploy/ssm/rc2_package.py "$RUN" "$COMMIT" "$RUNNER_TEMP/qnrc2"
+          test "$(sha256sum "$RUNNER_TEMP/qnrc2/rc2.json" | cut -d' ' -f1)" = "$PIN"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
+        with:
+          aws-region: ap-south-1
+          audience: sts.amazonaws.com
+          role-to-assume: arn:aws:iam::889286808064:role/QueueNexus-GitHub-Deploy-Role
+          role-session-name: qn-release-${{ github.run_id }}-${{ github.run_attempt }}
+          allowed-account-ids: '889286808064'
+          output-credentials: false
+          unset-current-credentials: true
+          retry-max-attempts: 2
+      - name: Stage or invoke
+        env:
+          PHASE: ${{ inputs.phase }}
+          MANIFEST_PIN: ${{ vars.QN_RC2_MANIFEST_SHA256 }}
+          DOCUMENT_PIN: ${{ vars.QN_RC2_DOCUMENT_SHA256 }}
+          OBJECT_VERSION: ${{ vars.QN_RC2_VERSION }}
+          AWS_MAX_ATTEMPTS: '1'
+          AWS_IGNORE_CONFIGURED_ENDPOINT_URLS: 'true'
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: python3 -ISB deploy/ssm/rc2_dispatch.py
