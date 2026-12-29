@@ -44,7 +44,7 @@ def execute(env):
     artifact.require(identity['Account'] == ACCOUNT and identity['Arn'] ==
                      f'arn:aws:sts::{ACCOUNT}:assumed-role/QueueNexus-GitHub-Deploy-Role/{session}')
     checksum = base64.b64encode(bytes.fromhex(rc['archive'])).decode()
-    if env['PHASE'] == 'stage':
+    if env['PHASE'] in ('stage','release') and not env.get('OBJECT_VERSION'):
         result = aws('s3api','put-object',*TARGET,'--body',str(folder/'app.tar'),
                      '--server-side-encryption','AES256','--if-none-match','*',
                      '--checksum-algorithm','SHA256','--checksum-sha256',checksum)
@@ -52,7 +52,7 @@ def execute(env):
         verify_version(version)
         artifact.require(result['ChecksumSHA256'] == checksum and result['ServerSideEncryption'] == 'AES256')
     else:
-        artifact.require(env['PHASE'] == 'invoke')
+        artifact.require(env['PHASE'] in ('invoke','release'))
         version = env['OBJECT_VERSION']
         verify_version(version)
     head = aws('s3api','head-object',*TARGET,'--version-id='+version,'--checksum-mode','ENABLED')

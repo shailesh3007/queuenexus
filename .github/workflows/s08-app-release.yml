@@ -1,12 +1,6 @@
 name: Stage 8 restricted private app release
 on:
   workflow_dispatch:
-    inputs:
-      phase:
-        required: true
-        description: Stage the approved RC2 object or invoke its owner-armed transition
-        type: choice
-        options: [stage, invoke]
 permissions: {}
 concurrency:
   group: qn-private-application-release
@@ -45,9 +39,9 @@ jobs:
           output-credentials: false
           unset-current-credentials: true
           retry-max-attempts: 2
-      - name: Stage or invoke
+      - name: Stage verified bytes and invoke the restricted document
         env:
-          PHASE: ${{ inputs.phase }}
+          PHASE: release
           MANIFEST_PIN: ${{ vars.QN_RC2_MANIFEST_SHA256 }}
           DOCUMENT_PIN: ${{ vars.QN_RC2_DOCUMENT_SHA256 }}
           OBJECT_VERSION: ${{ vars.QN_RC2_VERSION }}

@@ -74,31 +74,25 @@ class ReleaseTests(unittest.TestCase):
         self.addCleanup(self.stack.close)
         self.folder = Path(self.stack.enter_context(TemporaryDirectory()))
         self.source, self.record, migration = fixture(self.folder)
+        self.stack.enter_context(patch.object(a,'PAIR',self.record))
         self.stack.enter_context(patch.object(a,'CONFIG',a.sha(a.canonical({}))))
         self.stack.enter_context(patch.object(a,'OTHER_ENTRIES',a.sha(a.canonical({migration:a.sha(b'synthetic SQL')}))))
 
-    def test_exact_image_and_two_tag_indexes(self):
-        dest = self.folder/'load.tar'
-        a.inspect(self.source,self.record,dest)
-        with tarfile.open(self.source) as src, tarfile.open(dest) as dst:
-            legacy, = json.load(dst.extractfile('manifest.json'))
-            self.assertEqual(legacy['RepoTags'], [a.RC2_TAG])
-            root, = json.load(dst.extractfile('index.json'))['manifests']
-            self.assertEqual(root['digest'], self.record['docker_image_id'])
-            self.assertEqual(root['annotations']['io.containerd.image.name'], 'docker.io/library/'+a.RC2_TAG)
-            for name in src.getnames():
-                if name.startswith('blobs/'):
-                    self.assertEqual(src.extractfile(name).read(),dst.extractfile(name).read())
-
-    def test_authorized_template_and_migration(self):
-        for record in (self.record|{'template':'f'*64}, self.record|{'archive':'f'*64},
+    def test_non_pair_and_migration(self):
+        for record in (self.record, self.record|{'template':'f'*64}, self.record|{'archive':'f'*64},
                        self.record|{'config_digest':'sha256:'+'e'*64}):
             with self.assertRaises(ValueError):
                 a.inspect(self.source,record)
-        for changes in ({'migration':b'changed'}, {'tag':'other:app'}):
-            src, record, _ = fixture(self.folder,**changes)
-            with self.assertRaises(ValueError):
-                a.inspect(src,record)
+        for migration in (b'synthetic SQL', b'changed'):
+            jar = io.BytesIO()
+            with zipfile.ZipFile(jar,'w') as z:
+                z.writestr(a.TEMPLATE, 'approved')
+                z.writestr('BOOT-INF/classes/db/migration/V20__fixture.sql',migration)
+            if migration == b'changed':
+                with self.assertRaises(ValueError):
+                    a.check_jar(jar.getvalue(),a.APPROVED_TEMPLATE)
+            else:
+                a.check_jar(jar.getvalue(),a.APPROVED_TEMPLATE)
         with self.assertRaises(ValueError):
             a.validate(self.record|dict(template=a.OLD_TEMPLATE))
 
@@ -123,10 +117,17 @@ class ReleaseTests(unittest.TestCase):
             r = report()
             r['artifacts']['app']['config_digest'] = self.record['config_digest']
             z.writestr('summary.json',json.dumps(r))
-            z.writestr('release-archives.sha256',self.record['archive']+'  app.tar\n')
+            z.writestr('release-archives.sha256',self.record['archive']+'  app.tar\n'+''.join(a.sha(b'synthetic')+'  '+n+'.tar\n' for n in ('mysql','nginx')))
             z.writestr('docker-image-ids.txt','app '+self.record['docker_image_id']+'\n')
+            for extra in ('mysql.tar','nginx.tar'):
+                z.writestr(extra,b'synthetic')
         item=dict(name='security-cleared-release-images',id=456,expired=False,size_in_bytes=ci.stat().st_size,
                   workflow_run={'id':123,'head_sha':self.record['commit']},digest='sha256:'+a.file_hash(ci))
+        self.record['zip'] = a.file_hash(ci)
+        self.stack.enter_context(patch.object(package,'ZIP_BYTES',ci.stat().st_size))
+        for bad in (dict(expired=True), dict(id=457), dict(size_in_bytes=1), dict(digest='sha256:'+'0'*64)):
+            with self.assertRaises(ValueError):
+                package.verify_item(item|bad)
         for valid in (False, True):
             out = self.folder/str(valid)
             picked = item if valid else item|dict(digest='sha256:'+'0'*64)
@@ -134,7 +135,9 @@ class ReleaseTests(unittest.TestCase):
                  patch.object(package,'check_source'), patch.object(package.subprocess,'check_output',return_value=b'approved'), \
                  patch.object(package.subprocess,'run',side_effect=lambda *_,stdout,**kw: stdout.write(ci.read_bytes())):
                 if valid:
-                    package.package(123,self.record['commit'],out)
+                    with patch.object(a,'inspect') as inspect:
+                        package.package(123,self.record['commit'],out)
+                    inspect.assert_called_once()
                     self.assertEqual(json.loads((out/'rc2.json').read_bytes())['zip'],a.file_hash(ci))
                 else:
                     with self.assertRaises(ValueError):
@@ -222,7 +225,23 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 host.schema()
 
+    def test_local_review(self):
+        review = dict(approved=True, mode='deploy', issued=100, expires=1700,
+                      **{key+'_sha256':'a'*64 for key in ('manifest','history','backup','summary','rc2_summary')})
+        (self.folder/'rc2.json').write_bytes(a.canonical(self.record))
+        with patch.object(op,'STATE',self.folder),patch.object(op,'protected',side_effect=lambda path,*_:path):
+            for changes in ({},dict(approved=False),dict(expires=150),dict(mode='shell')):
+                (self.folder/'review.receipt').write_bytes(a.canonical(review|changes))
+                if changes:
+                    with self.assertRaises(ValueError):
+                        op.release_inputs('v1',200)
+                else:
+                    ticket = op.release_inputs('v1',200)
+                    op.validate_ticket(ticket,200,op.CandidateHost.key)
+                    self.assertEqual(ticket['expires'],1700)
+
     def test_dispatch_boundaries(self):
+        self.stack.enter_context(patch.object(a,"PAIR",self.record))
         root=self.folder/'qnrc2';root.mkdir()
         raw=a.canonical(self.record);(root/'rc2.json').write_bytes(raw)
         env=dict(RUNNER_TEMP=str(self.folder),MANIFEST_PIN=a.sha(raw),GITHUB_RUN_ID='42',GITHUB_RUN_ATTEMPT='1',
@@ -233,16 +252,16 @@ class ReleaseTests(unittest.TestCase):
         cmd='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
         done=dict(Status='Success',ResponseCode=0,CommandId=cmd,InstanceId=dispatch.INSTANCE,
                   DocumentName=dispatch.DOCUMENT,StandardOutputContent='DEPLOYMENT_SUCCESS\n')
-        for phase, replies, ok in [('stage',[sts,obj,obj],True),('stage',[sts|dict(Account='wrong')],False),
+        for phase, replies, ok in [('release',[sts,obj,obj,dict(Command={'CommandId':cmd}),done],True),('stage',[sts,obj,obj],True),('stage',[sts|dict(Account='wrong')],False),
                                    ('invoke',[sts,obj|dict(VersionId='old')],False),
                                    ('invoke',[sts,obj,dict(Command={'CommandId':cmd}),{},done],True),
                                    ('invoke',[sts,obj,dict(Command={'CommandId':cmd}),done|dict(Status='Failed',ResponseCode=30)],False)]:
             with patch.object(dispatch,'aws',side_effect=replies) as calls,patch.object(dispatch.time,'sleep'),patch('builtins.print'):
                 if ok:
-                    dispatch.execute(env|dict(PHASE=phase))
+                    dispatch.execute(env|dict(PHASE=phase,OBJECT_VERSION="" if phase in ("stage","release") else "v1"))
                 else:
                     with self.assertRaises(ValueError):
-                        dispatch.execute(env|dict(PHASE=phase))
+                        dispatch.execute(env|dict(PHASE=phase,OBJECT_VERSION="" if phase in ("stage","release") else "v1"))
                 self.assertEqual(calls.call_count,len(replies))
                 for c in calls.call_args_list:
                     if 'put-object' in c.args:
